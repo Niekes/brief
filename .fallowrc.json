@@ -7,18 +7,6 @@
       "exports": ["*"]
     },
     {
-      "file": "src/components/pdf/**",
-      "exports": ["*"]
-    },
-    {
-      "file": "src/lib/pdf-primitives.tsx",
-      "exports": ["*"]
-    },
-    {
-      "file": "src/lib/resolve-color.ts",
-      "exports": ["*"]
-    },
-    {
       "file": "src/lib/storage/snippets.ts",
       "exports": ["*"]
     }
@@ -92,7 +80,6 @@
         "src/App.test.tsx",
         "index.html",
         "src/index.css",
-        "src/types/**",
         "vitest.setup.ts"
       ]
     }
@@ -101,14 +88,6 @@
     "maxCyclomatic": 15,
     "maxCognitive": 12,
     "maxCrap": 20,
-    "ignore": [
-      "src/components/ui/**",
-      "src/components/pdf/**",
-      "src/lib/pdf-primitives.tsx",
-      "src/lib/resolve-color.ts",
-      "src/lib/pdf-themes/**",
-      "**/*.test.ts",
-      "**/*.test.tsx"
-    ]
+    "ignore": ["src/components/ui/**", "**/*.test.ts", "**/*.test.tsx"]
   }
 }

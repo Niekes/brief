@@ -7,6 +7,7 @@ const previewState = {
   bytes: null as Uint8Array | null,
   loading: true,
   error: "preview-err" as string | null,
+  overflow: [] as string[],
 };
 
 vi.mock("@/features/letter/render", () => ({
@@ -50,12 +51,12 @@ describe("App", () => {
   it("renders heading and standard selector", () => {
     render(<App />);
     expect(screen.getByText("brief")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Norm" })).toHaveTextContent("DIN 5008");
+    expect(screen.getByRole("combobox", { name: "Norm" })).toHaveTextContent("DIN 5008 Form B");
   });
 
   it("types into fields", () => {
     render(<App />);
-    const ta = screen.getByLabelText("address");
+    const ta = screen.getByLabelText("Anschrift");
     fireEvent.change(ta, { target: { value: "hello" } });
     expect(ta).toHaveValue("hello");
   });
@@ -64,125 +65,71 @@ describe("App", () => {
     render(<App />);
     const select = screen.getByRole("combobox", { name: "Norm" });
     open(select);
-    fireEvent.click(screen.getByRole("option", { name: "DIN 5008" }));
+    fireEvent.click(screen.getByRole("option", { name: "DIN 5008 Form A" }));
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    expect(select).toHaveTextContent("DIN 5008");
+    expect(select).toHaveTextContent("DIN 5008 Form A");
   });
 
-  it("handles image upload", async () => {
-    const origFileReader = global.FileReader;
-    const origImage = global.Image;
-    class MockFR {
-      onload: ((e: { target: { result: string } }) => void) | null = null;
-      readAsDataURL() {
-        setTimeout(() => this.onload?.({ target: { result: "data:image/jpeg;base64,AAAA" } }), 0);
-      }
-    }
-    class MockImage {
-      onload: (() => void) | null = null;
-      set src(_v: string) {
-        setTimeout(() => this.onload?.(), 0);
-      }
-      width = 10;
-      height = 10;
-    }
-    // @ts-expect-error mock
-    global.FileReader = MockFR;
-    // @ts-expect-error mock
-    global.Image = MockImage;
+  it("passes an uploaded logo to the letter", async () => {
+    render(<App />);
+    const file = new File(["x"], "a.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Logo"), { target: { files: [file] } });
 
-    try {
-      render(<App />);
-      const input = screen.getByLabelText("Logo");
-      const file = new File(["x"], "a.jpg", { type: "image/jpeg" });
-      fireEvent.change(input, { target: { files: [file] } });
-
-      const { usePdfPreview } = await import("@/features/letter/usePdfPreview");
-      await waitFor(() =>
-        expect(usePdfPreview).toHaveBeenLastCalledWith(
-          expect.objectContaining({
-            content: expect.objectContaining({
-              image: { src: "data:image/jpeg;base64,AAAA", width: 10, height: 10 },
-            }),
-          }),
-        ),
-      );
-    } finally {
-      global.FileReader = origFileReader;
-      global.Image = origImage;
-    }
+    const { usePdfPreview } = await import("@/features/letter/usePdfPreview");
+    await waitFor(() =>
+      expect(usePdfPreview).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          content: expect.objectContaining({ logo: "data:image/png;base64,eA==" }),
+        }),
+      ),
+    );
   });
 
-  it("ignores non-string image results", async () => {
-    const origFileReader = global.FileReader;
-    const origImage = global.Image;
-    class MockFR {
-      onload: ((e: { target: { result: unknown } }) => void) | null = null;
-      readAsDataURL() {
-        setTimeout(() => this.onload?.({ target: { result: null } }), 0);
-      }
-    }
-    class MockImage {
-      onload: (() => void) | null = null;
-      set src(_v: string) {
-        setTimeout(() => this.onload?.(), 0);
-      }
-      width = 10;
-      height = 10;
-    }
-    // @ts-expect-error mock
-    global.FileReader = MockFR;
-    // @ts-expect-error mock
-    global.Image = MockImage;
-
+  it("prints today's date and lets the writer change it", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
     try {
       render(<App />);
-      const input = screen.getByLabelText("Logo");
-      const file = new File(["x"], "a.jpg", { type: "image/jpeg" });
-      fireEvent.change(input, { target: { files: [file] } });
+      const input = screen.getByLabelText("Datum");
+      expect(input).toHaveValue("28.11.2026");
+      fireEvent.change(input, { target: { value: "01.12.2026" } });
 
       const { usePdfPreview } = await import("@/features/letter/usePdfPreview");
-      await waitFor(() =>
-        expect(usePdfPreview).toHaveBeenLastCalledWith(
-          expect.objectContaining({
-            content: expect.objectContaining({ image: { src: "", width: 10, height: 10 } }),
-          }),
-        ),
+      expect(usePdfPreview).toHaveBeenLastCalledWith(
+        expect.objectContaining({ content: expect.objectContaining({ date: "01.12.2026" }) }),
       );
     } finally {
-      global.FileReader = origFileReader;
-      global.Image = origImage;
+      vi.useRealTimers();
     }
   });
 
   it("saves a snippet with a name", async () => {
     const { saveSnippet } = await import("@/lib/storage/snippets");
     render(<App />);
-    await waitFor(() => expect(loadMenus()[0]).toBeEnabled());
-    fireEvent.change(screen.getByLabelText("address"), { target: { value: "hello" } });
-    fireEvent.click(screen.getAllByRole("button", { name: "Speichern" })[0]!);
+    await waitFor(() => expect(loadMenus()[1]).toBeEnabled());
+    fireEvent.change(screen.getByLabelText("Anschrift"), { target: { value: "hello" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Speichern" })[1]!);
 
     await waitFor(() => expect(saveSnippet).toHaveBeenCalledWith("address", "mykey", "hello"));
-    open(loadMenus()[0]!);
+    open(loadMenus()[1]!);
     expect(await screen.findByRole("menuitem", { name: "mykey" })).toBeInTheDocument();
   });
 
   it("does not save an empty snippet", async () => {
     const { saveSnippet } = await import("@/lib/storage/snippets");
     render(<App />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Speichern" })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: "Speichern" })[1]!);
     await waitFor(() => expect(saveSnippet).not.toHaveBeenCalled());
   });
 
   it("loads a snippet into the field", async () => {
     const { loadSnippet } = await import("@/lib/storage/snippets");
     render(<App />);
-    await waitFor(() => expect(loadMenus()[0]).toBeEnabled());
-    open(loadMenus()[0]!);
+    await waitFor(() => expect(loadMenus()[1]).toBeEnabled());
+    open(loadMenus()[1]!);
     fireEvent.click(await screen.findByRole("menuitem", { name: "k1" }));
 
     await waitFor(() => expect(loadSnippet).toHaveBeenCalledWith("address", "k1"));
-    await waitFor(() => expect(screen.getByLabelText("address")).toHaveValue("loaded"));
+    await waitFor(() => expect(screen.getByLabelText("Anschrift")).toHaveValue("loaded"));
   });
 
   it("disables Laden… for fields without snippets", async () => {
@@ -190,7 +137,7 @@ describe("App", () => {
     (listSnippetKeys as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     try {
       render(<App />);
-      await waitFor(() => expect(listSnippetKeys).toHaveBeenCalledTimes(4));
+      await waitFor(() => expect(listSnippetKeys).toHaveBeenCalledTimes(5));
       for (const menu of loadMenus()) expect(menu).toBeDisabled();
     } finally {
       (listSnippetKeys as ReturnType<typeof vi.fn>).mockResolvedValue(["k1"]);

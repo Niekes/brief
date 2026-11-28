@@ -5,18 +5,27 @@ import { vi } from "vitest";
 
 vi.mock("./render", () => ({
   renderLetterToBytes: vi.fn().mockResolvedValue(new Uint8Array([1])),
+  findOverflows: vi.fn().mockResolvedValue(["address"]),
 }));
 
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { usePdfPreview } from "./usePdfPreview";
-import { DIN_5008 } from "@/lib/standards/din5008";
+import { DIN_5008_B } from "@/lib/standards/din5008";
 import type { LetterDocument } from "./types";
 
 const doc: LetterDocument = {
-  standardId: "din-5008",
-  standard: DIN_5008,
-  content: { address: "a", additionalInfo: "b", reference: "c", body: "d", image: null },
+  standardId: DIN_5008_B.id,
+  standard: DIN_5008_B,
+  content: {
+    returnAddress: "",
+    address: "a",
+    infoBlock: "b",
+    date: "",
+    subject: "c",
+    body: "d",
+    logo: null,
+  },
   fileName: "x",
 };
 
@@ -35,6 +44,7 @@ describe("usePdfPreview", () => {
 
     await waitFor(() => expect(result.current.bytes).toEqual(new Uint8Array([1])));
     expect(renderLetterToBytes).toHaveBeenCalledWith(doc);
+    expect(result.current.overflow).toEqual(["address"]);
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();
   });
@@ -46,6 +56,7 @@ describe("usePdfPreview", () => {
 
     await waitFor(() => expect(result.current.error).toContain("boom"));
     expect(result.current.bytes).toBeNull();
+    expect(result.current.overflow).toEqual([]);
     expect(result.current.loading).toBe(false);
   });
 

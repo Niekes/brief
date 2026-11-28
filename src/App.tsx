@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { getStandard } from "@/lib/standards/registry";
-import type { LetterDocument, LetterImage } from "@/features/letter/types";
+import { defaultStandard, getStandard } from "@/lib/standards/registry";
+import type { LetterDocument } from "@/features/letter/types";
 import { readImage } from "@/features/letter/read-image";
 import { usePdfPreview } from "@/features/letter/usePdfPreview";
 import { useSnippets } from "@/features/letter/useSnippets";
@@ -10,10 +10,14 @@ import { LetterFields } from "@/features/letter/LetterFields";
 import { Toolbar } from "@/features/letter/Toolbar";
 import { Preview } from "@/features/letter/Preview";
 
+const today = () =>
+  new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+
 export default function App() {
-  const [standardId, setStandardId] = useState("din-5008");
+  const [standardId, setStandardId] = useState(defaultStandard().id);
   const [fileName, setFileName] = useState("brief");
-  const [image, setImage] = useState<LetterImage | null>(null);
+  const [date, setDate] = useState(today);
+  const [logo, setLogo] = useState<string | null>(null);
 
   const { values, setValues, snippetKeys, save, load } = useSnippets();
   const standard = getStandard(standardId);
@@ -23,18 +27,20 @@ export default function App() {
       standardId,
       standard,
       content: {
+        returnAddress: values.returnAddress ?? "",
         address: values.address ?? "",
-        additionalInfo: values["additional information"] ?? "",
-        reference: values.reference ?? "",
-        body: values.text ?? "",
-        image,
+        infoBlock: values.infoBlock ?? "",
+        subject: values.subject ?? "",
+        body: values.body ?? "",
+        date,
+        logo,
       },
       fileName,
     }),
-    [standardId, standard, values, image, fileName],
+    [standardId, standard, values, date, logo, fileName],
   );
 
-  const { bytes: previewBytes, loading, error: previewError } = usePdfPreview(letterDoc);
+  const { bytes: previewBytes, overflow, loading, error: previewError } = usePdfPreview(letterDoc);
   const { status, exportPdf } = useLetterExport(letterDoc);
 
   return (
@@ -45,7 +51,9 @@ export default function App() {
         onStandardChange={setStandardId}
         fileName={fileName}
         onFileNameChange={setFileName}
-        onImage={(file) => readImage(file, setImage)}
+        date={date}
+        onDateChange={setDate}
+        onImage={(file) => readImage(file, setLogo)}
       />
       <LetterFields
         values={values}
@@ -60,7 +68,7 @@ export default function App() {
       ) : null}
       {previewError ? <p className="mt-2 text-sm text-destructive">{previewError}</p> : null}
       <div className="mt-4">
-        <Preview bytes={previewBytes} />
+        <Preview bytes={previewBytes} standard={standard} overflow={overflow} />
       </div>
     </div>
   );

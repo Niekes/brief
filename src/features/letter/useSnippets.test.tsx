@@ -68,12 +68,23 @@ describe("useSnippets", () => {
       () => new Promise<string[]>(() => {}),
     );
     const { result } = renderHook(() => useSnippets());
-    act(() => result.current.setValues((prev) => ({ ...prev, reference: "ref" })));
+    act(() => result.current.setValues((prev) => ({ ...prev, subject: "ref" })));
 
-    await act(() => result.current.save("reference"));
+    await act(() => result.current.save("subject"));
 
-    expect(saveSnippet).toHaveBeenCalledWith("reference", "mykey", "ref");
-    expect(result.current.snippetKeys.reference).toEqual(["mykey"]);
+    expect(saveSnippet).toHaveBeenCalledWith("subject", "mykey", "ref");
+    expect(result.current.snippetKeys.subject).toEqual(["mykey"]);
+  });
+
+  it("lists a name only once when a snippet is overwritten", async () => {
+    vi.spyOn(window, "prompt").mockReturnValue("k1");
+    const { result } = renderHook(() => useSnippets());
+    await waitFor(() => expect(result.current.snippetKeys.address).toEqual(["k1"]));
+    act(() => result.current.setValues((prev) => ({ ...prev, address: "hello" })));
+
+    await act(() => result.current.save("address"));
+
+    expect(result.current.snippetKeys.address).toEqual(["k1"]);
   });
 
   it("loads a snippet into the field", async () => {

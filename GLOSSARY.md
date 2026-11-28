@@ -1,0 +1,65 @@
+# brief
+
+brief writes business letters as PDFs that follow a published letter standard, so every field lands where the standard says it belongs.
+
+The app's interface is German. Its labels (Norm, Briefkopf, Anschrift, Betreff, Text …) translate the terms below. The _Avoid_ lists apply to code, docs and English writing, not to those UI labels.
+
+## Standards and layout
+
+**Standard**:
+A published rule set that fixes paper size and where each part of a letter sits on the page, such as DIN 5008 Form B.
+_Avoid_: Norm, template, layout
+
+**Form A / Form B**:
+The two variants of DIN 5008. Form A has a shorter letterhead, so the address field sits higher. Form B has a taller letterhead, so the address field sits lower. Each one is its own Standard.
+_Avoid_: Type A, short/long form
+
+**Zone**:
+A rectangle on the page, measured in millimetres, that a Standard reserves for one Field or mark.
+_Avoid_: Box, area, block, slot
+
+**Guide**:
+The red outline of a Zone drawn over the preview to show where the Standard expects content. It never appears in the exported letter.
+_Avoid_: Guardrail, overlay, grid
+
+**Overflow**:
+The state of a fixed Zone whose Field content does not fit inside it.
+_Avoid_: Overlap, clipping
+
+## Letter fields
+
+**Letterhead**:
+The top strip of the first page, above the address field, that holds the sender's logo. Its height depends on the Form.
+_Avoid_: Header, Briefkopf
+
+**Field**:
+One piece of letter content the writer fills in, placed in exactly one Zone.
+_Avoid_: Input, section
+
+**Return address**:
+The single line with the sender's address shown above the recipient address, visible through the envelope window.
+_Avoid_: Sender line, Absenderzeile
+
+**Address**:
+The recipient's postal address, including any notes about how it was sent, inside the address field.
+_Avoid_: Recipient, Anschrift
+
+**Info block**:
+The column to the right of the address that holds reference details, contact details and the date.
+_Avoid_: Additional information, sidebar
+
+**Letter date**:
+The date the letter is written, printed as the last line of the Info block.
+_Avoid_: Created date, timestamp
+
+**Subject**:
+The short statement of what the letter is about, set in bold above the body.
+_Avoid_: Reference, Betreff, title
+
+**Body**:
+The letter's main text, from salutation to closing. It is the only Field allowed to continue onto later pages.
+_Avoid_: Text, content
+
+**Fold mark / Hole mark**:
+Short lines in the left margin that show where to fold the page and where to punch it. They are part of the printed letter.
+_Avoid_: Guide

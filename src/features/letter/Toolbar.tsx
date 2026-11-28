@@ -7,6 +7,8 @@ export interface ToolbarProps {
   onStandardChange: (id: string) => void;
   fileName: string;
   onFileNameChange: (name: string) => void;
+  date: string;
+  onDateChange: (date: string) => void;
   onImage: (file: File) => void;
 }
 
@@ -15,6 +17,8 @@ export function Toolbar({
   onStandardChange,
   fileName,
   onFileNameChange,
+  date,
+  onDateChange,
   onImage,
 }: ToolbarProps) {
   return (
@@ -29,7 +33,8 @@ export function Toolbar({
         <AppInput label="Dateiname" value={fileName} onChange={onFileNameChange} />
         <span className="pb-2 text-sm">.pdf</span>
       </div>
-      <AppFileInput label="Logo" accept="image/jpeg" onFile={onImage} />
+      <AppInput label="Datum" value={date} onChange={onDateChange} />
+      <AppFileInput label="Logo" accept="image/jpeg,image/png" onFile={onImage} />
     </div>
   );
 }

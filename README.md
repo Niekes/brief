@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>A browser-based DIN 5008 letter writer: fill in the fields, drop in a JPEG logo, and export a pixel-exact PDF.</strong><br>
+  <strong>A browser-based DIN 5008 letter writer: fill in the fields, drop in a JPEG or PNG logo, and export a pixel-exact PDF.</strong><br>
   No account, no upload. Free to use, and kept alive by one maintainer and the people who sponsor the work.
 </p>
 
@@ -78,9 +78,9 @@ pnpm dev
 
 ## How it works
 
-- The editor holds one `LetterDocument`: the chosen standard, the field values, an optional JPEG logo and the filename.
-- DIN 5008 is the first `LetterStandard`; page size and layout come from the norm, not from hardcoded values.
-- Takumi/pdfcn turns the document into real PDF bytes. The live preview renders a debounced generation; **export always renders fresh bytes**, so a download can never contain a stale preview.
+- The editor holds one `LetterDocument`: the chosen standard, the field values, the letter date, an optional JPEG or PNG logo and the filename.
+- Each `LetterStandard` is zone data in millimetres (DIN 5008 Form A and Form B so far). One renderer places every field inside its zone, and the preview draws the zones as red guides and flags a zone whose text does not fit ([ADR 0002](docs/adr/0002-standards-are-zone-data.md)). Terms are defined in [GLOSSARY.md](GLOSSARY.md).
+- Takumi turns the document into real PDF bytes. The live preview renders a debounced generation; **export always renders fresh bytes**, so a download can never contain a stale preview.
 - pdf.js paints those bytes onto a canvas at scale 1.0 — the preview is 1:1 with the exported PDF.
 - Saved snippets are field values in IndexedDB via `idb-keyval`.
 - The UI uses untouched [shadcn](https://ui.shadcn.com/) primitives in `src/components/ui/`, and they are only reachable through the `App*` components in `src/components/app-*.tsx` ([ADR 0001](docs/adr/0001-shadcn-primitives-behind-app-components.md)). The UI font, Outfit, is bundled with the app instead of loaded from a font CDN.
@@ -91,7 +91,7 @@ pnpm dev
 | ---------------- | ----------------------------------------------------------------------- | ---------------------------------- |
 | Typecheck        | `pnpm typecheck`                                                        | ✓                                  |
 | Format + lint    | `vp check`                                                              | ✓                                  |
-| Tests + coverage | `pnpm exec vitest run --coverage`                                       | 48 tests, 100 % of included source |
+| Tests + coverage | `pnpm exec vitest run --coverage`                                       | 60 tests, 100 % of included source |
 | Dead code        | `fallow dead-code`                                                      | no findings                        |
 | Architecture     | `fallow architecture`                                                   | no findings                        |
 | Health           | `fallow health --coverage coverage/coverage-final.json --min-score 100` | 100 A                              |

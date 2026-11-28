@@ -1,18 +1,10 @@
-import type { LetterStandard } from "@/lib/standards/types";
+import type { LetterStandard, TextZoneId } from "@/lib/standards/types";
 
-export interface LetterImage {
-  src: string;
-  width: number;
-  height: number;
-}
-
-export interface LetterContent {
-  address: string;
-  additionalInfo: string;
-  reference: string;
-  body: string;
-  image?: LetterImage | null;
-}
+/** One text per Field, plus the Letter date and an optional logo as a data URL. */
+export type LetterContent = Record<TextZoneId, string> & {
+  date: string;
+  logo: string | null;
+};
 
 export interface LetterDocument {
   standardId: string;

@@ -10,25 +10,42 @@ export const PAGE_SIZES: Record<PageSize, PageDimensions> = {
   Letter: { width: 216, height: 279 },
 };
 
-export interface Margins {
-  top: number;
-  right: number;
-  bottom: number;
-  left: number;
+/** A rectangle in mm, measured from the page's top-left corner. */
+export interface Zone {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface TextZone extends Zone {
+  fontSize: number; // pt
+}
+
+/** Zones with a fixed size on page 1; text that does not fit them overflows. */
+export const FIXED_ZONES = ["returnAddress", "address", "infoBlock", "subject"] as const;
+
+export type TextZoneId = (typeof FIXED_ZONES)[number] | "body";
+
+/** A short horizontal line in the left margin, e.g. a fold or hole mark. */
+export interface Mark {
+  x: number;
+  y: number;
+  length: number;
 }
 
 export interface LetterStandard {
   id: string;
   label: string;
   pageSize: PageSize;
-  margins: Margins;
-  addressBlock: { top: number; left: number; width: number };
-  additionalInfo: { top: number; right: number };
-  referenceLine: { top: number };
-  bodyStart: { top: number };
-  foldMarks: Array<{ y: number; length: number }>;
-  holeMark: { y: number };
-  logo: { top: number; right: number; size: number };
+  /** Top and bottom margin of every page. Page-1 zones must start at or below `top`. */
+  margins: { top: number; bottom: number };
+  lineHeight: number; // pt, the distance between two baselines
+
+  letterhead: Zone;
+  /** `body` marks where the body starts on page 1; it continues onto later pages. */
+  zones: Record<TextZoneId, TextZone>;
+  marks: Mark[];
 }
 
 export function pageDimensions(standard: LetterStandard): PageDimensions {

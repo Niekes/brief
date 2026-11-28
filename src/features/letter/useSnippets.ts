@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { listSnippetKeys, loadSnippet, saveSnippet } from "@/lib/storage/snippets";
-import { FIELDS, type LetterField } from "./fields";
+import { FIELDS, type TextZoneId } from "./fields";
 
 export function useSnippets() {
   const [values, setValues] = useState<Record<string, string>>({});
@@ -14,14 +14,14 @@ export function useSnippets() {
     })();
   }, []);
 
-  const save = async (field: LetterField) => {
+  const save = async (field: TextZoneId) => {
     const key = window.prompt(`Name für Snippet (${field})?`);
     if (!key || !values[field]) return;
     await saveSnippet(field, key, values[field]);
-    setSnippetKeys((prev) => ({ ...prev, [field]: [...(prev[field] ?? []), key] }));
+    setSnippetKeys((prev) => ({ ...prev, [field]: [...new Set([...(prev[field] ?? []), key])] }));
   };
 
-  const load = async (field: LetterField, key: string) => {
+  const load = async (field: TextZoneId, key: string) => {
     const value = await loadSnippet(field, key);
     if (value !== undefined) setValues((prev) => ({ ...prev, [field]: value }));
   };
