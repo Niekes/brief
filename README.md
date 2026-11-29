@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>A browser-based DIN 5008 letter writer: fill in the fields, drop in a JPEG or PNG logo, and export a pixel-exact PDF.</strong><br>
+  <strong>A browser-based DIN 5008 letter writer: type straight onto the page, drop in a JPEG or PNG logo, and export a PDF that breaks every line where the editor did.</strong><br>
   No account, no upload. Free to use, and kept alive by one maintainer and the people who sponsor the work.
 </p>
 
@@ -47,7 +47,7 @@ Where the money goes:
 
 - **Issue triage and bug fixes.** Sponsorship buys a reply within a couple of days instead of whenever I get to it.
 - **A renderer that stays correct.** Keeping the DIN 5008 layout and the Takumi PDF output in shape as browser APIs and dependencies move on.
-- **A preview that tells the truth.** Keeping the pdf.js canvas at 1:1 with the exported PDF, even as pdf.js changes.
+- **An editor that tells the truth.** Keeping every line and page break in the editor exactly where the exported PDF puts it.
 - **Saved snippets.** Keeping IndexedDB storage and the save/load flow reliable as the fields change.
 - **Time for new work.** Whatever the community dreams up, when there's room for it.
 
@@ -78,24 +78,24 @@ pnpm dev
 
 ## How it works
 
-- The editor holds one `LetterDocument`: the chosen standard, the field values, the letter date, an optional JPEG or PNG logo and the filename.
-- Each `LetterStandard` is zone data in millimetres (DIN 5008 Form A and Form B so far). One renderer places every field inside its zone, and the preview draws the zones as red guides and flags a zone whose text does not fit ([ADR 0002](docs/adr/0002-standards-are-zone-data.md)). Terms are defined in [GLOSSARY.md](GLOSSARY.md).
-- Takumi turns the document into real PDF bytes. The live preview renders a debounced generation; **export always renders fresh bytes**, so a download can never contain a stale preview.
-- pdf.js paints those bytes onto a canvas at scale 1.0 — the preview is 1:1 with the exported PDF.
+- The Editor is the page itself: each field is typed into its zone, the body flows over dotted page breaks, and red guides flag a zone whose text does not fit. Each `LetterStandard` is zone data in millimetres (DIN 5008 Form A and Form B so far, [ADR 0002](docs/adr/0002-standards-are-zone-data.md)). Terms are defined in [GLOSSARY.md](GLOSSARY.md).
+- **The browser decides where lines and pages break.** On export, the Editor measures every line it laid out and Takumi draws exactly those lines into the PDF, without wrapping anything itself ([ADR 0003](docs/adr/0003-browser-decides-the-layout.md)).
+- The letter is set in Inter or in a font file you upload (kept in IndexedDB); both the Editor and the PDF fall back to Inter.
+- The Vorschau tab paints the real PDF with pdf.js, page by page.
 - Saved snippets are field values in IndexedDB via `idb-keyval`.
 - The UI uses untouched [shadcn](https://ui.shadcn.com/) primitives in `src/components/ui/`, and they are only reachable through the `App*` components in `src/components/app-*.tsx` ([ADR 0001](docs/adr/0001-shadcn-primitives-behind-app-components.md)). The UI font, Outfit, is bundled with the app instead of loaded from a font CDN.
 
 ## Quality gates
 
-| Gate             | Command                                                                 | Result                             |
-| ---------------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| Typecheck        | `pnpm typecheck`                                                        | ✓                                  |
-| Format + lint    | `vp check`                                                              | ✓                                  |
-| Tests + coverage | `pnpm exec vitest run --coverage`                                       | 60 tests, 100 % of included source |
-| Dead code        | `fallow dead-code`                                                      | no findings                        |
-| Architecture     | `fallow architecture`                                                   | no findings                        |
-| Health           | `fallow health --coverage coverage/coverage-final.json --min-score 100` | 100 A                              |
-| Production build | `pnpm build`                                                            | ✓                                  |
+| Gate             | Command                                                                 | Result                                                                             |
+| ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Typecheck        | `pnpm typecheck`                                                        | ✓                                                                                  |
+| Format + lint    | `vp check`                                                              | ✓                                                                                  |
+| Tests + coverage | `pnpm exec vitest run --coverage`                                       | 61 tests (unit in Node, Editor/App in headless Chromium), 100 % of included source |
+| Dead code        | `fallow dead-code`                                                      | no findings                                                                        |
+| Architecture     | `fallow architecture`                                                   | no findings                                                                        |
+| Health           | `fallow health --coverage coverage/coverage-final.json --min-score 100` | 100 A                                                                              |
+| Production build | `pnpm build`                                                            | ✓                                                                                  |
 
 `pnpm verify` runs the typecheck, lint, tests with coverage, `fallow dead-code`, `fallow dupes` and `fallow architecture`. `pnpm fallow` adds the audit and health passes; `vp check` is vite-plus' format + lint command.
 

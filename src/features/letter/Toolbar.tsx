@@ -1,3 +1,4 @@
+import { AppButton } from "@/components/app-button";
 import { AppFileInput, AppInput } from "@/components/app-input";
 import { AppSelect } from "@/components/app-select";
 import { listStandards } from "@/lib/standards/registry";
@@ -7,9 +8,10 @@ export interface ToolbarProps {
   onStandardChange: (id: string) => void;
   fileName: string;
   onFileNameChange: (name: string) => void;
-  date: string;
-  onDateChange: (date: string) => void;
-  onImage: (file: File) => void;
+  fontName: string | undefined;
+  fontError: string | null;
+  onFont: (file: File) => void;
+  onFontReset: () => void;
 }
 
 export function Toolbar({
@@ -17,24 +19,33 @@ export function Toolbar({
   onStandardChange,
   fileName,
   onFileNameChange,
-  date,
-  onDateChange,
-  onImage,
+  fontName,
+  fontError,
+  onFont,
+  onFontReset,
 }: ToolbarProps) {
   return (
-    <div className="mb-4 flex flex-wrap items-end gap-3">
-      <AppSelect
-        label="Norm"
-        options={listStandards().map((s) => ({ value: s.id, label: s.label }))}
-        value={standardId}
-        onValueChange={onStandardChange}
-      />
-      <div className="flex items-end gap-1">
-        <AppInput label="Dateiname" value={fileName} onChange={onFileNameChange} />
-        <span className="pb-2 text-sm">.pdf</span>
+    <div className="mb-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <AppSelect
+          label="Norm"
+          options={listStandards().map((s) => ({ value: s.id, label: s.label }))}
+          value={standardId}
+          onValueChange={onStandardChange}
+        />
+        <div className="flex items-end gap-1">
+          <AppInput label="Dateiname" value={fileName} onChange={onFileNameChange} />
+          <span className="pb-2 text-sm">.pdf</span>
+        </div>
+        <AppFileInput label="Schrift" accept=".ttf,.otf,.woff,.woff2" onFile={onFont} />
+        <span className="pb-2 text-sm">{fontName ?? "Inter"}</span>
+        {fontName ? (
+          <AppButton variant="secondary" onClick={onFontReset}>
+            Standardschrift
+          </AppButton>
+        ) : null}
       </div>
-      <AppInput label="Datum" value={date} onChange={onDateChange} />
-      <AppFileInput label="Logo" accept="image/jpeg,image/png" onFile={onImage} />
+      {fontError ? <p className="mt-2 text-sm text-destructive">{fontError}</p> : null}
     </div>
   );
 }

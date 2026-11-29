@@ -1,5 +1,7 @@
 # Every letter standard is plain zone data that one renderer reads
 
+> Partly superseded by [ADR 0003](0003-browser-decides-the-layout.md): the renderer no longer flows the body or checks overflow; the Editor does both and hands the renderer finished lines.
+
 A `LetterStandard` (`src/lib/standards/`) is only data: page size, top and bottom margins, the letterhead, one zone in millimetres per field, and the fold and hole marks. One renderer (`src/features/letter/render.tsx`) places every fixed field absolutely inside its zone, lets the body flow from its page-1 zone onto later pages, and checks every fixed zone for overflow. The preview guides read the same zones. Adding a standard means adding a data file and registering it, with no renderer change.
 
 ## Considered options

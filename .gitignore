@@ -26,3 +26,7 @@ node_modules
 dist
 coverage
 *.tsbuildinfo
+
+# Vitest browser-mode failure artifacts
+__screenshots__/
+.vitest-attachments/

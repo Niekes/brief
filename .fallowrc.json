@@ -77,10 +77,11 @@
         "vitest.config.ts",
         "postcss.config.js",
         "src/main.tsx",
-        "src/App.test.tsx",
+        "src/App.browser.test.tsx",
         "index.html",
         "src/index.css",
-        "vitest.setup.ts"
+        "vitest.setup.ts",
+        "vitest.browser.setup.ts"
       ]
     }
   },

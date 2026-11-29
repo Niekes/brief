@@ -1,0 +1,44 @@
+import { useEffect, useState } from "react";
+import { clearLetterFont, loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
+import { LETTER_FONT_FAMILY } from "./font";
+import type { LetterFont } from "./types";
+
+/** The Letter font: one for the whole app, kept in the browser across sessions. */
+export function useLetterFont() {
+  const [font, setFont] = useState<LetterFont | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void loadLetterFont().then((stored) => stored && setFont(stored));
+  }, []);
+
+  useEffect(() => {
+    if (!font) return;
+    const face = new FontFace(LETTER_FONT_FAMILY, font.data);
+    document.fonts.add(face);
+    return () => {
+      document.fonts.delete(face);
+    };
+  }, [font]);
+
+  const upload = async (file: File) => {
+    const next = { name: file.name, data: await file.arrayBuffer() };
+    try {
+      // Refuse a file the browser cannot read, before it reaches storage or the PDF.
+      await new FontFace(LETTER_FONT_FAMILY, next.data).load();
+    } catch {
+      setError(`${file.name} ist keine lesbare Schriftdatei.`);
+      return;
+    }
+    await saveLetterFont(next);
+    setError(null);
+    setFont(next);
+  };
+
+  const reset = async () => {
+    await clearLetterFont();
+    setFont(null);
+  };
+
+  return { font, error, upload, reset };
+}

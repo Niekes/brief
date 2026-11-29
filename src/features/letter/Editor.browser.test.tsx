@@ -1,0 +1,271 @@
+import { vi } from "vitest";
+
+// No network in tests: the PDF falls back to its bundled font.
+vi.mock("@takumi-rs/helpers", () => ({ googleFonts: vi.fn().mockResolvedValue([]) }));
+
+import { createRef, useState } from "react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { userEvent } from "vitest/browser";
+import { describe, expect, it } from "vitest";
+import { getDocument } from "pdfjs-dist";
+import { DIN_5008_B } from "@/lib/standards/din5008";
+import { pageDimensions } from "@/lib/standards/types";
+import "@/lib/pdf/preview"; // sets the pdf.js worker
+import { Editor, type EditableField } from "./Editor";
+import { measureLayout } from "./measure";
+import { lineHeightMm } from "./page-breaks";
+import { renderLetterToBytes } from "./render";
+import type { LetterContent } from "./types";
+
+const standard = DIN_5008_B;
+const PAGE_HEIGHT = pageDimensions(standard).height;
+const PT_TO_MM = 25.4 / 72;
+
+const empty: LetterContent = {
+  returnAddress: "",
+  address: "",
+  infoBlock: "",
+  subject: "",
+  body: "",
+  date: "",
+  logo: null,
+};
+
+function Harness({
+  initial,
+  onLogo = () => {},
+}: {
+  initial: Partial<LetterContent>;
+  onLogo?: (file: File) => void;
+}) {
+  const [content, setContent] = useState({ ...empty, ...initial });
+  return (
+    <Editor
+      standard={standard}
+      content={content}
+      onChange={(field: EditableField, value) => setContent((c) => ({ ...c, [field]: value }))}
+      onLogo={onLogo}
+      hasLetterFont={false}
+      showGuides
+      paperRef={paper}
+    />
+  );
+}
+const paper = createRef<HTMLDivElement>();
+
+const measure = () => measureLayout(paper.current!, PAGE_HEIGHT);
+
+/** The PDF's text lines per page: their text and baseline in mm. */
+async function pdfLines(bytes: Uint8Array) {
+  const pdf = await getDocument({ data: bytes }).promise;
+  const pages: Array<Array<{ text: string; baseline: number }>> = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const page = await pdf.getPage(n);
+    const lines = new Map<number, string>();
+    for (const item of (await page.getTextContent()).items) {
+      if (!("str" in item)) continue;
+      const baseline = Math.round((page.view[3]! - item.transform[5]) * PT_TO_MM * 10) / 10;
+      lines.set(baseline, (lines.get(baseline) ?? "") + item.str);
+    }
+    pages.push([...lines].map(([baseline, text]) => ({ text: text.trimEnd(), baseline })));
+  }
+  return pages;
+}
+
+/** Selects a Field's whole text, so typing replaces it (Ctrl+A is Cmd+A on macOS). */
+async function selectAll(field: HTMLElement) {
+  await userEvent.click(field);
+  getSelection()!.selectAllChildren(field);
+}
+
+/** Puts the caret at the end of a Field. */
+async function caretToEnd(field: HTMLElement) {
+  await selectAll(field);
+  getSelection()!.collapseToEnd();
+}
+
+const words = (n: number) => Array.from({ length: n }, (_, i) => `Wort${i}`).join(" ");
+
+describe("Editor", () => {
+  it("prints every line where the Editor broke it", async () => {
+    const body = `Sehr geehrte Damen und Herren,\n\n${words(60)}`;
+    render(<Harness initial={{ address: "Herr Max Muster", subject: "Angebot", body }} />);
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent("Wort59"),
+    );
+
+    const layout = measure();
+    const bodyLines = layout[0]!.filter((l) => l.y >= standard.zones.body.y - 1);
+    // The paragraph wraps in the Editor, and no word is lost or doubled between lines.
+    expect(bodyLines.length).toBeGreaterThan(3);
+    expect(bodyLines.map((l) => l.runs[0]!.text).join(" ")).toBe(body.replace(/\n+/g, " "));
+    // Consecutive lines sit one line height apart, with the blank line kept as a gap.
+    expect(bodyLines[1]!.y - bodyLines[0]!.y).toBeCloseTo(2 * lineHeightMm(standard), 1);
+    expect(layout[0]!.find((l) => l.runs[0]!.text === "Angebot")!.runs[0]!.bold).toBe(true);
+
+    const pdf = await pdfLines(
+      await renderLetterToBytes({ standard, layout, logo: null, font: null, fileName: "x" }),
+    );
+    for (const line of layout[0]!) {
+      const printed = pdf[0]!.find((p) => p.text === line.runs[0]!.text);
+      expect(printed, line.runs[0]!.text).toBeDefined();
+      expect(printed!.baseline).toBeGreaterThan(line.y);
+      expect(printed!.baseline).toBeLessThan(line.y + lineHeightMm(standard));
+    }
+  });
+
+  it("prints nothing for a line that holds only spaces", async () => {
+    render(<Harness initial={{ body: "Hallo\n   \nWelt" }} />);
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent("Welt"),
+    );
+    expect(measure()[0]!.map((l) => l.runs[0]!.text)).toEqual(["Hallo", "Welt"]);
+  });
+
+  it("carries the Body over a dotted Page break to the next page's top margin", async () => {
+    const body = Array.from({ length: 50 }, (_, i) => `Zeile ${i}`).join("\n");
+    render(<Harness initial={{ body }} />);
+
+    await waitFor(() => expect(screen.getAllByTestId("page-break")).toHaveLength(1));
+    const layout = measure();
+    expect(layout).toHaveLength(2);
+    expect(layout[0]!.at(-1)!.y + lineHeightMm(standard)).toBeLessThanOrEqual(
+      PAGE_HEIGHT - standard.margins.bottom + 0.1,
+    );
+    // Chrome snaps text to whole pixels, so a line may sit up to half a pixel (0.13 mm) off.
+    expect(Math.abs(layout[1]![0]!.y - standard.margins.top)).toBeLessThan(0.2);
+    expect([...layout[0]!, ...layout[1]!].map((l) => l.runs[0]!.text).join("\n")).toBe(body);
+  });
+
+  it("keeps every line in place when a paste runs onto a new page", async () => {
+    render(<Harness initial={{}} />);
+    await userEvent.click(screen.getByRole("textbox", { name: "Text" }));
+    const lines = Array.from({ length: 50 }, (_, i) => `Zeile ${i}`);
+    // Pasting past the last page before the Editor has added it must not scroll the page column.
+    document.execCommand("insertText", false, lines.join("\n"));
+
+    await waitFor(() => expect(screen.getAllByTestId("page-break")).toHaveLength(1));
+    // What Chrome does to bring the caret into view when the paste lands below the last page.
+    paper.current!.scrollTop = 40;
+    const layout = measure();
+    expect(layout.flat().map((l) => l.runs[0]!.text)).toEqual(lines);
+    expect(Math.abs(layout[0]![0]!.y - standard.zones.body.y)).toBeLessThan(0.2);
+    expect(Math.abs(layout[1]![0]!.y - standard.margins.top)).toBeLessThan(0.2);
+  });
+
+  it("keeps a paragraph whole that wraps across a Page break", async () => {
+    const body = `${"Zeile\n".repeat(37)}${words(40)}`;
+    render(<Harness initial={{ body }} />);
+    await waitFor(() => expect(screen.getAllByTestId("page-break")).toHaveLength(1));
+
+    const layout = measure();
+    expect(layout[1]!.length).toBeGreaterThan(0);
+    expect(
+      layout
+        .flat()
+        .map((l) => l.runs[0]!.text)
+        .join(" "),
+    ).toBe(body.replace(/\n/g, " "));
+  });
+
+  it("adds a page while the writer types past the last line", async () => {
+    render(
+      <Harness initial={{ body: Array.from({ length: 39 }, (_, i) => `Zeile ${i}`).join("\n") }} />,
+    );
+    const text = screen.getByRole("textbox", { name: "Text" });
+    expect(screen.queryByTestId("page-break")).not.toBeInTheDocument();
+
+    await caretToEnd(text);
+    await userEvent.keyboard("{Enter}weiter");
+
+    await waitFor(() => expect(screen.getAllByTestId("page-break")).toHaveLength(1));
+    expect(measure()[1]![0]!.runs[0]!.text).toBe("weiter");
+  });
+
+  it("marks a fixed Zone red when its Field runs over, and clears it again", async () => {
+    render(<Harness initial={{}} />);
+    const address = screen.getByRole("textbox", { name: "Anschrift" });
+
+    await userEvent.click(address);
+    await userEvent.keyboard("Zeile{Enter}".repeat(12));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Zu viel Text für: Anschrift");
+    expect(screen.getByTestId("guide-address")).toHaveClass("bg-red-600/30");
+
+    await selectAll(address);
+    await userEvent.keyboard("{Backspace}");
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("keeps the Letter date as its own line below the Info block", async () => {
+    render(<Harness initial={{ infoBlock: "Ihr Zeichen: xy", date: "28.11.2026" }} />);
+    const date = screen.getByRole("textbox", { name: "Datum" });
+    await selectAll(date);
+    await userEvent.keyboard("01.12.2026");
+
+    const lines = measure()[0]!.filter((l) => l.x >= standard.zones.infoBlock.x - 0.5);
+    expect(lines.map((l) => l.runs[0]!.text)).toEqual(["Ihr Zeichen: xy", "01.12.2026"]);
+  });
+
+  it("picks a logo by clicking the Letterhead", async () => {
+    const onLogo = vi.fn();
+    const file = new File(["x"], "logo.png", { type: "image/png" });
+    const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (
+      this: HTMLInputElement,
+    ) {
+      const files = new DataTransfer();
+      files.items.add(file);
+      this.files = files.files;
+      this.dispatchEvent(new Event("change"));
+    });
+    render(<Harness initial={{}} onLogo={onLogo} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Logo wählen" }));
+    expect(onLogo).toHaveBeenCalledWith(file);
+
+    // Cancelling the picker changes nothing.
+    click.mockImplementation(function (this: HTMLInputElement) {
+      this.dispatchEvent(new Event("change"));
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Logo wählen" }));
+    expect(onLogo).toHaveBeenCalledTimes(1);
+    click.mockRestore();
+  });
+
+  it("shows a chosen logo and offers to change it", () => {
+    const logo =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    render(<Harness initial={{ logo }} />);
+    expect(screen.getByRole("img", { name: "Logo" })).toHaveAttribute("src", logo);
+    expect(screen.getByRole("button", { name: "Logo ändern" })).toBeInTheDocument();
+  });
+
+  it("writes text that changes from outside, such as a loaded snippet, into the Field", async () => {
+    const { rerender } = render(
+      <Editor
+        standard={standard}
+        content={{ ...empty, subject: "alt" }}
+        onChange={() => {}}
+        onLogo={() => {}}
+        hasLetterFont
+        showGuides={false}
+        paperRef={paper}
+      />,
+    );
+    await act(async () =>
+      rerender(
+        <Editor
+          standard={standard}
+          content={{ ...empty, subject: "neu" }}
+          onChange={() => {}}
+          onLogo={() => {}}
+          hasLetterFont
+          showGuides={false}
+          paperRef={paper}
+        />,
+      ),
+    );
+    expect(screen.getByRole("textbox", { name: "Betreff" })).toHaveTextContent("neu");
+    expect(screen.queryByTestId("guide-address")).not.toBeInTheDocument();
+    expect(paper.current!.style.fontFamily).toContain("Letter font");
+  });
+});

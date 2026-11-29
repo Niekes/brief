@@ -1,0 +1,259 @@
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
+import { AppButton } from "@/components/app-button";
+import { pickFile } from "@/lib/files/pick-file";
+import {
+  FIXED_ZONES,
+  pageDimensions,
+  type LetterStandard,
+  type TextZoneId,
+  type Zone,
+} from "@/lib/standards/types";
+import { FIELD_LABELS, FIELDS } from "./fields";
+import { fontStack } from "./font";
+import { bodyGaps, type Gap } from "./page-breaks";
+import type { LetterContent } from "./types";
+
+const PX_PER_MM = 96 / 25.4;
+const mm = (value: number) => `${value}mm`;
+
+export type EditableField = TextZoneId | "date";
+
+export interface EditorProps {
+  standard: LetterStandard;
+  content: LetterContent;
+  onChange: (field: EditableField, value: string) => void;
+  onLogo: (file: File) => void;
+  hasLetterFont: boolean;
+  showGuides: boolean;
+  /** The page column, from which the PDF's lines are measured. */
+  paperRef: Ref<HTMLDivElement>;
+}
+
+interface EditableProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  style: CSSProperties;
+}
+
+/** A plain-text Field the writer types into directly; only outside changes are written back. */
+function Editable({ label, value, onChange, style }: EditableProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Rewriting the text on every keystroke would throw the caret to the start.
+    if (ref.current!.innerText !== value) ref.current!.textContent = value;
+  }, [value]);
+  return (
+    <div
+      ref={ref}
+      // A textarea cannot flow around the Page break floats, so the Field is an editable div.
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="textbox"
+      aria-label={label}
+      aria-multiline
+      tabIndex={0}
+      contentEditable="plaintext-only"
+      suppressContentEditableWarning
+      onInput={(e) => onChange(e.currentTarget.innerText)}
+      style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", ...style }}
+    />
+  );
+}
+
+const placed = ({ x, y, width }: Zone): CSSProperties => ({
+  position: "absolute",
+  left: mm(x),
+  top: mm(y),
+  width: mm(width),
+});
+
+/** Red outlines of the zones; they let clicks through to the Fields beneath. */
+function Guides({ standard, overflow }: { standard: LetterStandard; overflow: TextZoneId[] }) {
+  const guides: Array<[TextZoneId | "letterhead", Zone]> = [
+    ["letterhead", standard.letterhead],
+    ...FIELDS.map((id): [TextZoneId, Zone] => [id, standard.zones[id]]),
+  ];
+  return guides.map(([id, zone]) => (
+    <div
+      key={id}
+      data-testid={`guide-${id}`}
+      className={`pointer-events-none absolute border border-red-600 text-[8px] leading-none text-red-600 ${
+        overflow.includes(id as TextZoneId) ? "bg-red-600/30" : ""
+      }`}
+      style={{ ...placed(zone), height: mm(zone.height) }}
+    >
+      {/* Top-right, where left-aligned field text rarely reaches. */}
+      <span className="absolute top-0 right-0 bg-white/70 px-0.5">{FIELD_LABELS[id]}</span>
+    </div>
+  ));
+}
+
+function fieldStyle(standard: LetterStandard, id: EditableField): CSSProperties {
+  const zone = standard.zones[id === "date" ? "infoBlock" : id];
+  return {
+    fontSize: `${zone.fontSize}pt`,
+    lineHeight: `${standard.lineHeight}pt`,
+    minHeight: `${standard.lineHeight}pt`,
+    fontWeight: id === "subject" ? 700 : 400,
+  };
+}
+
+/**
+ * Floats that push the Body's lines over each Page break: a zero-width post holds the gap at
+ * its height, and a full-width block below it leaves no room for a line beside it.
+ */
+function GapFloats({ gaps }: { gaps: Gap[] }) {
+  return gaps.map((gap, i) => (
+    <div key={i} aria-hidden>
+      <div
+        style={{
+          float: "right",
+          clear: "right",
+          width: 0,
+          height: mm(gap.start - (i ? gaps[i - 1]!.end : 0)),
+        }}
+      />
+      <div
+        style={{ float: "right", clear: "right", width: "100%", height: mm(gap.end - gap.start) }}
+      />
+    </div>
+  ));
+}
+
+/** The Letterhead shows the logo; clicking it picks a new one. */
+function Letterhead({
+  zone,
+  logo,
+  onLogo,
+}: {
+  zone: Zone;
+  logo: string | null;
+  onLogo: (file: File) => void;
+}) {
+  const pick = () => pickFile("image/jpeg,image/png", onLogo);
+  return (
+    <div className="group absolute" style={{ ...placed(zone), height: mm(zone.height) }}>
+      {logo ? (
+        <>
+          <img alt="Logo" src={logo} className="size-full object-contain object-right-top" />
+          <div className="absolute top-0 left-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+            <AppButton variant="ghost" onClick={pick}>
+              Logo ändern
+            </AppButton>
+          </div>
+        </>
+      ) : (
+        <AppButton variant="ghost" onClick={pick}>
+          Logo wählen
+        </AppButton>
+      )}
+    </div>
+  );
+}
+
+/** The page-true view of the letter: every Field is typed into its Zone (docs/adr/0003). */
+export function Editor({
+  standard,
+  content,
+  onChange,
+  onLogo,
+  hasLetterFont,
+  showGuides,
+  paperRef,
+}: EditorProps) {
+  const page = pageDimensions(standard);
+  const [pages, setPages] = useState(1);
+  const [overflow, setOverflow] = useState<TextZoneId[]>([]);
+  const zoneRefs = useRef(new Map<TextZoneId, HTMLElement>());
+  // One gap more than there are page breaks, so the next line already knows where to go.
+  const gaps = useMemo(() => bodyGaps(standard, pages), [standard, pages]);
+
+  useLayoutEffect(() => {
+    const check = () => {
+      const zones = zoneRefs.current;
+      const bodyHeight = zones.get("body")!.offsetHeight / PX_PER_MM;
+      setPages(1 + gaps.filter((gap) => gap.start < bodyHeight).length);
+      const over = FIXED_ZONES.filter(
+        (id) => zones.get(id)!.offsetHeight > standard.zones[id].height * PX_PER_MM + 0.5,
+      );
+      setOverflow((prev) => (prev.join() === over.join() ? prev : over));
+    };
+    const observer = new ResizeObserver(check);
+    for (const el of zoneRefs.current.values()) observer.observe(el);
+    return () => observer.disconnect();
+  }, [standard, gaps]);
+
+  const field = (id: EditableField) => (
+    <Editable
+      key={id}
+      label={id === "date" ? "Datum" : FIELD_LABELS[id]}
+      value={content[id]}
+      onChange={(value) => onChange(id, value)}
+      style={fieldStyle(standard, id)}
+    />
+  );
+  const zoneRef = (id: TextZoneId) => (el: HTMLElement | null) => {
+    if (el) zoneRefs.current.set(id, el);
+    else zoneRefs.current.delete(id);
+  };
+
+  return (
+    <>
+      {overflow.length ? (
+        <p role="alert" className="mb-2 text-sm text-destructive">
+          Zu viel Text für: {overflow.map((id) => FIELD_LABELS[id]).join(", ")}
+        </p>
+      ) : null}
+      <div className="max-w-full overflow-x-auto">
+        <div
+          ref={paperRef}
+          // clip, not hidden: a hidden box can still be scrolled to the caret, which shifts every
+          // line against the page and breaks the measurement.
+          data-testid="paper"
+          className="relative overflow-clip border bg-white text-black"
+          style={{
+            width: mm(page.width),
+            height: mm(page.height * pages),
+            fontFamily: fontStack(hasLetterFont),
+          }}
+        >
+          {Array.from({ length: pages - 1 }, (_, i) => (
+            <div
+              key={i}
+              data-testid="page-break"
+              className="absolute inset-x-0 border-t border-dotted border-gray-400"
+              style={{ top: mm(page.height * (i + 1)) }}
+            />
+          ))}
+          {standard.marks.map((mark) => (
+            <div
+              key={mark.y}
+              className="absolute bg-[#999]"
+              style={{
+                ...placed({ x: mark.x, y: mark.y, width: mark.length, height: 0 }),
+                height: "0.2mm",
+              }}
+            />
+          ))}
+          <Letterhead zone={standard.letterhead} logo={content.logo} onLogo={onLogo} />
+          {FIXED_ZONES.map((id) => (
+            <div
+              key={id}
+              ref={zoneRef(id)}
+              data-testid={`zone-${id}`}
+              style={{ ...placed(standard.zones[id]), minHeight: mm(standard.zones[id].height) }}
+            >
+              {field(id)}
+              {id === "infoBlock" ? field("date") : null}
+            </div>
+          ))}
+          <div style={placed(standard.zones.body)}>
+            <GapFloats gaps={gaps} />
+            <div ref={zoneRef("body")}>{field("body")}</div>
+          </div>
+          {showGuides ? <Guides standard={standard} overflow={overflow} /> : null}
+        </div>
+      </div>
+    </>
+  );
+}

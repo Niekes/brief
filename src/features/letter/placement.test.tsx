@@ -6,9 +6,9 @@ vi.mock("@takumi-rs/helpers", () => ({ googleFonts: vi.fn().mockResolvedValue([]
 import { describe, expect, it } from "vitest";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { listStandards } from "@/lib/standards/registry";
-import { FIXED_ZONES, type LetterStandard, type TextZoneId } from "@/lib/standards/types";
-import { findOverflows, renderLetterToBytes } from "./render";
-import type { LetterContent, LetterDocument } from "./types";
+import { pageDimensions } from "@/lib/standards/types";
+import { renderLetterToBytes } from "./render";
+import type { LetterLayout, Line } from "./types";
 
 const PT_TO_MM = 25.4 / 72;
 const TOLERANCE = 0.5; // mm
@@ -17,12 +17,10 @@ interface Item {
   text: string;
   page: number;
   left: number;
-  top: number;
-  right: number;
-  bottom: number;
+  baseline: number;
 }
 
-async function textItems(bytes: Uint8Array): Promise<Item[]> {
+async function textItems(bytes: Uint8Array): Promise<{ pages: number; items: Item[] }> {
   const task = getDocument({ data: bytes });
   const pdf = await task.promise;
   const items: Item[] = [];
@@ -36,103 +34,71 @@ async function textItems(bytes: Uint8Array): Promise<Item[]> {
         text: item.str,
         page: n,
         left: x! * PT_TO_MM,
-        right: (x! + item.width) * PT_TO_MM,
-        top: (pageHeight - baseline! - item.height) * PT_TO_MM,
-        bottom: (pageHeight - baseline!) * PT_TO_MM,
+        baseline: (pageHeight - baseline!) * PT_TO_MM,
       });
     }
   }
+  const pages = pdf.numPages;
   await task.destroy();
-  return items;
+  return { pages, items };
 }
 
-const content = (overrides: Partial<LetterContent> = {}): LetterContent => ({
-  returnAddress: "RA Firma, Weg 1, 12345 Ort",
-  address: "AD Herr Max Muster\nAD Musterstr. 5\nAD 12345 Musterstadt",
-  infoBlock: "IB Ihr Zeichen: xy",
-  date: "IB 28.11.2026",
-  subject: "SU Angebot",
-  body: "BO Sehr geehrter Herr Muster,\nBO vielen Dank.",
-  logo: null,
-  ...overrides,
+const line = (x: number, y: number, text: string, bold = false): Line => ({
+  x,
+  y,
+  runs: [{ text, fontSize: 11, bold }],
 });
-
-const letter = (standard: LetterStandard, c = content()): LetterDocument => ({
-  standardId: standard.id,
-  standard,
-  content: c,
-  fileName: "x",
-});
-
-const PREFIX: Record<TextZoneId, string> = {
-  returnAddress: "RA",
-  address: "AD",
-  infoBlock: "IB",
-  subject: "SU",
-  body: "BO",
-};
 
 describe.each(listStandards().map((s) => [s.label, s] as const))("%s", (_label, standard) => {
-  it("puts every field inside its zone", async () => {
-    const items = await textItems(await renderLetterToBytes(letter(standard)));
+  const lineHeight = standard.lineHeight * PT_TO_MM;
+  const render = (layout: LetterLayout) =>
+    renderLetterToBytes({ standard, layout, logo: null, font: null, fileName: "x" });
 
-    for (const [id, prefix] of Object.entries(PREFIX) as Array<[TextZoneId, string]>) {
-      const zone = standard.zones[id];
-      const found = items.filter((i) => i.text.startsWith(prefix));
-      expect(found.length, id).toBeGreaterThan(0);
-      for (const item of found) {
-        expect(item.page, id).toBe(1);
-        expect(item.left, `${id} left`).toBeGreaterThanOrEqual(zone.x - TOLERANCE);
-        expect(item.right, `${id} right`).toBeLessThanOrEqual(zone.x + zone.width + TOLERANCE);
-        expect(item.top, `${id} top`).toBeGreaterThanOrEqual(zone.y - TOLERANCE);
-        expect(item.bottom, `${id} bottom`).toBeLessThanOrEqual(zone.y + zone.height + TOLERANCE);
+  it("draws every line on its page with its baseline inside its line box", async () => {
+    const { address, subject, body } = standard.zones;
+    const layout: LetterLayout = [
+      [
+        line(address.x, address.y, "Herr Max Muster"),
+        line(subject.x, subject.y, "Angebot", true),
+        line(body.x, body.y, "Sehr geehrter Herr Muster,"),
+      ],
+      [line(body.x, standard.margins.top, "Mit freundlichen Grüßen")],
+    ];
+
+    const { pages, items } = await textItems(await render(layout));
+
+    expect(pages).toBe(2);
+    layout.forEach((lines, index) => {
+      for (const { x, y, runs } of lines) {
+        const found = items.find((i) => i.text === runs[0]!.text)!;
+        expect(found, runs[0]!.text).toBeDefined();
+        expect(found.page).toBe(index + 1);
+        expect(Math.abs(found.left - x)).toBeLessThan(TOLERANCE);
+        expect(found.baseline).toBeGreaterThan(y);
+        expect(found.baseline).toBeLessThan(y + lineHeight);
       }
-    }
+    });
   });
 
-  it("lets a long body continue at the top margin of page 2", async () => {
-    const body = Array.from({ length: 80 }, (_, i) => `BO line ${i}`).join("\n");
-    const items = await textItems(await renderLetterToBytes(letter(standard, content({ body }))));
+  it("never wraps a line, even one that runs past the page edge", async () => {
+    const { items } = await textItems(await render([[line(120, 100, "wort ".repeat(30))]]));
 
-    const page2 = items.filter((i) => i.page === 2);
-    expect(page2.length).toBeGreaterThan(0);
-    expect(page2.every((i) => i.text.startsWith("BO"))).toBe(true);
-    expect(Math.min(...page2.map((i) => i.top))).toBeGreaterThanOrEqual(
-      standard.margins.top - TOLERANCE,
-    );
+    expect(items.length).toBeGreaterThan(0);
+    expect(new Set(items.map((i) => i.baseline)).size).toBe(1);
   });
 
-  it("reports no overflow for a normal letter", async () => {
-    await expect(findOverflows(letter(standard))).resolves.toEqual([]);
+  it("renders an empty letter as one page", async () => {
+    const { pages, items } = await textItems(await render([]));
+    expect(pages).toBe(1);
+    expect(items).toEqual([]);
   });
 
-  it("wraps a long word instead of running past the zone's right edge", async () => {
-    const word = "x".repeat(120);
-    const doc = letter(standard, content({ address: `AD${word}`, body: `BO${word}` }));
-    const items = await textItems(await renderLetterToBytes(doc));
-
-    for (const id of ["address", "body"] as const) {
-      const zone = standard.zones[id];
-      // Every line that starts inside the zone, including the wrapped "xxx…" lines.
-      const lines = items.filter(
-        (i) => Math.abs(i.left - zone.x) < TOLERANCE && i.top >= zone.y - TOLERANCE,
-      );
-      expect(lines.length, id).toBeGreaterThan(1);
-      for (const line of lines.filter((i) => i.top <= zone.y + zone.height)) {
-        expect(line.right, `${id} right`).toBeLessThanOrEqual(zone.x + zone.width + TOLERANCE);
-      }
-    }
-  });
-
-  it("fits a full 9-line address", async () => {
-    const address = Array.from({ length: 9 }, (_, i) => `AD line ${i}`).join("\n");
-    await expect(findOverflows(letter(standard, content({ address })))).resolves.toEqual([]);
-  });
-
-  it("reports every fixed zone that gets too much text", async () => {
-    const long = Array.from({ length: 20 }, () => "zu viel").join("\n");
-    const overflowing = content(Object.fromEntries(FIXED_ZONES.map((id) => [id, long])));
-
-    await expect(findOverflows(letter(standard, overflowing))).resolves.toEqual([...FIXED_ZONES]);
+  it("keeps the page size of the standard", async () => {
+    const task = getDocument({ data: await render([]) });
+    const page = await (await task.promise).getPage(1);
+    const { width, height } = pageDimensions(standard);
+    expect(page.view[2]! * PT_TO_MM).toBeCloseTo(width, 0);
+    expect(page.view[3]! * PT_TO_MM).toBeCloseTo(height, 0);
+    await task.destroy();
   });
 });
