@@ -106,7 +106,7 @@ describe("App", () => {
     expect(lastDoc().standard.id).toBe("din-5008-a");
   });
 
-  it("shows the letter as printed in the Vorschau tab, without editing tools", async () => {
+  it("shows the letter as printed in the Preview tab, without editing tools", async () => {
     render(<App />);
     await type("Betreff", "Angebot");
     await userEvent.click(screen.getByRole("button", { name: "Vorschau" }));
@@ -117,7 +117,7 @@ describe("App", () => {
     expect(screen.queryByRole("button", { name: /Hilfslinien/ })).not.toBeInTheDocument();
     expect(printed()).toContain("Angebot");
 
-    // Exporting from the Vorschau prints exactly what it shows.
+    // Exporting from the Preview prints exactly what it shows.
     const shown = lastDoc();
     await userEvent.click(screen.getByRole("button", { name: "Speichern als PDF" }));
     await waitFor(() => expect(screen.getByText("Fertig.")).toBeInTheDocument());
@@ -182,6 +182,30 @@ describe("App", () => {
       await screen.findByText("notiz.ttf ist keine lesbare Schriftdatei."),
     ).toBeInTheDocument();
     expect(screen.getByText("Inter")).toBeInTheDocument();
+  });
+
+  it("clears an upload error when the writer goes back to Inter", async () => {
+    render(<App />);
+    await userEvent.upload(screen.getByLabelText("Schrift"), await fontFile());
+    await userEvent.upload(
+      screen.getByLabelText("Schrift"),
+      new File(["kein font"], "notiz.ttf", { type: "font/ttf" }),
+    );
+    expect(
+      await screen.findByText("notiz.ttf ist keine lesbare Schriftdatei."),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Standardschrift" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText("notiz.ttf ist keine lesbare Schriftdatei."),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("offers only font formats the PDF renderer reads", () => {
+    render(<App />);
+    expect(screen.getByLabelText("Schrift")).toHaveAttribute("accept", ".ttf,.otf,.woff2");
   });
 
   it("saves a Field's text as a snippet and loads it back", async () => {

@@ -37,7 +37,7 @@ export function Toolbar({
           <AppInput label="Dateiname" value={fileName} onChange={onFileNameChange} />
           <span className="pb-2 text-sm">.pdf</span>
         </div>
-        <AppFileInput label="Schrift" accept=".ttf,.otf,.woff,.woff2" onFile={onFont} />
+        <AppFileInput label="Schrift" accept=".ttf,.otf,.woff2" onFile={onFont} />
         <span className="pb-2 text-sm">{fontName ?? "Inter"}</span>
         {fontName ? (
           <AppButton variant="secondary" onClick={onFontReset}>

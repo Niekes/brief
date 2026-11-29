@@ -37,6 +37,7 @@ export function useLetterFont() {
 
   const reset = async () => {
     await clearLetterFont();
+    setError(null);
     setFont(null);
   };
 

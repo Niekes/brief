@@ -1,6 +1,6 @@
 # The browser decides where lines and pages break; the PDF copies it
 
-The Editor shows the letter page-true: each Field is typed straight into its Zone, and a dotted line marks every Page break. Two layout engines are involved: the browser lays out the Editor and takumi-pdf lays out the PDF. Left alone, they can soft-wrap the same paragraph at different words. So the browser is the only one that decides. The Editor measures where every line and page actually breaks and hands the renderer **pages → lines → styled runs** (one unstyled run per line for now). The renderer places each line exactly where it is told and never wraps or breaks a page itself.
+The Editor shows the letter page-true: each Field is typed straight into its Zone, and a dotted line marks every Page break. Two layout engines are involved: the browser lays out the Editor and takumi-pdf lays out the PDF. Left alone, they can soft-wrap the same paragraph at different words. So the browser is the only one that decides. The Editor measures where every line and page actually breaks and hands the renderer **pages → lines → styled runs** (one run per line for now, styled like its whole Field). The renderer places each line exactly where it is told and never wraps or breaks a page itself.
 
 This replaces the part of ADR 0002 where the renderer lets the Body flow across pages. Zones stay plain data, and Guides and Overflow still read them.
 

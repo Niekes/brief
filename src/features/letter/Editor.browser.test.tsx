@@ -34,9 +34,11 @@ const empty: LetterContent = {
 function Harness({
   initial,
   onLogo = () => {},
+  showGuides = true,
 }: {
   initial: Partial<LetterContent>;
   onLogo?: (file: File) => void;
+  showGuides?: boolean;
 }) {
   const [content, setContent] = useState({ ...empty, ...initial });
   return (
@@ -46,7 +48,7 @@ function Harness({
       onChange={(field: EditableField, value) => setContent((c) => ({ ...c, [field]: value }))}
       onLogo={onLogo}
       hasLetterFont={false}
-      showGuides
+      showGuides={showGuides}
       paperRef={paper}
     />
   );
@@ -194,6 +196,14 @@ describe("Editor", () => {
     await selectAll(address);
     await userEvent.keyboard("{Backspace}");
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("marks an overflowing Zone red even with the Guides switched off", async () => {
+    render(<Harness initial={{ address: "Zeile\n".repeat(12) }} showGuides={false} />);
+
+    await waitFor(() => expect(screen.getByTestId("guide-address")).toHaveClass("bg-red-600/30"));
+    expect(screen.getByTestId("guide-address")).not.toHaveClass("border");
+    expect(screen.queryByTestId("guide-body")).not.toBeInTheDocument();
   });
 
   it("keeps the Letter date as its own line below the Info block", async () => {

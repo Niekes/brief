@@ -67,25 +67,42 @@ const placed = ({ x, y, width }: Zone): CSSProperties => ({
   width: mm(width),
 });
 
-/** Red outlines of the zones; they let clicks through to the Fields beneath. */
-function Guides({ standard, overflow }: { standard: LetterStandard; overflow: TextZoneId[] }) {
+/**
+ * Red outlines of the zones while the Guides are on, and a red fill on every Zone that
+ * overflows, Guides on or off. Both let clicks through to the Fields beneath.
+ */
+function Guides({
+  standard,
+  overflow,
+  outlines,
+}: {
+  standard: LetterStandard;
+  overflow: TextZoneId[];
+  outlines: boolean;
+}) {
   const guides: Array<[TextZoneId | "letterhead", Zone]> = [
     ["letterhead", standard.letterhead],
     ...FIELDS.map((id): [TextZoneId, Zone] => [id, standard.zones[id]]),
   ];
-  return guides.map(([id, zone]) => (
-    <div
-      key={id}
-      data-testid={`guide-${id}`}
-      className={`pointer-events-none absolute border border-red-600 text-[8px] leading-none text-red-600 ${
-        overflow.includes(id as TextZoneId) ? "bg-red-600/30" : ""
-      }`}
-      style={{ ...placed(zone), height: mm(zone.height) }}
-    >
-      {/* Top-right, where left-aligned field text rarely reaches. */}
-      <span className="absolute top-0 right-0 bg-white/70 px-0.5">{FIELD_LABELS[id]}</span>
-    </div>
-  ));
+  return guides.map(([id, zone]) => {
+    const overflowing = overflow.includes(id as TextZoneId);
+    if (!outlines && !overflowing) return null;
+    return (
+      <div
+        key={id}
+        data-testid={`guide-${id}`}
+        className={`pointer-events-none absolute text-[8px] leading-none text-red-600 ${
+          outlines ? "border border-red-600" : ""
+        } ${overflowing ? "bg-red-600/30" : ""}`}
+        style={{ ...placed(zone), height: mm(zone.height) }}
+      >
+        {/* Top-right, where left-aligned field text rarely reaches. */}
+        {outlines ? (
+          <span className="absolute top-0 right-0 bg-white/70 px-0.5">{FIELD_LABELS[id]}</span>
+        ) : null}
+      </div>
+    );
+  });
 }
 
 function fieldStyle(standard: LetterStandard, id: EditableField): CSSProperties {
@@ -251,7 +268,7 @@ export function Editor({
             <GapFloats gaps={gaps} />
             <div ref={zoneRef("body")}>{field("body")}</div>
           </div>
-          {showGuides ? <Guides standard={standard} overflow={overflow} /> : null}
+          <Guides standard={standard} overflow={overflow} outlines={showGuides} />
         </div>
       </div>
     </>
