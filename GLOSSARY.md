@@ -26,6 +26,22 @@ _Avoid_: Guardrail, overlay, grid
 The state of a fixed Zone whose Field content does not fit inside it.
 _Avoid_: Overlap, clipping
 
+**Editor**:
+The page-true view of the letter where the writer types each Field directly into its Zone. Every line and page break shown in the Editor is exactly where it falls in the exported letter.
+_Avoid_: Form, input view, canvas
+
+**Preview**:
+The view that shows the exported letter itself, as the reader will receive it.
+_Avoid_: Vorschau, render, print view
+
+**Page break**:
+The point where the Body leaves one page and continues on the next. The Editor marks it with a dotted line across the page edge.
+_Avoid_: Page boundary, separator
+
+**Letter font**:
+The single typeface the whole letter is set in, either the default or one the writer supplies.
+_Avoid_: Custom font, typeface setting
+
 ## Letter fields
 
 **Letterhead**:
