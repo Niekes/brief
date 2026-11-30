@@ -13,7 +13,7 @@ import { pageDimensions } from "@/lib/standards/types";
 import "@/lib/pdf/preview"; // sets the pdf.js worker
 import { Editor, type EditableField } from "./Editor";
 import { measureLayout } from "./measure";
-import { lineHeightMm } from "./page-breaks";
+import { bodyGaps, lineHeightMm } from "./page-breaks";
 import { renderLetterToBytes } from "./render";
 import type { LetterContent } from "./types";
 
@@ -257,7 +257,7 @@ describe("Editor", () => {
   ] as const)(
     "puts the caret at the end of its Field when the writer clicks below its text in the %s Zone",
     async (zone, label) => {
-      // Two lines where the Zone has room for them, so the caret must jump lines to reach the end.
+      // Two lines in the Address, so the caret must jump lines to reach the end; one line elsewhere.
       render(
         <Harness initial={{ returnAddress: "ab", address: "a\nb", date: "ab", subject: "ab" }} />,
       );
@@ -289,6 +289,15 @@ describe("Editor", () => {
   it("puts the caret at the end of the Body when the writer clicks below its text", async () => {
     render(<Harness initial={{ body: "Hallo" }} />);
     await clickPaper(body.x + 100, PAGE_HEIGHT - standard.margins.bottom - 5);
+    await userEvent.keyboard("X");
+    expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent(/^HalloX$/);
+  });
+
+  it("puts the caret at the end of the Body when the writer clicks just above the bottom margin", async () => {
+    render(<Harness initial={{ body: "Hallo" }} />);
+    // The last whole line ends a little above the bottom margin; the strip between still counts.
+    const lastLineEnd = body.y + bodyGaps(standard, 1)[0]!.start;
+    await clickPaper(body.x + 100, (lastLineEnd + PAGE_HEIGHT - standard.margins.bottom) / 2);
     await userEvent.keyboard("X");
     expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent(/^HalloX$/);
   });

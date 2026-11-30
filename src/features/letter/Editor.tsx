@@ -175,10 +175,19 @@ function Letterhead({
   );
 }
 
+/** Puts the caret at the end of a Field's text. */
+function caretToEnd(field: HTMLElement) {
+  field.focus();
+  const selection = getSelection()!;
+  selection.selectAllChildren(field);
+  selection.collapseToEnd();
+}
+
 /**
- * Sends a click on the bare paper to the Body when it lands in the Body's column below its top:
- * into a Page break it goes to the nearest line, below the text to its end. Anywhere else the
- * click changes nothing, so the focused Field keeps the caret.
+ * Steers a click on the paper to the right Field. Below a Field's text the caret goes to the end
+ * of it. On the bare paper in the Body's column, below the Body's top, it goes to the Body: into a
+ * Page break to the nearest line, below the text to its end. Anywhere else, including the last
+ * page's bottom margin, the click changes nothing, so the focused Field keeps the caret.
  */
 function clickPaper(
   e: MouseEvent<HTMLElement>,
@@ -186,27 +195,38 @@ function clickPaper(
   gaps: Gap[],
   bodyZone: HTMLElement,
 ) {
-  if ((e.target as Element).closest("[contenteditable], button")) return;
+  const target = e.target as Element;
+  const field = target.closest<HTMLElement>("[contenteditable]");
+  if (field) {
+    // Chrome does this itself only on macOS; elsewhere it keeps the click's x on the last line.
+    const text = document.createRange();
+    text.selectNodeContents(field);
+    if (e.clientY > text.getBoundingClientRect().bottom) {
+      e.preventDefault();
+      caretToEnd(field);
+    }
+    return;
+  }
+  if (target.closest("button")) return;
   e.preventDefault();
   const body = bodyZone.firstElementChild as HTMLElement;
   const box = body.getBoundingClientRect();
   if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top) return;
 
-  const at = (e.clientY - box.top) / PX_PER_MM;
-  const gap = gaps.find(({ start, end }) => at >= start && at < end);
-  // The last gap is the bottom margin of the last page, not a Page break.
-  if (gap === gaps.at(-1)) return;
+  const atMm = (e.clientY - box.top) / PX_PER_MM;
+  const gap = gaps.find(({ start, end }) => atMm >= start && atMm < end);
+  // The last gap runs into the last page's bottom margin, which is not a Page break.
+  const marginTop = gaps.at(-1)!.end - standard.margins.top - standard.margins.bottom;
+  if (atMm >= marginTop) return;
   const half = lineHeightMm(standard) / 2;
-  const y = gap ? (at - gap.start < gap.end - at ? gap.start - half : gap.end + half) : at;
-  const caret = document.caretPositionFromPoint(e.clientX, box.top + y * PX_PER_MM);
+  const yMm = gap ? (atMm - gap.start < gap.end - atMm ? gap.start - half : gap.end + half) : atMm;
+  const caret = document.caretPositionFromPoint(e.clientX, box.top + yMm * PX_PER_MM);
 
-  body.focus();
-  const selection = getSelection()!;
-  if (caret && y * PX_PER_MM < box.height) {
-    selection.collapse(caret.offsetNode, caret.offset);
+  if (caret && yMm * PX_PER_MM < box.height) {
+    body.focus();
+    getSelection()!.collapse(caret.offsetNode, caret.offset);
   } else {
-    selection.selectAllChildren(body);
-    selection.collapseToEnd();
+    caretToEnd(body);
   }
 }
 
