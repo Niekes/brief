@@ -76,11 +76,41 @@ pnpm dev
 
 `pnpm dev` serves the app at `http://localhost:3000`. Build with `pnpm build` and run the local checks with `pnpm verify`.
 
+## Use it as a library
+
+`@niekes/brief` turns a plain object into PDF bytes, in Node 22+ and in the browser:
+
+```bash
+npm install @niekes/brief
+```
+
+```js
+import { renderLetter, listStandards, OverflowError } from "@niekes/brief";
+
+const pdf = await renderLetter({
+  standard: "din-5008-b", // or "din-5008-a", "us-10-window", or your own Standard object
+  returnAddress: "Muster GmbH · Hauptstr. 1 · 12345 Berlin",
+  address: "Herr Max Muster\nBeispielweg 2\n54321 Köln",
+  infoBlock: "Ihr Zeichen: ab",
+  date: "30.11.2026", // printed as given
+  subject: "Angebot",
+  body: "Sehr geehrter Herr Muster,\n\n…",
+  logo: pngBytes, // optional: bytes or a data URL
+  font: fontBytes, // optional: TTF, OTF or WOFF2; Inter is bundled and fills in
+}); // Uint8Array
+```
+
+- Every field is optional plain text; `\n` starts a new line. The body flows onto later pages.
+- Text that does not fit a fixed zone throws an `OverflowError` whose `fields` name the fields that do not fit. Nothing is cut off silently.
+- `listStandards()` returns the built-in Standards. Pass your own `LetterStandard` (page size, margins and zones in millimetres) for any other one.
+- `us-10-window` is derived from the USPS #10 window envelope, not from a published letter standard. Test-print it into a real envelope before relying on it.
+- The library breaks lines itself, so its line breaks can differ from the app's Editor ([ADR 0004](docs/adr/0004-library-lays-out-without-a-browser.md)).
+
 ## How it works
 
-- The Editor is the page itself: each field is typed into its zone, the body flows over dotted page breaks, red guides outline every zone, and a red fill flags a zone whose text does not fit. Each `LetterStandard` is zone data in millimetres (DIN 5008 Form A and Form B so far, [ADR 0002](docs/adr/0002-standards-are-zone-data.md)). Terms are defined in [GLOSSARY.md](GLOSSARY.md).
+- The Editor is the page itself: each field is typed into its zone, the body flows over dotted page breaks, red guides outline every zone, and a red fill flags a zone whose text does not fit. Each `LetterStandard` is zone data in millimetres (DIN 5008 Form A and Form B, and US #10 Window, [ADR 0002](docs/adr/0002-standards-are-zone-data.md)). Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 - **The browser decides where lines and pages break.** On export, the Editor measures every line it laid out and Takumi draws exactly those lines into the PDF, without wrapping anything itself ([ADR 0003](docs/adr/0003-browser-decides-the-layout.md)).
-- The letter is set in Inter or in a font file you upload (kept in IndexedDB); both the Editor and the PDF fall back to Inter.
+- The letter is set in Inter, bundled with the app and the library, or in a font file you upload (kept in IndexedDB); both the Editor and the PDF fall back to Inter.
 - The Preview tab paints the real PDF with pdf.js, page by page.
 - Saved snippets are field values in IndexedDB via `idb-keyval`.
 - The UI uses untouched [shadcn](https://ui.shadcn.com/) primitives in `src/components/ui/`, and they are only reachable through the `App*` components in `src/components/app-*.tsx` ([ADR 0001](docs/adr/0001-shadcn-primitives-behind-app-components.md)). The UI font, Outfit, is bundled with the app instead of loaded from a font CDN.

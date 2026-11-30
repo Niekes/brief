@@ -1,7 +1,5 @@
+import { PX_PER_MM } from "@/lib/standards/types";
 import type { LetterLayout, Line } from "./types";
-
-/** CSS pixels per millimetre: CSS fixes 96 px to the inch. */
-export const PX_PER_MM = 96 / 25.4;
 
 interface RawLine {
   top: number;

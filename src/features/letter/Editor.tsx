@@ -18,8 +18,8 @@ import {
   type Zone,
 } from "@/lib/standards/types";
 import { FIELDS } from "./fields";
-import { fontStack } from "./font";
-import { PX_PER_MM } from "./measure";
+import { fontStack } from "@/lib/fonts/inter";
+import { PX_PER_MM } from "@/lib/standards/types";
 import { bodyGaps, lineHeightMm, type Gap } from "./page-breaks";
 import type { LetterContent } from "./types";
 

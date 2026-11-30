@@ -1,7 +1,8 @@
 import { DIN_5008_A, DIN_5008_B } from "./din5008";
 import type { LetterStandard } from "./types";
+import { US_10_WINDOW } from "./us";
 
-const STANDARDS: ReadonlyArray<LetterStandard> = [DIN_5008_B, DIN_5008_A];
+const STANDARDS: ReadonlyArray<LetterStandard> = [DIN_5008_B, DIN_5008_A, US_10_WINDOW];
 
 export function listStandards(): ReadonlyArray<LetterStandard> {
   return STANDARDS;

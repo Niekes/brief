@@ -1,8 +1,3 @@
-import { vi } from "vitest";
-
-// No network in tests: the PDF falls back to its bundled font.
-vi.mock("@takumi-rs/helpers", () => ({ googleFonts: vi.fn().mockResolvedValue([]) }));
-
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DIN_5008_B } from "@/lib/standards/din5008";

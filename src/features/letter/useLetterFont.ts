@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { clearLetterFont, loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
-import { LETTER_FONT_FAMILY, LETTER_FONT_FORMATS } from "./font";
+import { LETTER_FONT_FAMILY } from "@/lib/fonts/inter";
+import { LETTER_FONT_FORMATS } from "./font";
 import type { LetterFont } from "./types";
 
 /** The Letter font: one for the whole app, kept in the browser across sessions. */

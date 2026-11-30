@@ -1,8 +1,3 @@
-import { vi } from "vitest";
-
-// No network in tests: the renderer falls back to its bundled fonts.
-vi.mock("@takumi-rs/helpers", () => ({ googleFonts: vi.fn().mockResolvedValue([]) }));
-
 import { describe, expect, it } from "vitest";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { listStandards } from "@/lib/standards/registry";

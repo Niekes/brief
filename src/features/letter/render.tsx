@@ -1,23 +1,10 @@
 import type { CSSProperties } from "react";
 import { render } from "takumi-pdf";
-import { googleFonts } from "@takumi-rs/helpers";
-import { pageDimensions, type LetterStandard, type Zone } from "@/lib/standards/types";
-import { fontStack, LETTER_FONT_FAMILY } from "./font";
-import { PX_PER_MM } from "./measure";
+import { pageDimensions, PX_PER_MM, type LetterStandard, type Zone } from "@/lib/standards/types";
+import { fontStack, INTER, LETTER_FONT_FAMILY } from "@/lib/fonts/inter";
 import type { LetterDocument, Line } from "./types";
 
 const mm = (value: number) => `${value}mm`;
-
-let fonts: ReturnType<typeof googleFonts> | undefined;
-
-// Fetched once per session; a failed fetch is retried on the next render.
-function loadFonts(): ReturnType<typeof googleFonts> {
-  fonts ??= googleFonts(["Inter"]).catch((error: unknown) => {
-    fonts = undefined;
-    throw error;
-  });
-  return fonts;
-}
 
 const placed = ({ x, y, width, height }: Zone): CSSProperties => ({
   position: "absolute",
@@ -95,11 +82,10 @@ function letterElement({ standard, layout, logo, font }: LetterDocument) {
 
 export async function renderLetterToBytes(doc: LetterDocument): Promise<Uint8Array> {
   const { width, height } = pageDimensions(doc.standard);
-  const inter = await loadFonts();
   return render(letterElement(doc), {
     size: { width: width * PX_PER_MM, height: height * PX_PER_MM },
     margin: 0,
-    fonts: doc.font ? [...inter, { name: LETTER_FONT_FAMILY, data: doc.font.data }] : inter,
+    fonts: doc.font ? [...INTER, { name: LETTER_FONT_FAMILY, data: doc.font.data }] : INTER,
     lang: "de",
   });
 }

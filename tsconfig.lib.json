@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "incremental": false,
+    "rootDir": "src/lib",
+    "outDir": "dist-lib/types"
+  },
+  "include": ["src/lib/brief/index.tsx"]
+}

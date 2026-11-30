@@ -1,18 +1,14 @@
-import { vi } from "vitest";
-
-// No network in tests: the PDF falls back to its bundled font.
-vi.mock("@takumi-rs/helpers", () => ({ googleFonts: vi.fn().mockResolvedValue([]) }));
-
 import { createRef, useState } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getDocument } from "pdfjs-dist";
 import { DIN_5008_B } from "@/lib/standards/din5008";
 import { pageDimensions } from "@/lib/standards/types";
 import "@/lib/pdf/preview"; // sets the pdf.js worker
 import { Editor, type EditableField } from "./Editor";
-import { measureLayout, PX_PER_MM } from "./measure";
+import { PX_PER_MM } from "@/lib/standards/types";
+import { measureLayout } from "./measure";
 import { bodyGaps, lineHeightMm } from "./page-breaks";
 import { renderLetterToBytes } from "./render";
 import type { LetterContent } from "./types";
@@ -86,6 +82,10 @@ async function caretToEnd(field: HTMLElement) {
   getSelection()!.collapseToEnd();
 }
 
+// Chrome snaps text to whole pixels, and Inter's glyph box is taller than the 12 pt line, so a
+// measured line may sit up to one pixel (0.26 mm) off.
+const ONE_PIXEL = 0.27; // mm
+
 const words = (n: number) => Array.from({ length: n }, (_, i) => `Wort${i}`).join(" ");
 
 describe("Editor", () => {
@@ -134,8 +134,7 @@ describe("Editor", () => {
     expect(layout[0]!.at(-1)!.y + lineHeightMm(standard)).toBeLessThanOrEqual(
       PAGE_HEIGHT - standard.margins.bottom + 0.1,
     );
-    // Chrome snaps text to whole pixels, so a line may sit up to half a pixel (0.13 mm) off.
-    expect(Math.abs(layout[1]![0]!.y - standard.margins.top)).toBeLessThan(0.2);
+    expect(Math.abs(layout[1]![0]!.y - standard.margins.top)).toBeLessThan(ONE_PIXEL);
     expect([...layout[0]!, ...layout[1]!].map((l) => l.runs[0]!.text).join("\n")).toBe(body);
   });
 
@@ -151,8 +150,8 @@ describe("Editor", () => {
     paper.current!.scrollTop = 40;
     const layout = measure();
     expect(layout.flat().map((l) => l.runs[0]!.text)).toEqual(lines);
-    expect(Math.abs(layout[0]![0]!.y - standard.zones.body.y)).toBeLessThan(0.2);
-    expect(Math.abs(layout[1]![0]!.y - standard.margins.top)).toBeLessThan(0.2);
+    expect(Math.abs(layout[0]![0]!.y - standard.zones.body.y)).toBeLessThan(ONE_PIXEL);
+    expect(Math.abs(layout[1]![0]!.y - standard.margins.top)).toBeLessThan(ONE_PIXEL);
   });
 
   it("keeps a paragraph whole that wraps across a Page break", async () => {

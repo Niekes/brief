@@ -13,8 +13,12 @@ _Avoid_: Locale, letter language, UI locale
 ## Standards and layout
 
 **Standard**:
-A published rule set that fixes paper size and where each part of a letter sits on the page, such as DIN 5008 Form B.
+A rule set that fixes paper size and where each part of a letter sits on the page, such as DIN 5008 Form B. Most are published letter standards; US #10 Window is derived from the postal service's window envelope, because the US publishes no letter standard.
 _Avoid_: Norm, template, layout
+
+**Page size**:
+The paper format a Standard prescribes, such as A4 or US Letter. A Page size alone is not a Standard: it says nothing about where any part of the letter sits.
+_Avoid_: Format, paper standard
 
 **Form A / Form B**:
 The two variants of DIN 5008. Form A has a shorter letterhead, so the address field sits higher. Form B has a taller letterhead, so the address field sits lower. Each one is its own Standard.

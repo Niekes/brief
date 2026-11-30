@@ -18,7 +18,8 @@
   "rules": {
     "unused-dev-dependencies": "error",
     "type-only-dependencies": "error",
-    "test-only-dependencies": "error"
+    "test-only-dependencies": "error",
+    "dev-dependencies-in-production": "off"
   },
   "boundaries": {
     "zones": [
@@ -74,6 +75,7 @@
       "requireAllFiles": true,
       "allowUnmatched": [
         "vite.config.ts",
+        "vite.lib.config.ts",
         "vitest.config.ts",
         "postcss.config.js",
         "src/main.tsx",
