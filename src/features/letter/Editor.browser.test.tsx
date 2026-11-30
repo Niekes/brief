@@ -93,7 +93,7 @@ describe("Editor", () => {
     const body = `Sehr geehrte Damen und Herren,\n\n${words(60)}`;
     render(<Harness initial={{ address: "Herr Max Muster", subject: "Angebot", body }} />);
     await waitFor(() =>
-      expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent("Wort59"),
+      expect(screen.getByRole("textbox", { name: "Body" })).toHaveTextContent("Wort59"),
     );
 
     const layout = measure();
@@ -119,7 +119,7 @@ describe("Editor", () => {
   it("prints nothing for a line that holds only spaces", async () => {
     render(<Harness initial={{ body: "Hallo\n   \nWelt" }} />);
     await waitFor(() =>
-      expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent("Welt"),
+      expect(screen.getByRole("textbox", { name: "Body" })).toHaveTextContent("Welt"),
     );
     expect(measure()[0]!.map((l) => l.runs[0]!.text)).toEqual(["Hallo", "Welt"]);
   });
@@ -141,7 +141,7 @@ describe("Editor", () => {
 
   it("keeps every line in place when a paste runs onto a new page", async () => {
     render(<Harness initial={{}} />);
-    await userEvent.click(screen.getByRole("textbox", { name: "Text" }));
+    await userEvent.click(screen.getByRole("textbox", { name: "Body" }));
     const lines = Array.from({ length: 50 }, (_, i) => `Zeile ${i}`);
     // Pasting past the last page before the Editor has added it must not scroll the page column.
     document.execCommand("insertText", false, lines.join("\n"));
@@ -174,7 +174,7 @@ describe("Editor", () => {
     render(
       <Harness initial={{ body: Array.from({ length: 39 }, (_, i) => `Zeile ${i}`).join("\n") }} />,
     );
-    const text = screen.getByRole("textbox", { name: "Text" });
+    const text = screen.getByRole("textbox", { name: "Body" });
     expect(screen.queryByTestId("page-break")).not.toBeInTheDocument();
 
     await caretToEnd(text);
@@ -186,11 +186,11 @@ describe("Editor", () => {
 
   it("marks a fixed Zone red when its Field runs over, and clears it again", async () => {
     render(<Harness initial={{}} />);
-    const address = screen.getByRole("textbox", { name: "Anschrift" });
+    const address = screen.getByRole("textbox", { name: "Address" });
 
     await userEvent.click(address);
     await userEvent.keyboard("Zeile{Enter}".repeat(12));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Zu viel Text für: Anschrift");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too much text for: Address");
     expect(screen.getByTestId("overflow-address")).toBeInTheDocument();
 
     await selectAll(address);
@@ -208,7 +208,7 @@ describe("Editor", () => {
 
   it("keeps the Letter date as its own line below the Info block", async () => {
     render(<Harness initial={{ infoBlock: "Ihr Zeichen: xy", date: "28.11.2026" }} />);
-    const date = screen.getByRole("textbox", { name: "Datum" });
+    const date = screen.getByRole("textbox", { name: "Date" });
     await selectAll(date);
     await userEvent.keyboard("01.12.2026");
 
@@ -229,14 +229,14 @@ describe("Editor", () => {
     });
     render(<Harness initial={{}} onLogo={onLogo} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Logo wählen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Choose logo" }));
     expect(onLogo).toHaveBeenCalledWith(file);
 
     // Cancelling the picker changes nothing.
     click.mockImplementation(function (this: HTMLInputElement) {
       this.dispatchEvent(new Event("change"));
     });
-    await userEvent.click(screen.getByRole("button", { name: "Logo wählen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Choose logo" }));
     expect(onLogo).toHaveBeenCalledTimes(1);
     click.mockRestore();
   });
@@ -246,14 +246,14 @@ describe("Editor", () => {
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
     render(<Harness initial={{ logo }} />);
     expect(screen.getByRole("img", { name: "Logo" })).toHaveAttribute("src", logo);
-    expect(screen.getByRole("button", { name: "Logo ändern" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change logo" })).toBeInTheDocument();
   });
 
   it.each([
-    ["returnAddress", "Rücksendeangabe"],
-    ["address", "Anschrift"],
-    ["infoBlock", "Datum"],
-    ["subject", "Betreff"],
+    ["returnAddress", "Return address"],
+    ["address", "Address"],
+    ["infoBlock", "Date"],
+    ["subject", "Subject"],
   ] as const)(
     "puts the caret at the end of its Field when the writer clicks below its text in the %s Zone",
     async (zone, label) => {
@@ -274,7 +274,7 @@ describe("Editor", () => {
   it("focuses the Info block, not the Letter date, when the writer clicks the top of its Zone", async () => {
     render(<Harness initial={{ infoBlock: "Ihr Zeichen", date: "28.11.2026" }} />);
     await userEvent.click(screen.getByTestId("zone-infoBlock"), { position: { x: 2, y: 2 } });
-    expect(screen.getByRole("textbox", { name: "Informationsblock" })).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "Info block" })).toHaveFocus();
   });
 
   /** Clicks the paper at a point given in mm from its top-left corner. */
@@ -289,7 +289,7 @@ describe("Editor", () => {
     render(<Harness initial={{ body: "Hallo" }} />);
     await clickPaper(body.x + 100, PAGE_HEIGHT - standard.margins.bottom - 5);
     await userEvent.keyboard("X");
-    expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent(/^HalloX$/);
+    expect(screen.getByRole("textbox", { name: "Body" })).toHaveTextContent(/^HalloX$/);
   });
 
   it("puts the caret at the end of the Body when the writer clicks just above the bottom margin", async () => {
@@ -298,7 +298,7 @@ describe("Editor", () => {
     const lastLineEnd = body.y + bodyGaps(standard, 1)[0]!.start;
     await clickPaper(body.x + 100, (lastLineEnd + PAGE_HEIGHT - standard.margins.bottom) / 2);
     await userEvent.keyboard("X");
-    expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent(/^HalloX$/);
+    expect(screen.getByRole("textbox", { name: "Body" })).toHaveTextContent(/^HalloX$/);
   });
 
   it("puts the caret on the nearest Body line when the writer clicks into a Page break", async () => {
@@ -322,7 +322,7 @@ describe("Editor", () => {
 
   it("keeps the focus where it is when the writer clicks outside every Zone", async () => {
     render(<Harness initial={{}} />);
-    const address = screen.getByRole("textbox", { name: "Anschrift" });
+    const address = screen.getByRole("textbox", { name: "Address" });
     await userEvent.click(address);
 
     await clickPaper(5, 160); // left margin
@@ -356,7 +356,7 @@ describe("Editor", () => {
         />,
       ),
     );
-    expect(screen.getByRole("textbox", { name: "Betreff" })).toHaveTextContent("neu");
+    expect(screen.getByRole("textbox", { name: "Subject" })).toHaveTextContent("neu");
     expect(screen.queryByTestId("guide-address")).not.toBeInTheDocument();
     expect(paper.current!.style.fontFamily).toContain("Letter font");
   });

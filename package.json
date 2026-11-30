@@ -19,12 +19,14 @@
     "@takumi-rs/helpers": "^2.22.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "i18next": "^27.2.10",
     "idb-keyval": "^6.2.2",
     "lucide-react": "^1.81.0",
     "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
     "takumi-pdf": "^0.21.3"
   },
   "devDependencies": {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { renderPdfPages } from "@/lib/pdf/preview";
 import { renderLetterToBytes } from "./render";
 import type { LetterDocument } from "./types";
@@ -9,6 +10,7 @@ export interface PreviewProps {
 
 /** The exported letter itself, page by page, rendered once per letter it is given. */
 export function Preview({ doc }: PreviewProps) {
+  const { t } = useTranslation();
   const pagesRef = useRef<HTMLDivElement>(null);
   const [result, setResult] = useState<{ doc: LetterDocument; error: string | null } | null>(null);
 
@@ -34,7 +36,7 @@ export function Preview({ doc }: PreviewProps) {
   return (
     <>
       {result?.doc !== doc ? (
-        <p className="mb-2 text-sm text-muted-foreground">Vorschau wird generiert…</p>
+        <p className="mb-2 text-sm text-muted-foreground">{t("previewLoading")}</p>
       ) : null}
       {result?.error ? <p className="mb-2 text-sm text-destructive">{result.error}</p> : null}
       <div

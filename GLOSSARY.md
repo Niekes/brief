@@ -2,7 +2,13 @@
 
 brief writes business letters as PDFs that follow a published letter standard, so every field lands where the standard says it belongs.
 
-The app's interface is German. Its labels (Norm, Briefkopf, Anschrift, Betreff, Text …) translate the terms below. The _Avoid_ lists apply to code, docs and English writing, not to those UI labels.
+The app's labels come in several Interface languages, with English as the main one. In each language the labels translate the terms below (German: Norm, Briefkopf, Anschrift, Betreff, Text …). The _Avoid_ lists apply to code, docs and English writing, not to translated labels.
+
+## Interface
+
+**Interface language**:
+The language of the app's own labels, chosen by the writer. It never changes the letter: nothing printed in the exported letter, including the Letter date, depends on it.
+_Avoid_: Locale, letter language, UI locale
 
 ## Standards and layout
 

@@ -25,12 +25,12 @@ const doc = (pages: number): LetterDocument => ({
 describe("Preview", () => {
   it("draws every page of the exported letter", async () => {
     render(<Preview doc={doc(2)} />);
-    expect(screen.getByText("Vorschau wird generiert…")).toBeInTheDocument();
+    expect(screen.getByText("Generating preview…")).toBeInTheDocument();
 
     await waitFor(() =>
       expect(screen.getByTestId("preview-pages").querySelectorAll("canvas")).toHaveLength(2),
     );
-    expect(screen.queryByText("Vorschau wird generiert…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Generating preview…")).not.toBeInTheDocument();
     // A4 at scale 1 is 595 × 842 pt.
     expect(screen.getByTestId("preview-pages").querySelector("canvas")!.width).toBe(595);
   });

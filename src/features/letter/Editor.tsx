@@ -7,6 +7,7 @@ import {
   type MouseEvent,
   type Ref,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { AppButton } from "@/components/app-button";
 import { pickFile } from "@/lib/files/pick-file";
 import {
@@ -16,7 +17,7 @@ import {
   type TextZoneId,
   type Zone,
 } from "@/lib/standards/types";
-import { FIELD_LABELS, FIELDS } from "./fields";
+import { FIELDS } from "./fields";
 import { fontStack } from "./font";
 import { PX_PER_MM } from "./measure";
 import { bodyGaps, lineHeightMm, type Gap } from "./page-breaks";
@@ -77,6 +78,7 @@ const placed = ({ x, y, width }: Zone): CSSProperties => ({
 
 /** Red outlines of the zones; they let clicks through to the Fields beneath. */
 function Guides({ standard }: { standard: LetterStandard }) {
+  const { t } = useTranslation();
   const guides: Array<[TextZoneId | "letterhead", Zone]> = [
     ["letterhead", standard.letterhead],
     ...FIELDS.map((id): [TextZoneId, Zone] => [id, standard.zones[id]]),
@@ -89,7 +91,7 @@ function Guides({ standard }: { standard: LetterStandard }) {
       style={{ ...placed(zone), height: mm(zone.height) }}
     >
       {/* Top-right, where left-aligned field text rarely reaches. */}
-      <span className="absolute top-0 right-0 bg-white/70 px-0.5">{FIELD_LABELS[id]}</span>
+      <span className="absolute top-0 right-0 bg-white/70 px-0.5">{t(`field.${id}`)}</span>
     </div>
   ));
 }
@@ -154,21 +156,22 @@ function Letterhead({
   logo: string | null;
   onLogo: (file: File) => void;
 }) {
+  const { t } = useTranslation();
   const pick = () => pickFile("image/jpeg,image/png", onLogo);
   return (
     <div className="group absolute" style={{ ...placed(zone), height: mm(zone.height) }}>
       {logo ? (
         <>
-          <img alt="Logo" src={logo} className="size-full object-contain object-right-top" />
+          <img alt={t("logo")} src={logo} className="size-full object-contain object-right-top" />
           <div className="absolute top-0 left-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
             <AppButton variant="ghost" onClick={pick}>
-              Logo ändern
+              {t("changeLogo")}
             </AppButton>
           </div>
         </>
       ) : (
         <AppButton variant="ghost" onClick={pick}>
-          Logo wählen
+          {t("chooseLogo")}
         </AppButton>
       )}
     </div>
@@ -240,6 +243,7 @@ export function Editor({
   showGuides,
   paperRef,
 }: EditorProps) {
+  const { t } = useTranslation();
   const page = pageDimensions(standard);
   const [pages, setPages] = useState(1);
   const [overflow, setOverflow] = useState<TextZoneId[]>([]);
@@ -265,7 +269,7 @@ export function Editor({
   const field = (id: EditableField) => (
     <Editable
       key={id}
-      label={id === "date" ? "Datum" : FIELD_LABELS[id]}
+      label={id === "date" ? t("date") : t(`field.${id}`)}
       value={content[id]}
       onChange={(value) => onChange(id, value)}
       style={fieldStyle(standard, id)}
@@ -280,7 +284,7 @@ export function Editor({
     <>
       {overflow.length ? (
         <p role="alert" className="mb-2 text-sm text-destructive">
-          Zu viel Text für: {overflow.map((id) => FIELD_LABELS[id]).join(", ")}
+          {t("overflow", { fields: overflow.map((id) => t(`field.${id}`)).join(", ") })}
         </p>
       ) : null}
       <div className="max-w-full overflow-x-auto">

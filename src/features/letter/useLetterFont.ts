@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { clearLetterFont, loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
 import { LETTER_FONT_FAMILY, LETTER_FONT_FORMATS } from "./font";
 import type { LetterFont } from "./types";
 
 /** The Letter font: one for the whole app, kept in the browser across sessions. */
 export function useLetterFont() {
+  const { t } = useTranslation();
   const [font, setFont] = useState<LetterFont | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,7 +26,7 @@ export function useLetterFont() {
   const upload = async (file: File) => {
     // The file dialog's filter can be switched to "All files", so check the type here too.
     if (!LETTER_FONT_FORMATS.some((ext) => file.name.toLowerCase().endsWith(ext))) {
-      setError(`${file.name}: nur .ttf, .otf oder .woff2 möglich.`);
+      setError(t("fontWrongFormat", { name: file.name }));
       return;
     }
     const next = { name: file.name, data: await file.arrayBuffer() };
@@ -32,7 +34,7 @@ export function useLetterFont() {
       // Refuse a file the browser cannot read, before it reaches storage or the PDF.
       await new FontFace(LETTER_FONT_FAMILY, next.data).load();
     } catch {
-      setError(`${file.name} ist keine lesbare Schriftdatei.`);
+      setError(t("fontUnreadable", { name: file.name }));
       return;
     }
     await saveLetterFont(next);
