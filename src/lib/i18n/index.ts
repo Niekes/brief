@@ -25,6 +25,7 @@ export const LANGUAGES: { value: Language; label: string }[] = [
 ];
 
 const KEY = "language";
+const PARAM = "lang";
 
 // Storage can throw (blocked site data); the app must still start and switch.
 const saved = () => {
@@ -35,9 +36,12 @@ const saved = () => {
   }
 };
 
-/** Switches the Interface language and remembers the writer's choice. */
+/** Switches the Interface language, remembers the writer's choice and puts it in the URL. */
 export function chooseLanguage(language: string) {
   void i18n.changeLanguage(language);
+  const url = new URL(location.href);
+  url.searchParams.set(PARAM, language);
+  history.replaceState(history.state, "", url);
   try {
     localStorage.setItem(KEY, language);
   } catch {
@@ -53,7 +57,8 @@ void i18n.use(initReactI18next).init({
   resources: Object.fromEntries(
     Object.entries(dictionaries).map(([code, translation]) => [code, { translation }]),
   ),
-  lng: pickLanguage(saved(), navigator.languages),
+  // A link's language is not saved: it must not replace the visitor's own choice.
+  lng: pickLanguage(new URLSearchParams(location.search).get(PARAM), saved(), navigator.languages),
   fallbackLng: "en",
   keySeparator: false,
   interpolation: { escapeValue: false }, // React escapes already.
