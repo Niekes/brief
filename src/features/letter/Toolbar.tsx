@@ -2,6 +2,7 @@ import { AppButton } from "@/components/app-button";
 import { AppFileInput, AppInput } from "@/components/app-input";
 import { AppSelect } from "@/components/app-select";
 import { listStandards } from "@/lib/standards/registry";
+import { LETTER_FONT_FORMATS } from "./font";
 
 export interface ToolbarProps {
   standardId: string;
@@ -37,7 +38,7 @@ export function Toolbar({
           <AppInput label="Dateiname" value={fileName} onChange={onFileNameChange} />
           <span className="pb-2 text-sm">.pdf</span>
         </div>
-        <AppFileInput label="Schrift" accept=".ttf,.otf,.woff2" onFile={onFont} />
+        <AppFileInput label="Schrift" accept={LETTER_FONT_FORMATS.join(",")} onFile={onFont} />
         <span className="pb-2 text-sm">{fontName ?? "Inter"}</span>
         {fontName ? (
           <AppButton variant="secondary" onClick={onFontReset}>

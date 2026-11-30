@@ -191,7 +191,7 @@ describe("Editor", () => {
     await userEvent.click(address);
     await userEvent.keyboard("Zeile{Enter}".repeat(12));
     expect(await screen.findByRole("alert")).toHaveTextContent("Zu viel Text für: Anschrift");
-    expect(screen.getByTestId("guide-address")).toHaveClass("bg-red-600/30");
+    expect(screen.getByTestId("overflow-address")).toBeInTheDocument();
 
     await selectAll(address);
     await userEvent.keyboard("{Backspace}");
@@ -201,9 +201,9 @@ describe("Editor", () => {
   it("marks an overflowing Zone red even with the Guides switched off", async () => {
     render(<Harness initial={{ address: "Zeile\n".repeat(12) }} showGuides={false} />);
 
-    await waitFor(() => expect(screen.getByTestId("guide-address")).toHaveClass("bg-red-600/30"));
-    expect(screen.getByTestId("guide-address")).not.toHaveClass("border");
-    expect(screen.queryByTestId("guide-body")).not.toBeInTheDocument();
+    expect(await screen.findByTestId("overflow-address")).toBeInTheDocument();
+    expect(screen.queryByTestId("guide-address")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("overflow-body")).not.toBeInTheDocument();
   });
 
   it("keeps the Letter date as its own line below the Info block", async () => {

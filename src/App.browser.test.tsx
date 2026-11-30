@@ -203,6 +203,17 @@ describe("App", () => {
     );
   });
 
+  it("refuses a font format the PDF renderer cannot read, even when picked via All files", async () => {
+    render(<App />);
+    const woff = new File([await (await fontFile()).arrayBuffer()], "Liberation.woff");
+    await userEvent.upload(screen.getByLabelText("Schrift"), woff);
+
+    expect(
+      await screen.findByText("Liberation.woff: nur .ttf, .otf oder .woff2 möglich."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Inter")).toBeInTheDocument();
+  });
+
   it("offers only font formats the PDF renderer reads", () => {
     render(<App />);
     expect(screen.getByLabelText("Schrift")).toHaveAttribute("accept", ".ttf,.otf,.woff2");
