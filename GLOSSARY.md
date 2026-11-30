@@ -16,7 +16,7 @@ _Avoid_: Type A, short/long form
 
 **Zone**:
 A rectangle on the page, measured in millimetres, that a Standard reserves for one Field or mark.
-_Avoid_: Box, area, block, slot
+_Avoid_: Box, area, Bereich, block, slot
 
 **Guide**:
 The red outline of a Zone drawn in the Editor to show where the Standard expects content. It never appears in the Preview or the exported letter.

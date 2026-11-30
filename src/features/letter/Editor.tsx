@@ -1,4 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type Ref,
+} from "react";
 import { AppButton } from "@/components/app-button";
 import { pickFile } from "@/lib/files/pick-file";
 import {
@@ -10,7 +18,7 @@ import {
 } from "@/lib/standards/types";
 import { FIELD_LABELS, FIELDS } from "./fields";
 import { fontStack } from "./font";
-import { bodyGaps, type Gap } from "./page-breaks";
+import { bodyGaps, lineHeightMm, type Gap } from "./page-breaks";
 import type { LetterContent } from "./types";
 
 const PX_PER_MM = 96 / 25.4;
@@ -167,6 +175,39 @@ function Letterhead({
   );
 }
 
+/**
+ * Sends a click on the bare paper to the Body when it lands in the Body's column below its top:
+ * into a Page break it goes to the nearest line, below the text to its end. Anywhere else the
+ * click changes nothing, so the focused Field keeps the caret.
+ */
+function clickPaper(
+  e: MouseEvent<HTMLElement>,
+  standard: LetterStandard,
+  gaps: Gap[],
+  bodyZone: HTMLElement,
+) {
+  if ((e.target as Element).closest("[contenteditable], button")) return;
+  e.preventDefault();
+  const body = bodyZone.firstElementChild as HTMLElement;
+  const box = body.getBoundingClientRect();
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top) return;
+
+  const at = (e.clientY - box.top) / PX_PER_MM;
+  const gap = gaps.find(({ start, end }) => at >= start && at < end);
+  const half = lineHeightMm(standard) / 2;
+  const y = gap ? (at - gap.start < gap.end - at ? gap.start - half : gap.end + half) : at;
+  const caret = document.caretPositionFromPoint(e.clientX, box.top + y * PX_PER_MM);
+
+  body.focus();
+  const selection = getSelection()!;
+  if (caret && y * PX_PER_MM < box.height) {
+    selection.collapse(caret.offsetNode, caret.offset);
+  } else {
+    selection.selectAllChildren(body);
+    selection.collapseToEnd();
+  }
+}
+
 /** The page-true view of the letter: every Field is typed into its Zone (docs/adr/0003). */
 export function Editor({
   standard,
@@ -221,12 +262,15 @@ export function Editor({
         </p>
       ) : null}
       <div className="max-w-full overflow-x-auto">
+        {/* Only steers mouse clicks to a Field; the keyboard reaches every Field by Tab. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
         <div
           ref={paperRef}
           // clip, not hidden: a hidden box can still be scrolled to the caret, which shifts every
           // line against the page and breaks the measurement.
           data-testid="paper"
           className="relative overflow-clip border bg-white text-black"
+          onMouseDown={(e) => clickPaper(e, standard, gaps, zoneRefs.current.get("body")!)}
           style={{
             width: mm(page.width),
             height: mm(page.height * pages),
@@ -257,6 +301,8 @@ export function Editor({
               key={id}
               ref={zoneRef(id)}
               data-testid={`zone-${id}`}
+              // The last Field takes the Zone's empty rest, so a click anywhere in the Zone lands in it.
+              className="flex flex-col [&>:last-child]:grow"
               style={{ ...placed(standard.zones[id]), minHeight: mm(standard.zones[id].height) }}
             >
               {field(id)}

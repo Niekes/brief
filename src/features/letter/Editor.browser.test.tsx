@@ -249,6 +249,69 @@ describe("Editor", () => {
     expect(screen.getByRole("button", { name: "Logo ändern" })).toBeInTheDocument();
   });
 
+  it.each([
+    ["returnAddress", "Rücksendeangabe"],
+    ["address", "Anschrift"],
+    ["infoBlock", "Datum"],
+    ["subject", "Betreff"],
+  ] as const)(
+    "puts the caret at the end of its Field when the writer clicks the empty corner of the %s Zone",
+    async (zone, label) => {
+      render(<Harness initial={{ returnAddress: "a", address: "a", date: "a", subject: "a" }} />);
+      const box = screen.getByTestId(`zone-${zone}`).getBoundingClientRect();
+      await userEvent.click(screen.getByTestId(`zone-${zone}`), {
+        position: { x: box.width - 2, y: box.height - 2 },
+      });
+      await userEvent.keyboard("X");
+      expect(screen.getByRole("textbox", { name: label })).toHaveTextContent(/^aX$/);
+    },
+  );
+
+  /** Clicks the paper at a point given in mm from its top-left corner. */
+  async function clickPaper(x: number, y: number) {
+    // The paper is taller than the test frame, so bring the point into view first.
+    scrollTo(0, paper.current!.offsetTop + y * PX - 100);
+    await userEvent.click(paper.current!, { position: { x: x * PX, y: y * PX } });
+  }
+  const PX = 96 / 25.4;
+  const { body } = standard.zones;
+
+  it("puts the caret at the end of the Body when the writer clicks below its text", async () => {
+    render(<Harness initial={{ body: "Hallo" }} />);
+    await clickPaper(body.x + 100, PAGE_HEIGHT - standard.margins.bottom - 5);
+    await userEvent.keyboard("X");
+    expect(screen.getByRole("textbox", { name: "Text" })).toHaveTextContent(/^HalloX$/);
+  });
+
+  it("puts the caret on the nearest Body line when the writer clicks into a Page break", async () => {
+    const lines = Array.from({ length: 50 }, (_, i) => `Zeile ${i}`);
+    render(<Harness initial={{ body: lines.join("\n") }} />);
+    await waitFor(() => expect(screen.getAllByTestId("page-break")).toHaveLength(1));
+    const [first, second] = measure();
+    const last = first!.at(-1)!;
+
+    await clickPaper(body.x + 100, last.y + lineHeightMm(standard) + 2);
+    await userEvent.keyboard("X");
+    await clickPaper(body.x + 100, PAGE_HEIGHT + standard.margins.top - 2);
+    await userEvent.keyboard("Y");
+
+    const printed = measure()
+      .flat()
+      .map((l) => l.runs[0]!.text);
+    expect(printed).toContain(`${last.runs[0]!.text}X`);
+    expect(printed).toContain(`${second![0]!.runs[0]!.text}Y`);
+  });
+
+  it("keeps the focus where it is when the writer clicks outside every Zone", async () => {
+    render(<Harness initial={{}} />);
+    const address = screen.getByRole("textbox", { name: "Anschrift" });
+    await userEvent.click(address);
+
+    await clickPaper(5, 160); // left margin
+    await clickPaper(body.x + 10, 5); // top margin, above the Body
+    expect(address).toHaveFocus();
+  });
+
   it("writes text that changes from outside, such as a loaded snippet, into the Field", async () => {
     const { rerender } = render(
       <Editor
