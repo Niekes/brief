@@ -255,17 +255,27 @@ describe("Editor", () => {
     ["infoBlock", "Datum"],
     ["subject", "Betreff"],
   ] as const)(
-    "puts the caret at the end of its Field when the writer clicks the empty corner of the %s Zone",
+    "puts the caret at the end of its Field when the writer clicks below its text in the %s Zone",
     async (zone, label) => {
-      render(<Harness initial={{ returnAddress: "a", address: "a", date: "a", subject: "a" }} />);
+      // Two lines where the Zone has room for them, so the caret must jump lines to reach the end.
+      render(
+        <Harness initial={{ returnAddress: "ab", address: "a\nb", date: "ab", subject: "ab" }} />,
+      );
+      // Bottom-left: below the text, but left of where it ends.
       const box = screen.getByTestId(`zone-${zone}`).getBoundingClientRect();
       await userEvent.click(screen.getByTestId(`zone-${zone}`), {
-        position: { x: box.width - 2, y: box.height - 2 },
+        position: { x: 2, y: box.height - 2 },
       });
       await userEvent.keyboard("X");
-      expect(screen.getByRole("textbox", { name: label })).toHaveTextContent(/^aX$/);
+      expect(screen.getByRole("textbox", { name: label })).toHaveTextContent(/^a\s?bX$/);
     },
   );
+
+  it("focuses the Info block, not the Letter date, when the writer clicks the top of its Zone", async () => {
+    render(<Harness initial={{ infoBlock: "Ihr Zeichen", date: "28.11.2026" }} />);
+    await userEvent.click(screen.getByTestId("zone-infoBlock"), { position: { x: 2, y: 2 } });
+    expect(screen.getByRole("textbox", { name: "Informationsblock" })).toHaveFocus();
+  });
 
   /** Clicks the paper at a point given in mm from its top-left corner. */
   async function clickPaper(x: number, y: number) {
@@ -309,6 +319,7 @@ describe("Editor", () => {
 
     await clickPaper(5, 160); // left margin
     await clickPaper(body.x + 10, 5); // top margin, above the Body
+    await clickPaper(body.x + 100, PAGE_HEIGHT - 5); // bottom margin of the last page
     expect(address).toHaveFocus();
   });
 

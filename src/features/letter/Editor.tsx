@@ -194,6 +194,8 @@ function clickPaper(
 
   const at = (e.clientY - box.top) / PX_PER_MM;
   const gap = gaps.find(({ start, end }) => at >= start && at < end);
+  // The last gap is the bottom margin of the last page, not a Page break.
+  if (gap === gaps.at(-1)) return;
   const half = lineHeightMm(standard) / 2;
   const y = gap ? (at - gap.start < gap.end - at ? gap.start - half : gap.end + half) : at;
   const caret = document.caretPositionFromPoint(e.clientX, box.top + y * PX_PER_MM);
