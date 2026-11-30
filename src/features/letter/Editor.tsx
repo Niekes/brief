@@ -18,10 +18,10 @@ import {
 } from "@/lib/standards/types";
 import { FIELD_LABELS, FIELDS } from "./fields";
 import { fontStack } from "./font";
+import { PX_PER_MM } from "./measure";
 import { bodyGaps, lineHeightMm, type Gap } from "./page-breaks";
 import type { LetterContent } from "./types";
 
-const PX_PER_MM = 96 / 25.4;
 const mm = (value: number) => `${value}mm`;
 
 export type EditableField = TextZoneId | "date";
@@ -216,8 +216,8 @@ function clickPaper(
   const atMm = (e.clientY - box.top) / PX_PER_MM;
   const gap = gaps.find(({ start, end }) => atMm >= start && atMm < end);
   // The last gap runs into the last page's bottom margin, which is not a Page break.
-  const marginTop = gaps.at(-1)!.end - standard.margins.top - standard.margins.bottom;
-  if (atMm >= marginTop) return;
+  const lastMarginMm = gaps.at(-1)!.end - standard.margins.top - standard.margins.bottom;
+  if (atMm >= lastMarginMm) return;
   const half = lineHeightMm(standard) / 2;
   const yMm = gap ? (atMm - gap.start < gap.end - atMm ? gap.start - half : gap.end + half) : atMm;
   const caret = document.caretPositionFromPoint(e.clientX, box.top + yMm * PX_PER_MM);

@@ -12,7 +12,7 @@ import { DIN_5008_B } from "@/lib/standards/din5008";
 import { pageDimensions } from "@/lib/standards/types";
 import "@/lib/pdf/preview"; // sets the pdf.js worker
 import { Editor, type EditableField } from "./Editor";
-import { measureLayout } from "./measure";
+import { measureLayout, PX_PER_MM } from "./measure";
 import { bodyGaps, lineHeightMm } from "./page-breaks";
 import { renderLetterToBytes } from "./render";
 import type { LetterContent } from "./types";
@@ -280,10 +280,9 @@ describe("Editor", () => {
   /** Clicks the paper at a point given in mm from its top-left corner. */
   async function clickPaper(x: number, y: number) {
     // The paper is taller than the test frame, so bring the point into view first.
-    scrollTo(0, paper.current!.offsetTop + y * PX - 100);
-    await userEvent.click(paper.current!, { position: { x: x * PX, y: y * PX } });
+    scrollTo(0, paper.current!.offsetTop + y * PX_PER_MM - 100);
+    await userEvent.click(paper.current!, { position: { x: x * PX_PER_MM, y: y * PX_PER_MM } });
   }
-  const PX = 96 / 25.4;
   const { body } = standard.zones;
 
   it("puts the caret at the end of the Body when the writer clicks below its text", async () => {

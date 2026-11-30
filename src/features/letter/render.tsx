@@ -3,9 +3,9 @@ import { render } from "takumi-pdf";
 import { googleFonts } from "@takumi-rs/helpers";
 import { pageDimensions, type LetterStandard, type Zone } from "@/lib/standards/types";
 import { fontStack, LETTER_FONT_FAMILY } from "./font";
+import { PX_PER_MM } from "./measure";
 import type { LetterDocument, Line } from "./types";
 
-const PX_PER_MM = 96 / 25.4;
 const mm = (value: number) => `${value}mm`;
 
 let fonts: ReturnType<typeof googleFonts> | undefined;
