@@ -38,4 +38,9 @@ describe("renderLetterToBytes", () => {
     const bytes = await renderLetterToBytes({ ...doc, font });
     expect(new TextDecoder("latin1").decode(bytes)).toContain("LiberationSans");
   });
+
+  it("sets the letter in a Built-in font named by the document", async () => {
+    const bytes = await renderLetterToBytes({ ...doc, font: { name: "Roboto" } });
+    expect(new TextDecoder("latin1").decode(bytes)).toContain("Roboto");
+  });
 });

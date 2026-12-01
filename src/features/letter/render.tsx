@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { render } from "takumi-pdf";
 import { pageDimensions, PX_PER_MM, type LetterStandard, type Zone } from "@/lib/standards/types";
-import { fontStack, INTER, LETTER_FONT_FAMILY } from "@/lib/fonts/inter";
+import { fontStack, letterFonts } from "@/lib/fonts";
 import type { LetterDocument, Line } from "./types";
 
 const mm = (value: number) => `${value}mm`;
@@ -85,7 +85,7 @@ export async function renderLetterToBytes(doc: LetterDocument): Promise<Uint8Arr
   return render(letterElement(doc), {
     size: { width: width * PX_PER_MM, height: height * PX_PER_MM },
     margin: 0,
-    fonts: doc.font ? [...INTER, { name: LETTER_FONT_FAMILY, data: doc.font.data }] : INTER,
+    fonts: await letterFonts(doc.font ? (doc.font.data ?? doc.font.name) : undefined),
     lang: "de",
   });
 }

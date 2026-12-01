@@ -4,7 +4,6 @@ export const en = {
   standard: "Standard",
   fileName: "File name",
   font: "Font",
-  defaultFont: "Default font",
   fontWrongFormat: "{{name}}: only .ttf, .otf or .woff2 allowed.",
   fontUnreadable: "{{name}} is not a readable font file.",
   editor: "Editor",

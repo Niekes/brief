@@ -64,8 +64,9 @@ export default function App() {
               standardId={standardId}
               onStandardChange={setStandardId}
               fontName={font.font?.name}
+              fontUploaded={font.font?.data !== undefined}
               onFont={(file) => void font.upload(file)}
-              onFontReset={() => void font.reset()}
+              onFontChoose={(name) => void font.choose(name)}
               snippetKeys={snippetKeys}
               onSnippetSave={(field) => void save(field)}
               onSnippetLoad={(field, key) => void load(field, key)}
@@ -78,7 +79,7 @@ export default function App() {
       <main className="flex flex-col items-center p-6">
         {preview ? (
           <Preview doc={preview} />
-        ) : (
+        ) : !font.ready ? null : (
           <Editor
             standard={standard}
             content={content}

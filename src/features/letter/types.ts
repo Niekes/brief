@@ -23,10 +23,10 @@ export interface Line {
 /** Every line of the letter, one array per page (docs/adr/0003). */
 export type LetterLayout = Line[][];
 
-/** A font file the writer supplied for the whole letter. */
+/** The Letter font when it is not Inter: a Built-in font by its name, or a file the writer supplied. */
 export interface LetterFont {
   name: string;
-  data: ArrayBuffer;
+  data?: ArrayBuffer;
 }
 
 export interface LetterDocument {

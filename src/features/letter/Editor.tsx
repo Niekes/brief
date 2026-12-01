@@ -19,7 +19,7 @@ import {
   type Zone,
 } from "@/lib/standards/types";
 import { FIELDS } from "./fields";
-import { fontStack } from "@/lib/fonts/inter";
+import { fontStack } from "@/lib/fonts";
 import { PX_PER_MM } from "@/lib/standards/types";
 import { bodyGaps, lineHeightMm, type Gap } from "./page-breaks";
 import type { LetterContent } from "./types";

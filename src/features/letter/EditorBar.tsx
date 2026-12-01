@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { AppMenubar } from "@/components/app-menubar";
 import { pickFile } from "@/lib/files/pick-file";
+import { BUILT_IN_FONTS, type BuiltInFont } from "@/lib/fonts";
 import { listStandards } from "@/lib/standards/registry";
 import { FIELDS, type TextZoneId } from "./fields";
 import { LETTER_FONT_FORMATS } from "./font";
@@ -13,9 +14,12 @@ export interface EditorBarProps {
   onToggleGuides: () => void;
   standardId: string;
   onStandardChange: (id: string) => void;
+  /** The Letter font's name; undefined while it is Inter. */
   fontName: string | undefined;
+  /** True when the Letter font is a file the writer supplied. */
+  fontUploaded: boolean;
   onFont: (file: File) => void;
-  onFontReset: () => void;
+  onFontChoose: (font: BuiltInFont) => void;
   snippetKeys: Record<string, string[]>;
   onSnippetSave: (field: TextZoneId) => void;
   onSnippetLoad: (field: TextZoneId, key: string) => void;
@@ -54,15 +58,17 @@ export function EditorBar(props: EditorBarProps) {
                   disabled: previewing,
                   entries: [
                     {
+                      kind: "radio",
+                      // An uploaded font matches no entry, so none is ticked.
+                      value: props.fontUploaded ? "" : (props.fontName ?? "Inter"),
+                      options: BUILT_IN_FONTS.map((name) => ({ value: name, label: name })),
+                      onChange: (name) => props.onFontChoose(name as BuiltInFont),
+                    },
+                    { kind: "separator" },
+                    {
                       kind: "item",
                       label: t("uploadFont"),
                       onSelect: () => pickFile(LETTER_FONT_FORMATS.join(","), props.onFont),
-                    },
-                    {
-                      kind: "item",
-                      label: t("defaultFont"),
-                      onSelect: props.onFontReset,
-                      disabled: !props.fontName,
                     },
                   ],
                 },

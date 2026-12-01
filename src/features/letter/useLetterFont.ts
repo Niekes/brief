@@ -1,28 +1,45 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { clearLetterFont, loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
-import { LETTER_FONT_FAMILY } from "@/lib/fonts/inter";
+import { letterFonts, type BuiltInFont } from "@/lib/fonts";
 import { LETTER_FONT_FORMATS } from "./font";
 import type { LetterFont } from "./types";
 
-/** The Letter font: one for the whole app, kept in the browser across sessions. */
+/**
+ * The Letter font: one for the whole app, kept in the browser across sessions. `ready` stays false
+ * until Inter and the Letter font are loaded, so nothing measures the Editor in a fallback font.
+ */
 export function useLetterFont() {
   const { t } = useTranslation();
   const [font, setFont] = useState<LetterFont | null>(null);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const faces = useRef<FontFace[]>([]);
+
+  // shortcut: two choices loading at once can finish out of order; fonts are local chunks, so add a
+  // request counter if a slow font ever makes that visible.
+  /** Loads every face first and swaps them in only then; throws if the browser cannot read one. */
+  const apply = async (next: LetterFont | null) => {
+    const loaded = await Promise.all(
+      (await letterFonts(next ? (next.data ?? next.name) : undefined)).map(
+        ({ name, weight, data }) =>
+          // The app only passes ArrayBuffers and inlined files, never shared memory.
+          new FontFace(name, data as BufferSource, weight ? { weight: String(weight) } : {}).load(),
+      ),
+    );
+    for (const face of faces.current) document.fonts.delete(face);
+    for (const face of loaded) document.fonts.add(face);
+    faces.current = loaded;
+    setFont(next);
+    setReady(true);
+  };
 
   useEffect(() => {
-    void loadLetterFont().then((stored) => stored && setFont(stored));
+    // A stored font that no longer loads falls back to Inter rather than leaving the Editor blank.
+    void loadLetterFont()
+      .then((stored) => apply(stored ?? null))
+      .catch(() => apply(null));
   }, []);
-
-  useEffect(() => {
-    if (!font) return;
-    const face = new FontFace(LETTER_FONT_FAMILY, font.data);
-    document.fonts.add(face);
-    return () => {
-      document.fonts.delete(face);
-    };
-  }, [font]);
 
   const upload = async (file: File) => {
     // The file dialog's filter can be switched to "All files", so check the type here too.
@@ -33,21 +50,25 @@ export function useLetterFont() {
     const next = { name: file.name, data: await file.arrayBuffer() };
     try {
       // Refuse a file the browser cannot read, before it reaches storage or the PDF.
-      await new FontFace(LETTER_FONT_FAMILY, next.data).load();
+      await apply(next);
     } catch {
       setError(t("fontUnreadable", { name: file.name }));
       return;
     }
     await saveLetterFont(next);
     setError(null);
-    setFont(next);
   };
 
-  const reset = async () => {
-    await clearLetterFont();
+  const choose = async (name: BuiltInFont) => {
     setError(null);
-    setFont(null);
+    if (name === "Inter") {
+      await apply(null);
+      await clearLetterFont();
+    } else {
+      await apply({ name });
+      await saveLetterFont({ name });
+    }
   };
 
-  return { font, error, upload, reset };
+  return { font, ready, error, upload, choose };
 }
