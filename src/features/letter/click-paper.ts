@@ -11,6 +11,17 @@ function caretToEnd(field: HTMLElement) {
   selection.collapseToEnd();
 }
 
+/** Below a Field's text, a click puts the caret at its end. */
+function clickField(e: MouseEvent<HTMLElement>, field: HTMLElement) {
+  // Chrome does this itself only on macOS; elsewhere it keeps the click's x on the last line.
+  const text = document.createRange();
+  text.selectNodeContents(field);
+  if (e.clientY > text.getBoundingClientRect().bottom) {
+    e.preventDefault();
+    caretToEnd(field);
+  }
+}
+
 /**
  * Steers a click on the paper to the right Field. Below a Field's text the caret goes to the end
  * of it. On the bare paper in the Body's column, below the Body's top, it goes to the Body: into a
@@ -25,16 +36,7 @@ export function clickPaper(
 ) {
   const target = e.target as Element;
   const field = target.closest<HTMLElement>("[contenteditable]");
-  if (field) {
-    // Chrome does this itself only on macOS; elsewhere it keeps the click's x on the last line.
-    const text = document.createRange();
-    text.selectNodeContents(field);
-    if (e.clientY > text.getBoundingClientRect().bottom) {
-      e.preventDefault();
-      caretToEnd(field);
-    }
-    return;
-  }
+  if (field) return clickField(e, field);
   if (target.closest("button")) return;
   e.preventDefault();
   const body = bodyZone.firstElementChild as HTMLElement;
