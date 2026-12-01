@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -13,15 +13,21 @@ export interface AppSelectProps {
   options: { value: string; label: string }[];
   value: string;
   onValueChange: (value: string) => void;
+  /** Shown in place of the label, which reaches screen readers only. */
+  icon: ReactNode;
 }
 
-export function AppSelect({ label, options, value, onValueChange }: AppSelectProps) {
+/** A compact select that shows an icon and the current choice. */
+export function AppSelect({ label, options, value, onValueChange, icon }: AppSelectProps) {
   const id = useId();
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="sr-only">
+        {label}
+      </Label>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger id={id}>
+        <SelectTrigger id={id} size="sm">
+          {icon}
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

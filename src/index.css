@@ -146,6 +146,28 @@
   }
 }
 
+/* Tailwind v4 dropped the pointer cursor; everything clickable gets it back here.
+   Outside any layer, so it beats the primitives' cursor-default utility. */
+:is(
+  button,
+  select,
+  summary,
+  input[type="file"],
+  [role="button"],
+  [role="combobox"],
+  [role="option"],
+  [role^="menuitem"]
+):not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+/* Menu and list entries light up under the pointer like the buttons do, not only once Radix
+   has moved focus to them. Unlayered for the same reason as the cursor rule. */
+:is([role^="menuitem"], [role="option"]):not([data-disabled]):is(:hover, [data-highlighted]) {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
 .dark {
   --background: oklch(0.1904 0.004 106.7692);
   --foreground: oklch(0.9755 0.0067 97.351);

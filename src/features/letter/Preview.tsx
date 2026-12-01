@@ -42,7 +42,7 @@ export function Preview({ doc }: PreviewProps) {
       <div
         ref={pagesRef}
         data-testid="preview-pages"
-        className="flex flex-col items-start gap-4 [&>canvas]:max-w-full [&>canvas]:border"
+        className="flex flex-col items-center gap-4 [&>canvas]:max-w-full [&>canvas]:border"
       />
     </>
   );

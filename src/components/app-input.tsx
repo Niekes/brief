@@ -8,33 +8,15 @@ export interface AppInputProps {
   onChange: (value: string) => void;
 }
 
+/** A compact text input; its label reaches screen readers only. */
 export function AppInput({ label, value, onChange }: AppInputProps) {
   const id = useId();
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="sr-only">
+        {label}
+      </Label>
       <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} />
-    </div>
-  );
-}
-
-export interface AppFileInputProps {
-  label: string;
-  accept: string;
-  onFile: (file: File) => void;
-}
-
-export function AppFileInput({ label, accept, onFile }: AppFileInputProps) {
-  const id = useId();
-  return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type="file"
-        accept={accept}
-        onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
-      />
     </div>
   );
 }

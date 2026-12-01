@@ -26,3 +26,4 @@ After it rewrites `src/index.css`, put these overrides back:
 
 - **Font:** set every `--font-sans` back to Outfit. Inter is the letter's font (`src/lib/fonts/`), so the app's UI must not use it.
 - **Paper stays white:** the Editor page and the Preview pages are always white with black text, whatever the theme says. The Editor page also sets `letterSpacing: 0` (`src/features/letter/Editor.tsx`), because the PDF uses no tracking (docs/adr/0003).
+- **Pointer cursor:** the unlayered rule that gives every clickable element `cursor: pointer` and the one that colours menu entries on hover (both must stay outside `@layer`, or the primitives' utilities win).

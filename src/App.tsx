@@ -7,12 +7,10 @@ import { measureLayout } from "@/features/letter/measure";
 import { useSnippets } from "@/features/letter/useSnippets";
 import { useLetterExport } from "@/features/letter/useLetterExport";
 import { useLetterFont } from "@/features/letter/useLetterFont";
-import { ExportPanel } from "@/features/letter/ExportPanel";
-import { SnippetBar } from "@/features/letter/SnippetBar";
-import { Toolbar } from "@/features/letter/Toolbar";
+import { EditorBar } from "@/features/letter/EditorBar";
 import { Editor } from "@/features/letter/Editor";
 import { Preview } from "@/features/letter/Preview";
-import { ViewBar } from "@/features/letter/ViewBar";
+import { Header } from "@/features/shell/Header";
 
 const EMPTY_FIELDS = { returnAddress: "", address: "", infoBlock: "", subject: "", body: "" };
 
@@ -44,49 +42,55 @@ export default function App() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl p-4">
-      <h1 className="mb-4 text-2xl font-bold">brief</h1>
-      {preview ? null : (
-        <>
-          <Toolbar
-            standardId={standardId}
-            onStandardChange={setStandardId}
-            fileName={fileName}
-            onFileNameChange={setFileName}
-            fontName={font.font?.name}
-            fontError={font.error}
-            onFont={(file) => void font.upload(file)}
-            onFontReset={() => void font.reset()}
+    <div className="min-h-screen bg-muted">
+      <header className="sticky top-0 z-10 border-b bg-background">
+        <Header />
+        <div className="border-t px-4 py-2">
+          {/* As wide as the page, so the bar lines up with the paper's edges. */}
+          <div
+            className="mx-auto max-w-full"
+            style={{ width: `${pageDimensions(standard).width}mm` }}
+          >
+            <EditorBar
+              previewing={preview !== null}
+              onEditor={() => setPreview(null)}
+              onPreview={() => void measure().then(setPreview)}
+              showGuides={showGuides}
+              onToggleGuides={() => setShowGuides((on) => !on)}
+              standardId={standardId}
+              onStandardChange={setStandardId}
+              fileName={fileName}
+              onFileNameChange={setFileName}
+              fontName={font.font?.name}
+              onFont={(file) => void font.upload(file)}
+              onFontReset={() => void font.reset()}
+              snippetKeys={snippetKeys}
+              onSnippetSave={(field) => void save(field)}
+              onSnippetLoad={(field, key) => void load(field, key)}
+              onExport={() => void exportPdf(async () => preview ?? (await measure()))}
+              status={status}
+              fontError={font.error}
+            />
+          </div>
+        </div>
+      </header>
+      <main className="flex flex-col items-center p-6">
+        {preview ? (
+          <Preview doc={preview} />
+        ) : (
+          <Editor
+            standard={standard}
+            content={content}
+            onChange={(field, value) =>
+              field === "date" ? setDate(value) : setValues((prev) => ({ ...prev, [field]: value }))
+            }
+            onLogo={(file) => readImage(file, setLogo)}
+            hasLetterFont={font.font !== null}
+            showGuides={showGuides}
+            paperRef={paperRef}
           />
-          <SnippetBar snippetKeys={snippetKeys} save={save} load={load} />
-        </>
-      )}
-      <ViewBar
-        previewing={preview !== null}
-        onEditor={() => setPreview(null)}
-        onPreview={() => void measure().then(setPreview)}
-        showGuides={showGuides}
-        onToggleGuides={() => setShowGuides((on) => !on)}
-      />
-      {preview ? (
-        <Preview doc={preview} />
-      ) : (
-        <Editor
-          standard={standard}
-          content={content}
-          onChange={(field, value) =>
-            field === "date" ? setDate(value) : setValues((prev) => ({ ...prev, [field]: value }))
-          }
-          onLogo={(file) => readImage(file, setLogo)}
-          hasLetterFont={font.font !== null}
-          showGuides={showGuides}
-          paperRef={paperRef}
-        />
-      )}
-      <ExportPanel
-        status={status}
-        onExport={() => void exportPdf(async () => preview ?? (await measure()))}
-      />
+        )}
+      </main>
     </div>
   );
 }
