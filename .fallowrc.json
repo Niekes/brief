@@ -18,7 +18,8 @@
   "rules": {
     "unused-dev-dependencies": "error",
     "type-only-dependencies": "error",
-    "test-only-dependencies": "error"
+    "test-only-dependencies": "error",
+    "dev-dependencies-in-production": "off"
   },
   "boundaries": {
     "zones": [
@@ -74,13 +75,15 @@
       "requireAllFiles": true,
       "allowUnmatched": [
         "vite.config.ts",
+        "vite.lib.config.ts",
         "vitest.config.ts",
         "postcss.config.js",
         "src/main.tsx",
-        "src/App.test.tsx",
+        "src/App.browser.test.tsx",
         "index.html",
         "src/index.css",
-        "vitest.setup.ts"
+        "vitest.setup.ts",
+        "vitest.browser.setup.ts"
       ]
     }
   },

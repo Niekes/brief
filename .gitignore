@@ -26,3 +26,10 @@ node_modules
 dist
 coverage
 *.tsbuildinfo
+
+# Vitest browser-mode failure artifacts
+__screenshots__/
+.vitest-attachments/
+
+# npm package build
+dist-lib

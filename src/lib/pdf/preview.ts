@@ -5,20 +5,23 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString();
 
-export async function renderPdfToCanvas(
-  bytes: Uint8Array,
-  canvas: HTMLCanvasElement,
-): Promise<void> {
-  const loadingTask = pdfjsLib.getDocument({ data: bytes });
+/** Draws every page of the pdf at 1:1 onto its own canvas, in page order. */
+export async function renderPdfPages(bytes: Uint8Array): Promise<HTMLCanvasElement[]> {
+  // A copy: pdf.js moves the buffer to its worker, which would leave the caller's bytes empty.
+  const loadingTask = pdfjsLib.getDocument({ data: bytes.slice() });
   try {
     const pdf = await loadingTask.promise;
-    const page = await pdf.getPage(1);
-    const viewport = page.getViewport({ scale: 1 });
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Canvas 2D context unavailable");
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    await page.render({ canvas, canvasContext: context, viewport }).promise;
+    const canvases: HTMLCanvasElement[] = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n);
+      const viewport = page.getViewport({ scale: 1 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      await page.render({ canvas, viewport }).promise;
+      canvases.push(canvas);
+    }
+    return canvases;
   } finally {
     await loadingTask.destroy();
   }

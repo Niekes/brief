@@ -1,139 +1,91 @@
 import type { CSSProperties } from "react";
-import { measure, render } from "takumi-pdf";
-import { googleFonts } from "@takumi-rs/helpers";
-import {
-  FIXED_ZONES,
-  pageDimensions,
-  type LetterStandard,
-  type TextZoneId,
-  type Zone,
-} from "@/lib/standards/types";
-import type { LetterContent, LetterDocument } from "./types";
+import { render } from "takumi-pdf";
+import { pageDimensions, PX_PER_MM, type LetterStandard, type Zone } from "@/lib/standards/types";
+import { fontStack, INTER, LETTER_FONT_FAMILY } from "@/lib/fonts/inter";
+import type { LetterDocument, Line } from "./types";
 
-const PX_PER_MM = 96 / 25.4;
 const mm = (value: number) => `${value}mm`;
 
-let fonts: ReturnType<typeof googleFonts> | undefined;
+const placed = ({ x, y, width, height }: Zone): CSSProperties => ({
+  position: "absolute",
+  left: mm(x),
+  top: mm(y),
+  width: mm(width),
+  height: mm(height),
+});
 
-// Fetched once per session; a failed fetch is retried on the next render.
-function loadFonts(): ReturnType<typeof googleFonts> {
-  fonts ??= googleFonts(["Inter"]).catch((error: unknown) => {
-    fonts = undefined;
-    throw error;
-  });
-  return fonts;
-}
-
-function zoneText(content: LetterContent, id: TextZoneId): string {
-  if (id !== "infoBlock") return content[id];
-  return [content.infoBlock, content.date].filter(Boolean).join("\n");
-}
-
-function textStyle(standard: LetterStandard, id: TextZoneId): CSSProperties {
-  const zone = standard.zones[id];
-  return {
-    width: mm(zone.width),
-    fontFamily: "Inter",
-    fontSize: `${zone.fontSize}pt`,
-    fontWeight: id === "subject" ? 700 : 400,
-    lineHeight: `${standard.lineHeight}pt`,
-    whiteSpace: "pre-wrap",
-    // Break long e-mail addresses or URLs instead of running past the zone edge.
-    overflowWrap: "anywhere",
-  };
-}
-
-/** Places a page-1 zone; the page content box starts at the top margin. */
-function placed(zone: Zone, standard: LetterStandard): CSSProperties {
-  return {
-    position: "absolute",
-    left: mm(zone.x),
-    top: mm(zone.y - standard.margins.top),
-    height: mm(zone.height),
-    overflow: "hidden",
-  };
-}
-
-function letterElement({ standard, content }: LetterDocument) {
-  const { body } = standard.zones;
+/** Draws a line exactly as the Editor measured it: no wrapping, no page flow (docs/adr/0003). */
+function lineElement({ x, y, runs }: Line, standard: LetterStandard, key: number) {
   return (
     <div
+      key={key}
       style={{
-        position: "relative",
-        paddingTop: mm(body.y - standard.margins.top),
-        paddingLeft: mm(body.x),
+        position: "absolute",
+        left: mm(x),
+        top: mm(y),
+        fontSize: `${runs[0]!.fontSize}pt`,
+        lineHeight: `${standard.lineHeight}pt`,
+        whiteSpace: "pre",
       }}
     >
-      {standard.marks.map((mark) => (
-        <div
-          key={mark.y}
-          style={{
-            ...placed({ ...mark, width: mark.length, height: 0.2 }, standard),
-            width: mm(mark.length),
-            backgroundColor: "#999",
-          }}
-        />
+      {runs.map((run, i) => (
+        <span key={i} style={{ fontSize: `${run.fontSize}pt`, fontWeight: run.bold ? 700 : 400 }}>
+          {run.text}
+        </span>
       ))}
-      {content.logo ? (
-        <img
-          alt=""
-          src={content.logo}
-          style={{
-            ...placed(standard.letterhead, standard),
-            width: mm(standard.letterhead.width),
-            objectFit: "contain",
-            objectPosition: "right top",
-          }}
-        />
-      ) : null}
-      {FIXED_ZONES.map((id) => (
-        <div
-          key={id}
-          style={{
-            ...textStyle(standard, id),
-            ...placed(standard.zones[id], standard),
-          }}
-        >
-          {zoneText(content, id)}
-        </div>
-      ))}
-      <div style={textStyle(standard, "body")}>{content.body}</div>
     </div>
   );
 }
 
-function pageSize(standard: LetterStandard) {
+function letterElement({ standard, layout, logo, font }: LetterDocument) {
   const { width, height } = pageDimensions(standard);
-  return { width: width * PX_PER_MM, height: height * PX_PER_MM };
+  const pages = layout.length ? layout : [[]];
+  return (
+    <div style={{ fontFamily: fontStack(font !== null) }}>
+      {pages.map((lines, page) => (
+        <div
+          key={page}
+          style={{
+            position: "relative",
+            width: width * PX_PER_MM,
+            height: height * PX_PER_MM,
+            overflow: "hidden",
+          }}
+        >
+          {page === 0 &&
+            standard.marks.map((mark) => (
+              <div
+                key={mark.y}
+                style={{
+                  ...placed({ ...mark, width: mark.length, height: 0.2 }),
+                  backgroundColor: "#999",
+                }}
+              />
+            ))}
+          {page === 0 && logo ? (
+            <img
+              alt=""
+              src={logo}
+              style={{
+                ...placed(standard.letterhead),
+                objectFit: "contain",
+                objectPosition: "right top",
+              }}
+            />
+          ) : null}
+          {lines.map((line, i) => lineElement(line, standard, i))}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export async function renderLetterToBytes(doc: LetterDocument): Promise<Uint8Array> {
-  const { margins } = doc.standard;
+  const { width, height } = pageDimensions(doc.standard);
   return render(letterElement(doc), {
-    size: pageSize(doc.standard),
-    margin: {
-      top: margins.top * PX_PER_MM,
-      bottom: margins.bottom * PX_PER_MM,
-      left: 0,
-      right: 0,
-    },
-    fonts: await loadFonts(),
+    size: { width: width * PX_PER_MM, height: height * PX_PER_MM },
+    margin: 0,
+    fonts: doc.font ? [...INTER, { name: LETTER_FONT_FAMILY, data: doc.font.data }] : INTER,
     lang: "de",
   });
-}
-
-/**
- * The fixed zones whose text is taller than the zone.
- * shortcut: measures with the fonts the last render registered, so the very first
- * check may wrap with the fallback font; call it after renderLetterToBytes.
- */
-export async function findOverflows({ standard, content }: LetterDocument): Promise<TextZoneId[]> {
-  const heights = await Promise.all(
-    FIXED_ZONES.map(async (id) => {
-      const node = <div style={textStyle(standard, id)}>{zoneText(content, id)}</div>;
-      return (await measure(node, { size: pageSize(standard) })).height;
-    }),
-  );
-  // 0.5 px of slack absorbs rounding in the layout engine.
-  return FIXED_ZONES.filter((id, i) => heights[i]! > standard.zones[id].height * PX_PER_MM + 0.5);
 }

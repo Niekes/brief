@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { defaultStandard, getStandard, listStandards } from "./registry";
 
 describe("standards registry", () => {
-  it("lists DIN 5008 Form B and Form A", () => {
-    expect(listStandards().map((s) => s.id)).toEqual(["din-5008-b", "din-5008-a"]);
+  it("lists DIN 5008 Form B, Form A and US #10 Window", () => {
+    expect(listStandards().map((s) => s.id)).toEqual(["din-5008-b", "din-5008-a", "us-10-window"]);
   });
   it("returns Form B by default", () => {
     expect(defaultStandard().id).toBe("din-5008-b");
