@@ -27,6 +27,7 @@ jobs:
       - name: Update the health and coverage badges
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
+          mkdir -p .github/badges # git does not track the empty folder
           pnpm exec fallow health --format badge --coverage coverage/coverage-final.json > .github/badges/health.svg
           # A shields.io endpoint badge, read by the README.
           node -e "const p = require('./coverage/coverage-summary.json').total.lines.pct; console.log(JSON.stringify({ schemaVersion: 1, label: 'coverage', message: p + '%', color: p >= 90 ? 'brightgreen' : p >= 75 ? 'yellow' : 'red' }))" > .github/badges/coverage.json
