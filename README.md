@@ -8,9 +8,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Niekes/brief"><img src="https://img.shields.io/github/stars/Niekes/brief" alt="GitHub stars"></a>
+  <a href="https://github.com/Niekes/brief/actions/workflows/main.yml"><img src="https://github.com/Niekes/brief/actions/workflows/main.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/Niekes/brief/actions/workflows/main.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Niekes/brief/master/.github/badges/coverage.json" alt="Coverage"></a>
+  <a href="https://fallow.tools/docs/explanations/health/"><img src="https://raw.githubusercontent.com/Niekes/brief/master/.github/badges/health.svg" alt="fallow health"></a>
+  <a href="https://www.npmjs.com/package/@niekes/brief"><img src="https://img.shields.io/npm/dt/@niekes/brief" alt="npm downloads"></a>
+  <a href="https://www.npmjs.com/package/@niekes/brief"><img src="https://img.shields.io/npm/dw/@niekes/brief" alt="npm weekly downloads"></a>
+  <a href="https://github.com/Niekes/brief/blob/master/LICENSE"><img src="https://img.shields.io/github/license/Niekes/brief" alt="License"></a>
+  <a href="https://www.npmjs.com/package/@niekes/brief"><img src="https://img.shields.io/npm/v/@niekes/brief" alt="npm version"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue" alt="TypeScript"></a>
   <a href="https://en.wikipedia.org/wiki/DIN_5008"><img src="https://img.shields.io/badge/DIN_5008-supported-blue" alt="DIN 5008"></a>
+  <a href="https://github.com/Niekes/brief"><img src="https://img.shields.io/github/stars/Niekes/brief" alt="GitHub stars"></a>
+  <a href="https://github.com/sponsors/niekes"><img src="https://img.shields.io/github/sponsors/niekes?logo=GitHub+Sponsors&logoColor=%23EA4AAA&style=flat" alt="GitHub Sponsors"></a>
 </p>
 
 <p align="center">
@@ -121,10 +129,10 @@ const pdf = await renderLetter({
 | ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Typecheck        | `pnpm typecheck`                                                        | ✓                                                                                  |
 | Format + lint    | `vp check`                                                              | ✓                                                                                  |
-| Tests + coverage | `pnpm exec vitest run --coverage`                                       | 61 tests (unit in Node, Editor/App in headless Chromium), 100 % of included source |
+| Tests + coverage | `pnpm exec vitest run --coverage`                                       | unit in Node, Editor/App in headless Chromium; see the coverage badge             |
 | Dead code        | `fallow dead-code`                                                      | no findings                                                                        |
 | Architecture     | `fallow architecture`                                                   | no findings                                                                        |
-| Health           | `fallow health --coverage coverage/coverage-final.json --min-score 100` | 100 A                                                                              |
+| Health           | `fallow health --coverage coverage/coverage-final.json --min-score 100` | see the fallow health badge                                                        |
 | Production build | `pnpm build`                                                            | ✓                                                                                  |
 
 `pnpm verify` runs the typecheck, lint, tests with coverage, `fallow dead-code`, `fallow dupes` and `fallow architecture`. `pnpm fallow` adds the audit and health passes; `vp check` is vite-plus' format + lint command.

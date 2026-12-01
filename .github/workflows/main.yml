@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  - pull_request
+  - push
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the badge commit on master
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # fallow resolves its base against the remote history.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm verify
+      - run: pnpm build
+      - name: Update the health and coverage badges
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        run: |
+          pnpm exec fallow health --format badge --coverage coverage/coverage-final.json > .github/badges/health.svg
+          # A shields.io endpoint badge, read by the README.
+          node -e "const p = require('./coverage/coverage-summary.json').total.lines.pct; console.log(JSON.stringify({ schemaVersion: 1, label: 'coverage', message: p + '%', color: p >= 90 ? 'brightgreen' : p >= 75 ? 'yellow' : 'red' }))" > .github/badges/coverage.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/badges/health.svg .github/badges/coverage.json
+          git diff --quiet --cached || git commit -m "chore: update the health and coverage badges [skip ci]"
+          git push

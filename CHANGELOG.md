@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-01
+
+### Added
+
+- The app: a browser-based letter writer at [brief.niekes.com](https://brief.niekes.com/), rewritten in React. Type straight onto the page, drop in a logo, see the real PDF in the Preview tab and export it with every line and page break where the Editor put them.
+- Letter standards DIN 5008 Form A, DIN 5008 Form B and US #10 Window.
+- Saved snippets and an uploaded letter font, kept in the browser.
+- `@niekes/brief`, the library: `renderLetter()` turns a plain object into PDF bytes in Node 22+ and the browser, `listStandards()` lists the built-in standards, and `OverflowError` names the fields that do not fit their zone.

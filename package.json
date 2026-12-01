@@ -6,7 +6,10 @@
     "business-letter",
     "din-5008",
     "letter",
+    "nodejs",
     "pdf",
+    "pdf-generation",
+    "typescript",
     "window-envelope"
   ],
   "homepage": "https://github.com/Niekes/brief#readme",
