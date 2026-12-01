@@ -4,10 +4,10 @@ import { userEvent } from "vitest/browser";
 import { describe, expect, it, vi } from "vitest";
 import { getDocument } from "pdfjs-dist";
 import { DIN_5008_B } from "@/lib/standards/din5008";
-import { pageDimensions } from "@/lib/standards/types";
+import { pageDimensions } from "@/lib/standards/page";
 import "@/lib/pdf/preview"; // sets the pdf.js worker
 import { Editor, type EditableField } from "./Editor";
-import { PX_PER_MM } from "@/lib/standards/types";
+import { PX_PER_MM } from "@/lib/standards/units";
 import { measureLayout } from "./measure";
 import { bodyGaps, lineHeightMm } from "./page-breaks";
 import { renderLetterToBytes } from "./render";

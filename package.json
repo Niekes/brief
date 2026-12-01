@@ -40,7 +40,7 @@
     "test:watch": "vitest",
     "fallow:check": "fallow dead-code && fallow dupes && fallow architecture",
     "fallow": "fallow audit --coverage coverage/coverage-final.json && fallow health --coverage coverage/coverage-final.json && fallow health --coverage coverage/coverage-final.json --min-score 100",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test --coverage && pnpm fallow:check",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test --coverage && pnpm fallow:check && pnpm fallow",
     "build:lib": "vite build -c vite.lib.config.ts && tsc -p tsconfig.lib.json",
     "prepublishOnly": "pnpm build:lib"
   },

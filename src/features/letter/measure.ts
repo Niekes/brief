@@ -1,4 +1,4 @@
-import { PX_PER_MM } from "@/lib/standards/types";
+import { PX_PER_MM } from "@/lib/standards/units";
 import type { LetterLayout, Line } from "./types";
 
 interface RawLine {

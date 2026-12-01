@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import { render } from "takumi-pdf";
-import { pageDimensions, PX_PER_MM, type LetterStandard, type Zone } from "@/lib/standards/types";
+import { type LetterStandard, type Zone } from "@/lib/standards/types";
+import { pageDimensions } from "@/lib/standards/page";
+import { PX_PER_MM } from "@/lib/standards/units";
 import { fontStack, INTER, LETTER_FONT_FAMILY } from "@/lib/fonts/inter";
 import type { LetterDocument, Line } from "./types";
 

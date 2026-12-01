@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { listStandards } from "@/lib/standards/registry";
-import { pageDimensions } from "@/lib/standards/types";
+import { pageDimensions } from "@/lib/standards/page";
 import { renderLetterToBytes } from "./render";
 import type { LetterLayout, Line } from "./types";
 

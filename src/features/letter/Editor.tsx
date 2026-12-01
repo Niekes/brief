@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
   type MouseEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,15 +14,16 @@ import { AppButton } from "@/components/app-button";
 import { pickFile } from "@/lib/files/pick-file";
 import {
   FIXED_ZONES,
-  pageDimensions,
   type LetterStandard,
   type TextZoneId,
   type Zone,
 } from "@/lib/standards/types";
+import { pageDimensions } from "@/lib/standards/page";
 import { FIELDS } from "./fields";
 import { fontStack } from "@/lib/fonts/inter";
-import { PX_PER_MM } from "@/lib/standards/types";
-import { bodyGaps, lineHeightMm, type Gap } from "./page-breaks";
+import { PX_PER_MM } from "@/lib/standards/units";
+import { bodyGaps, type Gap } from "./page-breaks";
+import { clickPaper } from "./click-paper";
 import type { LetterContent } from "./types";
 
 const mm = (value: number) => `${value}mm`;
@@ -192,74 +194,11 @@ function Letterhead({
   );
 }
 
-/** Puts the caret at the end of a Field's text. */
-function caretToEnd(field: HTMLElement) {
-  field.focus();
-  const selection = getSelection()!;
-  selection.selectAllChildren(field);
-  selection.collapseToEnd();
-}
-
 /**
- * Steers a click on the paper to the right Field. Below a Field's text the caret goes to the end
- * of it. On the bare paper in the Body's column, below the Body's top, it goes to the Body: into a
- * Page break to the nearest line, below the text to its end. Anywhere else, including the last
- * page's bottom margin, the click changes nothing, so the focused Field keeps the caret.
+ * Watches every Zone's height: the Body's tells how many pages the letter takes, the fixed Zones'
+ * tell which Fields are in Overflow.
  */
-function clickPaper(
-  e: MouseEvent<HTMLElement>,
-  standard: LetterStandard,
-  gaps: Gap[],
-  bodyZone: HTMLElement,
-) {
-  const target = e.target as Element;
-  const field = target.closest<HTMLElement>("[contenteditable]");
-  if (field) {
-    // Chrome does this itself only on macOS; elsewhere it keeps the click's x on the last line.
-    const text = document.createRange();
-    text.selectNodeContents(field);
-    if (e.clientY > text.getBoundingClientRect().bottom) {
-      e.preventDefault();
-      caretToEnd(field);
-    }
-    return;
-  }
-  if (target.closest("button")) return;
-  e.preventDefault();
-  const body = bodyZone.firstElementChild as HTMLElement;
-  const box = body.getBoundingClientRect();
-  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top) return;
-
-  const atMm = (e.clientY - box.top) / PX_PER_MM;
-  const gap = gaps.find(({ start, end }) => atMm >= start && atMm < end);
-  // The last gap runs into the last page's bottom margin, which is not a Page break.
-  const lastMarginMm = gaps.at(-1)!.end - standard.margins.top - standard.margins.bottom;
-  if (atMm >= lastMarginMm) return;
-  const half = lineHeightMm(standard) / 2;
-  const yMm = gap ? (atMm - gap.start < gap.end - atMm ? gap.start - half : gap.end + half) : atMm;
-  const caret = document.caretPositionFromPoint(e.clientX, box.top + yMm * PX_PER_MM);
-
-  if (caret && yMm * PX_PER_MM < box.height) {
-    body.focus();
-    getSelection()!.collapse(caret.offsetNode, caret.offset);
-  } else {
-    caretToEnd(body);
-  }
-}
-
-/** The page-true view of the letter: every Field is typed into its Zone (docs/adr/0003). */
-export function Editor({
-  standard,
-  content,
-  onChange,
-  onLogo,
-  hasLetterFont,
-  showGuides,
-  paperRef,
-  onOverflow,
-}: EditorProps) {
-  const { t } = useTranslation();
-  const page = pageDimensions(standard);
+function useZones(standard: LetterStandard) {
   const [pages, setPages] = useState(1);
   const [overflow, setOverflow] = useState<TextZoneId[]>([]);
   const zoneRefs = useRef(new Map<TextZoneId, HTMLElement>());
@@ -281,6 +220,122 @@ export function Editor({
     return () => observer.disconnect();
   }, [standard, gaps]);
 
+  const zoneRef = (id: TextZoneId) => (el: HTMLElement | null) => {
+    if (el) zoneRefs.current.set(id, el);
+    else zoneRefs.current.delete(id);
+  };
+  return { pages, gaps, overflow, zoneRefs, zoneRef };
+}
+
+/** The dotted line at each Page break and the Standard's fold and punch marks. */
+function PaperMarks({ standard, pages }: { standard: LetterStandard; pages: number }) {
+  const page = pageDimensions(standard);
+  return (
+    <>
+      {Array.from({ length: pages - 1 }, (_, i) => (
+        <div
+          key={i}
+          data-testid="page-break"
+          className="absolute inset-x-0 border-t border-dotted border-gray-400"
+          style={{ top: mm(page.height * (i + 1)) }}
+        />
+      ))}
+      {standard.marks.map((mark) => (
+        <div
+          key={mark.y}
+          className="absolute bg-[#999]"
+          style={{
+            ...placed({ x: mark.x, y: mark.y, width: mark.length, height: 0 }),
+            height: "0.2mm",
+          }}
+        />
+      ))}
+    </>
+  );
+}
+
+/** The white sheet, as tall as its pages, with the Page breaks and marks drawn on it. */
+function Paper({
+  standard,
+  pages,
+  hasLetterFont,
+  paperRef,
+  onMouseDown,
+  children,
+}: {
+  standard: LetterStandard;
+  pages: number;
+  hasLetterFont: boolean;
+  paperRef: Ref<HTMLDivElement>;
+  onMouseDown: (e: MouseEvent<HTMLElement>) => void;
+  children: ReactNode;
+}) {
+  const page = pageDimensions(standard);
+  return (
+    <div className="max-w-full overflow-x-auto">
+      {/* Only steers mouse clicks to a Field; the keyboard reaches every Field by Tab. */}
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
+      <div
+        ref={paperRef}
+        // clip, not hidden: a hidden box can still be scrolled to the caret, which shifts every
+        // line against the page and breaks the measurement.
+        data-testid="paper"
+        className="relative overflow-clip border bg-white text-black"
+        onMouseDown={onMouseDown}
+        style={{
+          width: mm(page.width),
+          height: mm(page.height * pages),
+          fontFamily: fontStack(hasLetterFont),
+          // The theme tracks the UI tighter; the PDF sets no tracking, so the paper must not either.
+          letterSpacing: 0,
+        }}
+      >
+        <PaperMarks standard={standard} pages={pages} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A fixed Zone, at least as tall as the Standard says, so Overflow shows as a taller box. */
+function FixedZone({
+  id,
+  zone,
+  zoneRef,
+  children,
+}: {
+  id: TextZoneId;
+  zone: Zone;
+  zoneRef: (el: HTMLElement | null) => void;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      ref={zoneRef}
+      data-testid={`zone-${id}`}
+      // The last Field takes the Zone's empty rest, so a click anywhere in the Zone lands in it.
+      className="flex flex-col [&>:last-child]:grow"
+      style={{ ...placed(zone), minHeight: mm(zone.height) }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The page-true view of the letter: every Field is typed into its Zone (docs/adr/0003). */
+export function Editor({
+  standard,
+  content,
+  onChange,
+  onLogo,
+  hasLetterFont,
+  showGuides,
+  paperRef,
+  onOverflow,
+}: EditorProps) {
+  const { t } = useTranslation();
+  const { pages, gaps, overflow, zoneRefs, zoneRef } = useZones(standard);
+
   useEffect(() => onOverflow?.(overflow), [overflow, onOverflow]);
 
   const field = (id: EditableField) => (
@@ -292,10 +347,6 @@ export function Editor({
       style={fieldStyle(standard, id)}
     />
   );
-  const zoneRef = (id: TextZoneId) => (el: HTMLElement | null) => {
-    if (el) zoneRefs.current.set(id, el);
-    else zoneRefs.current.delete(id);
-  };
 
   return (
     <>
@@ -304,65 +355,28 @@ export function Editor({
           {t("overflow", { fields: overflow.map((id) => t(`field.${id}`)).join(", ") })}
         </p>
       ) : null}
-      <div className="max-w-full overflow-x-auto">
-        {/* Only steers mouse clicks to a Field; the keyboard reaches every Field by Tab. */}
-        {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions */}
-        <div
-          ref={paperRef}
-          // clip, not hidden: a hidden box can still be scrolled to the caret, which shifts every
-          // line against the page and breaks the measurement.
-          data-testid="paper"
-          className="relative overflow-clip border bg-white text-black"
-          onMouseDown={(e) => clickPaper(e, standard, gaps, zoneRefs.current.get("body")!)}
-          style={{
-            width: mm(page.width),
-            height: mm(page.height * pages),
-            fontFamily: fontStack(hasLetterFont),
-            // The theme tracks the UI tighter; the PDF sets no tracking, so the paper must not either.
-            letterSpacing: 0,
-          }}
-        >
-          {Array.from({ length: pages - 1 }, (_, i) => (
-            <div
-              key={i}
-              data-testid="page-break"
-              className="absolute inset-x-0 border-t border-dotted border-gray-400"
-              style={{ top: mm(page.height * (i + 1)) }}
-            />
-          ))}
-          {standard.marks.map((mark) => (
-            <div
-              key={mark.y}
-              className="absolute bg-[#999]"
-              style={{
-                ...placed({ x: mark.x, y: mark.y, width: mark.length, height: 0 }),
-                height: "0.2mm",
-              }}
-            />
-          ))}
-          <Letterhead zone={standard.letterhead} logo={content.logo} onLogo={onLogo} />
-          {/* Before the Fields, so a focused Field's ring paints over the Guide's border. */}
-          {showGuides ? <Guides standard={standard} /> : null}
-          {FIXED_ZONES.map((id) => (
-            <div
-              key={id}
-              ref={zoneRef(id)}
-              data-testid={`zone-${id}`}
-              // The last Field takes the Zone's empty rest, so a click anywhere in the Zone lands in it.
-              className="flex flex-col [&>:last-child]:grow"
-              style={{ ...placed(standard.zones[id]), minHeight: mm(standard.zones[id].height) }}
-            >
-              {field(id)}
-              {id === "infoBlock" ? field("date") : null}
-            </div>
-          ))}
-          <div style={placed(standard.zones.body)}>
-            <GapFloats gaps={gaps} />
-            <div ref={zoneRef("body")}>{field("body")}</div>
-          </div>
-          <OverflowMarks standard={standard} overflow={overflow} />
+      <Paper
+        standard={standard}
+        pages={pages}
+        hasLetterFont={hasLetterFont}
+        paperRef={paperRef}
+        onMouseDown={(e) => clickPaper(e, standard, gaps, zoneRefs.current.get("body")!)}
+      >
+        <Letterhead zone={standard.letterhead} logo={content.logo} onLogo={onLogo} />
+        {/* Before the Fields, so a focused Field's ring paints over the Guide's border. */}
+        {showGuides ? <Guides standard={standard} /> : null}
+        {FIXED_ZONES.map((id) => (
+          <FixedZone key={id} id={id} zone={standard.zones[id]} zoneRef={zoneRef(id)}>
+            {field(id)}
+            {id === "infoBlock" ? field("date") : null}
+          </FixedZone>
+        ))}
+        <div style={placed(standard.zones.body)}>
+          <GapFloats gaps={gaps} />
+          <div ref={zoneRef("body")}>{field("body")}</div>
         </div>
-      </div>
+        <OverflowMarks standard={standard} overflow={overflow} />
+      </Paper>
     </>
   );
 }

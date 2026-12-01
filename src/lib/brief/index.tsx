@@ -2,14 +2,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { measure, render } from "takumi-pdf";
 import { fontStack, INTER, LETTER_FONT_FAMILY } from "../fonts/inter";
 import { getStandard, listStandards } from "../standards/registry";
-import {
-  FIXED_ZONES,
-  pageDimensions,
-  PX_PER_MM,
-  type LetterStandard,
-  type TextZoneId,
-  type Zone,
-} from "../standards/types";
+import { FIXED_ZONES, type LetterStandard, type TextZoneId, type Zone } from "../standards/types";
+import { pageDimensions } from "../standards/page";
+import { PX_PER_MM } from "../standards/units";
 
 export { listStandards };
 export type { LetterStandard };
