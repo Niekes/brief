@@ -2,8 +2,10 @@ import { useTranslation } from "react-i18next";
 import { AppMenubar } from "@/components/app-menubar";
 import { pickFile } from "@/lib/files/pick-file";
 import { listStandards } from "@/lib/standards/registry";
-import { FIELDS, type TextZoneId } from "./fields";
+import { FIELDS } from "./fields";
 import { LETTER_FONT_FORMATS } from "./font";
+import type { useLetterFont } from "./useLetterFont";
+import type { useSnippets } from "./useSnippets";
 
 export interface EditorBarProps {
   previewing: boolean;
@@ -13,14 +15,9 @@ export interface EditorBarProps {
   onToggleGuides: () => void;
   standardId: string;
   onStandardChange: (id: string) => void;
-  fontName: string | undefined;
-  onFont: (file: File) => void;
-  onFontReset: () => void;
-  snippetKeys: Record<string, string[]>;
-  onSnippetSave: (field: TextZoneId) => void;
-  onSnippetLoad: (field: TextZoneId, key: string) => void;
+  font: ReturnType<typeof useLetterFont>;
+  snippets: ReturnType<typeof useSnippets>;
   onExport: () => void;
-  fontError: string | null;
 }
 
 /** Every command that works on the letter; the ones that change it rest while the Preview shows. */
@@ -50,19 +47,23 @@ export function EditorBar(props: EditorBarProps) {
                 { kind: "separator" },
                 {
                   kind: "sub",
-                  label: `${t("font")}: ${props.fontName ?? "Inter"}`,
+                  label: `${t("font")}: ${props.font.font?.name ?? "Inter"}`,
                   disabled: previewing,
                   entries: [
                     {
                       kind: "item",
                       label: t("uploadFont"),
-                      onSelect: () => pickFile(LETTER_FONT_FORMATS.join(","), props.onFont),
+                      onSelect: () =>
+                        pickFile(
+                          LETTER_FONT_FORMATS.join(","),
+                          (file) => void props.font.upload(file),
+                        ),
                     },
                     {
                       kind: "item",
                       label: t("defaultFont"),
-                      onSelect: props.onFontReset,
-                      disabled: !props.fontName,
+                      onSelect: () => void props.font.reset(),
+                      disabled: !props.font.font,
                     },
                   ],
                 },
@@ -75,15 +76,19 @@ export function EditorBar(props: EditorBarProps) {
                 label: t(`field.${field}`),
                 disabled: previewing,
                 entries: [
-                  { kind: "item", label: t("save"), onSelect: () => props.onSnippetSave(field) },
+                  {
+                    kind: "item",
+                    label: t("save"),
+                    onSelect: () => void props.snippets.save(field),
+                  },
                   {
                     kind: "sub",
                     label: t("load"),
-                    disabled: !props.snippetKeys[field]?.length,
-                    entries: (props.snippetKeys[field] ?? []).map((key) => ({
+                    disabled: !props.snippets.snippetKeys[field]?.length,
+                    entries: (props.snippets.snippetKeys[field] ?? []).map((key) => ({
                       kind: "item",
                       label: key,
-                      onSelect: () => props.onSnippetLoad(field, key),
+                      onSelect: () => void props.snippets.load(field, key),
                     })),
                   },
                 ],
@@ -114,7 +119,7 @@ export function EditorBar(props: EditorBarProps) {
           ]}
         />
       </div>
-      {props.fontError && <p className="text-sm text-destructive">{props.fontError}</p>}
+      {props.font.error && <p className="text-sm text-destructive">{props.font.error}</p>}
     </div>
   );
 }
