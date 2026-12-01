@@ -1,6 +1,6 @@
 import { useState, type RefObject } from "react";
 import { defaultStandard, getStandard } from "@/lib/standards/registry";
-import { pageDimensions } from "@/lib/standards/types";
+import { pageDimensions } from "@/lib/standards/page";
 import type { EditableField } from "./Editor";
 import { measureLayout } from "./measure";
 import { readImage } from "./read-image";
@@ -13,7 +13,7 @@ const EMPTY_FIELDS = { returnAddress: "", address: "", infoBlock: "", subject: "
 const today = () =>
   new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
-/** The letter being written: its Standard, every Field, the Logo, the Letter font and the Snippets. */
+/** The letter being written: Standard, Page size, Fields, Logo, Letter font and Snippets. */
 export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
   const [standardId, setStandardId] = useState(defaultStandard().id);
   const [date, setDate] = useState(today);
@@ -21,6 +21,7 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
   const snippets = useSnippets();
   const font = useLetterFont();
   const standard = getStandard(standardId);
+  const page = pageDimensions(standard);
 
   const content: LetterContent = { ...EMPTY_FIELDS, ...snippets.values, date, logo };
 
@@ -32,12 +33,13 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
   /** Measures the Editor once every font it uses has loaded. */
   const measure = async (): Promise<LetterDocument> => {
     await document.fonts.ready;
-    const layout = measureLayout(paperRef.current!, pageDimensions(standard).height);
+    const layout = measureLayout(paperRef.current!, page.height);
     return { standard, layout, logo, font: font.font };
   };
 
   return {
     standard,
+    page,
     standardId,
     setStandardId,
     content,

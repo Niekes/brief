@@ -1,4 +1,5 @@
-import { pageDimensions, type LetterStandard } from "@/lib/standards/types";
+import { type LetterStandard } from "@/lib/standards/types";
+import { pageDimensions } from "@/lib/standards/page";
 
 /** The Body's space at a Page break, in mm from the top of the Body zone on page 1. */
 export interface Gap {

@@ -14,14 +14,14 @@ import { AppButton } from "@/components/app-button";
 import { pickFile } from "@/lib/files/pick-file";
 import {
   FIXED_ZONES,
-  pageDimensions,
   type LetterStandard,
   type TextZoneId,
   type Zone,
 } from "@/lib/standards/types";
+import { pageDimensions } from "@/lib/standards/page";
 import { FIELDS } from "./fields";
 import { fontStack } from "@/lib/fonts/inter";
-import { PX_PER_MM } from "@/lib/standards/types";
+import { PX_PER_MM } from "@/lib/standards/units";
 import { bodyGaps, type Gap } from "./page-breaks";
 import { clickPaper } from "./click-paper";
 import type { LetterContent } from "./types";

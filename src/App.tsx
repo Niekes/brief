@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from "react";
-import { pageDimensions } from "@/lib/standards/types";
 import type { LetterDocument } from "@/features/letter/types";
 import type { TextZoneId } from "@/lib/standards/types";
 import { useLetter } from "@/features/letter/useLetter";
@@ -38,7 +37,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-muted">
-      <AppBar width={pageDimensions(letter.standard).width}>
+      <AppBar width={letter.page.width}>
         <EditorBar
           previewing={preview !== null}
           onEditor={() => setPreview(null)}

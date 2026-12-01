@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
-import { PX_PER_MM, type LetterStandard } from "@/lib/standards/types";
+import { type LetterStandard } from "@/lib/standards/types";
+import { PX_PER_MM } from "@/lib/standards/units";
 import { lineHeightMm, type Gap } from "./page-breaks";
 
 /** Puts the caret at the end of a Field's text. */
