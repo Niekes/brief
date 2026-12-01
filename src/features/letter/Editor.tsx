@@ -158,7 +158,7 @@ function GapFloats({ gaps }: { gaps: Gap[] }) {
   ));
 }
 
-/** The Letterhead shows the logo; clicking it picks a new one. */
+/** The Letterhead shows the Logo; a click anywhere in it picks a new one. */
 function Letterhead({
   zone,
   logo,
@@ -169,23 +169,25 @@ function Letterhead({
   onLogo: (file: File) => void;
 }) {
   const { t } = useTranslation();
-  const pick = () => pickFile("image/jpeg,image/png", onLogo);
+  const pick = () => pickFile("image/jpeg,image/png,image/svg+xml", onLogo);
   return (
-    <div className="group absolute" style={{ ...placed(zone), height: mm(zone.height) }}>
+    // Keyboard users reach the same action through the centred button.
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    <div
+      className="group absolute cursor-pointer"
+      style={{ ...placed(zone), height: mm(zone.height) }}
+      onClick={(e) => (e.target as Element).closest("button") || pick()}
+    >
       {logo ? (
-        <>
-          <img alt={t("logo")} src={logo} className="size-full object-contain object-right-top" />
-          <div className="absolute top-0 left-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-            <AppButton variant="ghost" onClick={pick}>
-              {t("changeLogo")}
-            </AppButton>
-          </div>
-        </>
-      ) : (
+        <img alt={t("logo")} src={logo} className="size-full object-contain object-right-top" />
+      ) : null}
+      <div
+        className={`absolute inset-0 flex items-center justify-center ${logo ? "opacity-0 group-hover:opacity-100 focus-within:opacity-100" : ""}`}
+      >
         <AppButton variant="ghost" onClick={pick}>
-          {t("chooseLogo")}
+          {logo ? t("changeLogo") : t("chooseLogo")}
         </AppButton>
-      )}
+      </div>
     </div>
   );
 }

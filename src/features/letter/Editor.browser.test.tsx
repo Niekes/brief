@@ -251,12 +251,20 @@ describe("Editor", () => {
     click.mockRestore();
   });
 
-  it("shows a chosen logo and offers to change it", () => {
+  it("shows a chosen logo and changes it on a click anywhere in the Letterhead", async () => {
     const logo =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
     render(<Harness initial={{ logo }} />);
-    expect(screen.getByRole("img", { name: "Logo" })).toHaveAttribute("src", logo);
-    expect(screen.getByRole("button", { name: "Change logo" })).toBeInTheDocument();
+    const image = screen.getByRole("img", { name: "Logo" });
+    expect(image).toHaveAttribute("src", logo);
+    const button = screen.getByRole("button", { name: "Change logo" });
+
+    // Corner of the Zone, away from the centred button.
+    await userEvent.click(button.parentElement!, { position: { x: 2, y: 2 } });
+    expect(click).toHaveBeenCalledTimes(1);
+    expect((click.mock.contexts[0] as HTMLInputElement).accept).toContain("image/svg+xml");
+    click.mockRestore();
   });
 
   it.each([

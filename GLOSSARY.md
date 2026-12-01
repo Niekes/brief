@@ -59,8 +59,12 @@ _Avoid_: Custom font, typeface setting
 ## Letter fields
 
 **Letterhead**:
-The top strip of the first page, above the address field, that holds the sender's logo. Its height depends on the Form.
+The top strip of the first page, above the address field, that holds the sender's Logo. Its height depends on the Form.
 _Avoid_: Header, Briefkopf
+
+**Logo**:
+The sender's image printed in the Letterhead, on the first page only.
+_Avoid_: Brand mark, header image
 
 **Field**:
 One piece of letter content the writer fills in, placed in exactly one Zone.

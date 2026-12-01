@@ -20,6 +20,16 @@ describe("renderLetterToBytes", () => {
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
   });
 
+  it("renders a pdf with an SVG logo", async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="red"/></svg>`;
+    const logo = `data:image/svg+xml;base64,${btoa(svg)}`;
+    const bytes = await renderLetterToBytes({ ...doc, logo });
+    const plain = await renderLetterToBytes(doc);
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
+    // The logo adds drawing to the page, so the file grows.
+    expect(bytes.length).toBeGreaterThan(plain.length);
+  });
+
   it("sets the letter in a supplied Letter font", async () => {
     const file = await readFile(
       "node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf",
