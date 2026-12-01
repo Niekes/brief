@@ -17,7 +17,7 @@ export const FIXED_ZONES = ["returnAddress", "address", "infoBlock", "subject"] 
 
 export type TextZoneId = (typeof FIXED_ZONES)[number] | "body";
 
-/** A short horizontal line in the left margin, e.g. a fold or hole mark. */
+/** A short horizontal line in the page margin, e.g. a fold or hole mark. */
 export interface Mark {
   x: number;
   y: number;

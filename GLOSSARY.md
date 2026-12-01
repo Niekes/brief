@@ -63,7 +63,7 @@ _Avoid_: Custom font, typeface setting
 ## Letter fields
 
 **Letterhead**:
-The top strip of the first page, above the address field, that holds the sender's Logo. Its height depends on the Form.
+The top strip of the first page, above the address field, that holds the sender's Logo. Its height depends on the Standard.
 _Avoid_: Header, Briefkopf
 
 **Logo**:
@@ -83,7 +83,7 @@ The recipient's postal address, including any notes about how it was sent, insid
 _Avoid_: Recipient, Anschrift
 
 **Info block**:
-The column to the right of the address that holds reference details, contact details and the date.
+The column beside the address, on the side the envelope window leaves free, that holds reference details, contact details and the date.
 _Avoid_: Additional information, sidebar
 
 **Info block heading**:
@@ -103,5 +103,5 @@ The letter's main text, from salutation to closing. It is the only Field allowed
 _Avoid_: Text, content
 
 **Fold mark / Hole mark**:
-Short lines in the left margin that show where to fold the page and where to punch it. They are part of the printed letter.
+Short lines in the page margin that show where to fold the page and where to punch it. They are part of the printed letter.
 _Avoid_: Guide
