@@ -93,13 +93,11 @@ function Guides({ standard }: { standard: LetterStandard }) {
     <div
       key={id}
       data-testid={`guide-${id}`}
-      className="pointer-events-none absolute rounded-md border border-primary text-[8px] leading-none text-primary"
+      className="pointer-events-none absolute border border-primary text-[8px] leading-none text-primary"
       style={{ ...placed(zone), height: mm(zone.height) }}
     >
       {/* Top-right, where left-aligned field text rarely reaches. */}
-      <span className="absolute top-0 right-0 rounded-tr-md bg-white/70 px-0.5">
-        {t(`field.${id}`)}
-      </span>
+      <span className="absolute top-0 right-0 bg-white/70 px-0.5">{t(`field.${id}`)}</span>
     </div>
   ));
 }
@@ -116,7 +114,7 @@ function OverflowMarks({
     <div
       key={id}
       data-testid={`overflow-${id}`}
-      className="pointer-events-none absolute rounded-md bg-destructive/30"
+      className="pointer-events-none absolute bg-destructive/30"
       style={{ ...placed(standard.zones[id]), height: mm(standard.zones[id].height) }}
     />
   ));
@@ -335,6 +333,8 @@ export function Editor({
             />
           ))}
           <Letterhead zone={standard.letterhead} logo={content.logo} onLogo={onLogo} />
+          {/* Before the Fields, so a focused Field's ring paints over the Guide's border. */}
+          {showGuides ? <Guides standard={standard} /> : null}
           {FIXED_ZONES.map((id) => (
             <div
               key={id}
@@ -353,7 +353,6 @@ export function Editor({
             <div ref={zoneRef("body")}>{field("body")}</div>
           </div>
           <OverflowMarks standard={standard} overflow={overflow} />
-          {showGuides ? <Guides standard={standard} /> : null}
         </div>
       </div>
     </>
