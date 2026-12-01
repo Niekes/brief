@@ -1,4 +1,4 @@
-# Publishes @niekes/brief to npm when a version tag (v0.1.0, …) is pushed.
+# Stages @niekes/brief on npm when a version tag (v0.1.0, …) is pushed.
 name: Publish
 
 on:
@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm provenance
+  id-token: write # npm trusted publishing (OIDC)
 
 jobs:
   publish:
@@ -25,6 +25,6 @@ jobs:
       - run: pnpm verify
       - name: Tag matches package.json version
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
-      - run: pnpm publish --access public --provenance --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Trusted publishing over OIDC: no token, provenance is automatic. The version waits
+      # on npmjs.com until a maintainer approves it with 2FA. Needs npm >= 11.15 (Node 26 has it).
+      - run: npm stage publish --access public
