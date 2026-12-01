@@ -5,7 +5,6 @@ export const es: Dictionary = {
   standard: "Norma",
   fileName: "Nombre del archivo",
   font: "Fuente",
-  defaultFont: "Fuente predeterminada",
   fontWrongFormat: "{{name}}: solo se admiten .ttf, .otf o .woff2.",
   fontUnreadable: "{{name}} no es un archivo de fuente legible.",
   editor: "Editor",

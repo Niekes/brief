@@ -5,7 +5,6 @@ export const fr: Dictionary = {
   standard: "Norme",
   fileName: "Nom du fichier",
   font: "Police",
-  defaultFont: "Police par défaut",
   fontWrongFormat: "{{name}} : seuls .ttf, .otf ou .woff2 sont acceptés.",
   fontUnreadable: "{{name}} n’est pas un fichier de police lisible.",
   editor: "Éditeur",

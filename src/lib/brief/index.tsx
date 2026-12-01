@@ -1,13 +1,13 @@
 import type { CSSProperties, ReactNode } from "react";
 import { measure, render } from "takumi-pdf";
-import { fontStack, INTER, LETTER_FONT_FAMILY } from "../fonts/inter";
+import { fontStack, letterFonts, type BuiltInFont } from "../fonts";
 import { getStandard, listStandards } from "../standards/registry";
 import { FIXED_ZONES, type LetterStandard, type TextZoneId, type Zone } from "../standards/types";
 import { pageDimensions } from "../standards/page";
 import { PX_PER_MM } from "../standards/units";
 
 export { listStandards };
-export type { LetterStandard };
+export type { BuiltInFont, LetterStandard };
 
 /** A letter to render. Every text is plain text; `\n` starts a new line. */
 export interface Letter {
@@ -22,8 +22,11 @@ export interface Letter {
   date?: string;
   /** A data URL, or the bytes of a PNG or JPEG. */
   logo?: string | Uint8Array;
-  /** A TTF, OTF or WOFF2 file to set the whole letter in; Inter fills in missing characters. */
-  font?: Uint8Array | ArrayBuffer;
+  /**
+   * The font to set the whole letter in: a Built-in font's name, or the bytes of a TTF, OTF or WOFF2
+   * file. Inter is the default and fills in characters the font lacks.
+   */
+  font?: BuiltInFont | Uint8Array | ArrayBuffer;
 }
 
 /** Thrown when text does not fit its fixed Zone; nothing is ever cut off silently. */
@@ -138,8 +141,8 @@ export async function renderLetter(letter: Letter): Promise<Uint8Array> {
     typeof letter.standard === "string" ? getStandard(letter.standard) : letter.standard;
   const { width, height } = pageDimensions(standard);
   const size = { width: width * PX_PER_MM, height: height * PX_PER_MM };
-  const family = fontStack(!!letter.font);
-  const fonts = letter.font ? [...INTER, { name: LETTER_FONT_FAMILY, data: letter.font }] : INTER;
+  const family = fontStack(letter.font !== undefined && letter.font !== "Inter");
+  const fonts = await letterFonts(letter.font);
 
   const heights = await Promise.all(
     FIXED_ZONES.map(async (id) => {

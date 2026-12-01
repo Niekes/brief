@@ -15,6 +15,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance } from "vitest";
 import { clear } from "idb-keyval";
+import { saveLetterFont } from "@/lib/storage/letter-font";
 import i18n from "i18next";
 import fontUrl from "pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf?url";
 import { renderLetterToBytes } from "@/features/letter/render";
@@ -61,6 +62,12 @@ async function shownFont(name: string) {
   await vi.waitFor(() => expect(entry(`Font: ${name}`)).toBeDefined());
   await userEvent.keyboard("{Escape}");
 }
+/** Renders the app and waits for the Editor, which shows once its fonts have loaded. */
+async function renderApp() {
+  const result = render(<App />);
+  await screen.findByTestId("paper");
+  return result;
+}
 const field = (name: string) => screen.getByRole("textbox", { name });
 const lastDoc = () => vi.mocked(renderLetterToBytes).mock.lastCall![0];
 const printed = () =>
@@ -106,10 +113,10 @@ describe("App", () => {
   /** The file name of the last download. */
   const saved = () => (download.mock.contexts.at(-1) as HTMLAnchorElement).download;
 
-  it("opens on the Editor with today's date in the Info block", () => {
+  it("opens on the Editor with today's date in the Info block", async () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
     try {
-      render(<App />);
+      await renderApp();
       const heading = screen.getByRole("heading", { level: 1, name: "brief" });
       expect(within(heading).getByRole("img", { name: "brief" })).toBeInTheDocument();
       expect(field("Date")).toHaveTextContent("28.11.2026");
@@ -119,7 +126,7 @@ describe("App", () => {
   });
 
   it("exports what the writer typed into the Editor", async () => {
-    render(<App />);
+    await renderApp();
     await type("Address", "Herr Muster");
     await type("Body", "Hallo");
     await userEvent.click(field("Date"));
@@ -135,7 +142,7 @@ describe("App", () => {
   });
 
   it("asks for a star and a sponsor while exporting", async () => {
-    render(<App />);
+    await renderApp();
     await menu("File", "Save as PDF…");
     const dialog = await screen.findByRole("dialog", { name: "Export" });
     expect(within(dialog).getByRole("link", { name: /Star/ })).toHaveAttribute(
@@ -151,14 +158,14 @@ describe("App", () => {
 
   it("reports export errors and keeps the dialog open", async () => {
     vi.mocked(renderLetterToBytes).mockRejectedValueOnce(new Error("boom"));
-    render(<App />);
+    await renderApp();
     await menu("File", "Save as PDF…");
     expect(await screen.findByText("Error: Error: boom")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Export PDF" })).toBeDisabled();
   });
 
   it("warns about Overflow in the dialog but still exports", async () => {
-    render(<App />);
+    await renderApp();
     await type("Address", "Zeile{Enter}".repeat(12));
     await menu("File", "Save as PDF…");
     const dialog = await screen.findByRole("dialog");
@@ -168,7 +175,7 @@ describe("App", () => {
   });
 
   it("changes the standard and names the file in the dialog, which keeps the name", async () => {
-    render(<App />);
+    await renderApp();
     await menu("Letter");
     expect(entry("DIN 5008 Form B")).toHaveAttribute("aria-checked", "true");
     await menu("DIN 5008 Form A");
@@ -197,7 +204,7 @@ describe("App", () => {
   });
 
   it("shows the letter as printed in the Preview tab, without editing tools", async () => {
-    render(<App />);
+    await renderApp();
     await type("Subject", "Angebot");
     await menu("View", "Preview");
 
@@ -221,7 +228,7 @@ describe("App", () => {
   });
 
   it("toggles the Guides", async () => {
-    render(<App />);
+    await renderApp();
     expect(screen.getByTestId("guide-address")).toBeInTheDocument();
     await menu("View", "Show guides");
     expect(screen.queryByTestId("guide-address")).not.toBeInTheDocument();
@@ -231,7 +238,7 @@ describe("App", () => {
 
   it("adds a logo by clicking the Letterhead", async () => {
     nextFile(new File(["x"], "a.png", { type: "image/png" }));
-    render(<App />);
+    await renderApp();
     await userEvent.click(screen.getByRole("button", { name: "Choose logo" }));
     expect(await screen.findByRole("img", { name: "Logo" })).toHaveAttribute(
       "src",
@@ -240,7 +247,7 @@ describe("App", () => {
   });
 
   it("sets the letter in an uploaded font, keeps it, and goes back to Inter", async () => {
-    const { unmount } = render(<App />);
+    const { unmount } = await renderApp();
     expect(await uploadFont(await fontFile())).toEqual([".ttf,.otf,.woff2"]);
 
     await shownFont("Liberation.ttf");
@@ -250,37 +257,56 @@ describe("App", () => {
 
     // Still there after a reload.
     unmount();
-    render(<App />);
+    await renderApp();
     await shownFont("Liberation.ttf");
 
-    await menu("Letter", "Font: Liberation.ttf", "Default font");
+    await menu("Letter", "Font: Liberation.ttf", "Inter");
     await shownFont("Inter");
     expect(screen.getByTestId("paper").style.fontFamily).not.toContain("Letter font");
   });
 
+  it("sets the letter in a Built-in font and keeps it", async () => {
+    const { unmount } = await renderApp();
+    await menu("Letter", "Font: Inter", "Fraunces");
+    await shownFont("Fraunces");
+    expect(screen.getByTestId("paper").style.fontFamily).toContain("Letter font");
+    await exportPdf();
+    expect(lastDoc().font).toEqual({ name: "Fraunces" });
+
+    unmount();
+    await renderApp();
+    await shownFont("Fraunces");
+  });
+
+  it("falls back to Inter when the stored font no longer loads", async () => {
+    await saveLetterFont({ name: "Gone" });
+    await renderApp();
+    await shownFont("Inter");
+  });
+
   it("refuses a file that is not a font", async () => {
-    render(<App />);
+    await renderApp();
     await uploadFont(new File(["kein font"], "notiz.ttf", { type: "font/ttf" }));
     expect(await screen.findByText("notiz.ttf is not a readable font file.")).toBeInTheDocument();
     await shownFont("Inter");
   });
 
   it("clears an upload error when the writer goes back to Inter", async () => {
-    render(<App />);
+    await renderApp();
     await uploadFont(await fontFile());
     await shownFont("Liberation.ttf");
     nextFile(new File(["kein font"], "notiz.ttf", { type: "font/ttf" }));
     await menu("Letter", "Font: Liberation.ttf", "Upload…");
     expect(await screen.findByText("notiz.ttf is not a readable font file.")).toBeInTheDocument();
 
-    await menu("Letter", "Font: Liberation.ttf", "Default font");
+    await menu("Letter", "Font: Liberation.ttf", "Inter");
     await waitFor(() =>
       expect(screen.queryByText("notiz.ttf is not a readable font file.")).not.toBeInTheDocument(),
     );
   });
 
   it("refuses a font format the PDF renderer cannot read, even when picked via All files", async () => {
-    render(<App />);
+    await renderApp();
     const woff = new File([await (await fontFile()).arrayBuffer()], "Liberation.woff");
     await uploadFont(woff);
 
@@ -291,7 +317,7 @@ describe("App", () => {
   });
 
   it("saves a Field's text as a snippet and loads it back", async () => {
-    render(<App />);
+    await renderApp();
     await waitFor(() => expect(listSnippetKeys).toHaveBeenCalledTimes(5));
     await type("Address", "hello");
     await menu("Snippets", "Address", "Save");
@@ -303,7 +329,7 @@ describe("App", () => {
   });
 
   it("does not save an empty snippet", async () => {
-    render(<App />);
+    await renderApp();
     await menu("Snippets", "Address", "Save");
     await waitFor(() => expect(saveSnippet).not.toHaveBeenCalled());
   });
@@ -311,7 +337,7 @@ describe("App", () => {
   it("disables Load… for fields without snippets", async () => {
     vi.mocked(listSnippetKeys).mockResolvedValue([]);
     try {
-      render(<App />);
+      await renderApp();
       await waitFor(() => expect(listSnippetKeys).toHaveBeenCalledTimes(5));
       await menu("Snippets", "Address");
       expect(entry("Load…")).toHaveAttribute("data-disabled");
@@ -322,7 +348,7 @@ describe("App", () => {
   it("switches the Interface language and remembers the choice, but not in the letter", async () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
     try {
-      render(<App />);
+      await renderApp();
       await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
       await userEvent.click(screen.getByRole("option", { name: "Deutsch" }));
 
@@ -336,7 +362,7 @@ describe("App", () => {
   });
 
   it("switches the theme and remembers the choice", async () => {
-    render(<App />);
+    await renderApp();
     await userEvent.click(screen.getByRole("combobox", { name: "Theme" }));
     await userEvent.click(screen.getByRole("option", { name: "Dark" }));
     expect(document.documentElement).toHaveClass("dark");

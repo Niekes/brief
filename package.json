@@ -20,7 +20,7 @@
   },
   "files": [
     "dist-lib",
-    "src/lib/fonts/OFL.txt"
+    "src/lib/fonts/*-OFL.txt"
   ],
   "type": "module",
   "sideEffects": false,

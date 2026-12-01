@@ -138,4 +138,18 @@ describe("renderLetter", () => {
       expect(new TextDecoder("latin1").decode(pdf)).toContain("LiberationSans");
     }
   });
+
+  it("sets the letter in a Built-in font by its name", async () => {
+    for (const font of ["Inter", "Roboto", "Fraunces"] as const) {
+      const pdf = await renderLetter({ standard: "din-5008-b", body: "Hallo", font });
+      expect(new TextDecoder("latin1").decode(pdf)).toContain(font);
+    }
+  });
+
+  it("refuses a font name it does not ship", async () => {
+    // @ts-expect-error: callers without types can still pass any string.
+    await expect(renderLetter({ standard: "din-5008-b", font: "Comic" })).rejects.toThrow(
+      /Unknown font "Comic"/,
+    );
+  });
 });

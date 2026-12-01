@@ -5,7 +5,6 @@ export const de: Dictionary = {
   standard: "Norm",
   fileName: "Dateiname",
   font: "Schrift",
-  defaultFont: "Standardschrift",
   fontWrongFormat: "{{name}}: nur .ttf, .otf oder .woff2 möglich.",
   fontUnreadable: "{{name}} ist keine lesbare Schriftdatei.",
   editor: "Editor",

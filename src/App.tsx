@@ -54,7 +54,7 @@ export default function App() {
       <main className="flex flex-col items-center p-6">
         {preview ? (
           <Preview doc={preview} />
-        ) : (
+        ) : !letter.font.ready ? null : (
           <Editor
             standard={letter.standard}
             content={letter.content}

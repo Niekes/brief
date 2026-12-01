@@ -57,8 +57,12 @@ The point where the Body leaves one page and continues on the next. The Editor m
 _Avoid_: Page boundary, separator
 
 **Letter font**:
-The single typeface the whole letter is set in, either the default or one the writer supplies.
+The single typeface the whole letter is set in: a Built-in font (Inter by default) or one the writer supplies.
 _Avoid_: Custom font, typeface setting
+
+**Built-in font**:
+A typeface brief ships for the writer to pick as the Letter font: Inter, Roboto or Fraunces. Inter is the default and also fills in characters any Letter font lacks.
+_Avoid_: Bundled font, preset font, font library
 
 ## Letter fields
 

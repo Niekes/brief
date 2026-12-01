@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { AppMenubar, type AppMenuEntry } from "@/components/app-menubar";
 import { pickFile } from "@/lib/files/pick-file";
+import { BUILT_IN_FONTS, type BuiltInFont } from "@/lib/fonts";
 import { listStandards } from "@/lib/standards/registry";
 import { FIELDS } from "./fields";
 import { LETTER_FONT_FORMATS } from "./font";
@@ -39,16 +40,18 @@ function letterMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
       disabled: p.previewing,
       entries: [
         {
+          kind: "radio",
+          // An uploaded font matches no entry, so none is ticked.
+          value: p.font.font?.data !== undefined ? "" : (p.font.font?.name ?? "Inter"),
+          options: BUILT_IN_FONTS.map((name) => ({ value: name, label: name })),
+          onChange: (name) => void p.font.choose(name as BuiltInFont),
+        },
+        { kind: "separator" },
+        {
           kind: "item",
           label: t("uploadFont"),
           onSelect: () =>
             pickFile(LETTER_FONT_FORMATS.join(","), (file) => void p.font.upload(file)),
-        },
-        {
-          kind: "item",
-          label: t("defaultFont"),
-          onSelect: () => void p.font.reset(),
-          disabled: !p.font.font,
         },
       ],
     },

@@ -20,7 +20,7 @@ import {
 } from "@/lib/standards/types";
 import { pageDimensions } from "@/lib/standards/page";
 import { FIELDS } from "./fields";
-import { fontStack } from "@/lib/fonts/inter";
+import { fontStack } from "@/lib/fonts";
 import { PX_PER_MM } from "@/lib/standards/units";
 import { bodyGaps, type Gap } from "./page-breaks";
 import { clickPaper } from "./click-paper";
