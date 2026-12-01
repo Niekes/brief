@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { measure, render } from "takumi-pdf";
 import { fontStack, INTER, LETTER_FONT_FAMILY } from "../fonts/inter";
 import { getStandard, listStandards } from "../standards/registry";
@@ -43,9 +43,20 @@ const TEXT_FIELDS = [...FIXED_ZONES, "body", "date"] as const;
 const LOGO_SRC = "brief:logo";
 const mm = (value: number) => `${value}mm`;
 
-function textOf(letter: Letter, id: TextZoneId): string {
+function textOf(letter: Letter, standard: LetterStandard, id: TextZoneId): ReactNode {
   if (id !== "infoBlock") return letter[id] ?? "";
-  return [letter.infoBlock, letter.date].filter(Boolean).join("\n");
+  const text = [letter.infoBlock, letter.date].filter(Boolean).join("\n");
+  if (!letter.infoBlock) return text;
+  // The Info block heading: its first line, at the Return address's size.
+  const end = text.includes("\n") ? text.indexOf("\n") : text.length;
+  return (
+    <>
+      <span style={{ fontSize: `${standard.zones.returnAddress.fontSize}pt` }}>
+        {text.slice(0, end)}
+      </span>
+      {text.slice(end)}
+    </>
+  );
 }
 
 function textStyle(standard: LetterStandard, id: TextZoneId, family: string): CSSProperties {
@@ -109,7 +120,7 @@ function letterElement(letter: Letter, standard: LetterStandard, family: string)
           key={id}
           style={{ ...textStyle(standard, id, family), ...placed(standard.zones[id], standard) }}
         >
-          {textOf(letter, id)}
+          {textOf(letter, standard, id)}
         </div>
       ))}
       <div style={textStyle(standard, "body", family)}>{letter.body}</div>
@@ -137,7 +148,9 @@ export async function renderLetter(letter: Letter): Promise<Uint8Array> {
 
   const heights = await Promise.all(
     FIXED_ZONES.map(async (id) => {
-      const node = <div style={textStyle(standard, id, family)}>{textOf(letter, id)}</div>;
+      const node = (
+        <div style={textStyle(standard, id, family)}>{textOf(letter, standard, id)}</div>
+      );
       return (await measure(node, { size, fonts })).height;
     }),
   );

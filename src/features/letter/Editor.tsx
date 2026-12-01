@@ -69,7 +69,10 @@ function Editable({ label, value, onChange, style }: EditableProps) {
       onInput={(e) => onChange(e.currentTarget.innerText)}
       // Input's focus ring without its border: a border would shift the text off the PDF's.
       // Square corners: a rounded corner also rounds where clicks land, so they miss the Field.
-      className="outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      // The Info block heading's size arrives as --first-line-size; every other Field leaves it unset.
+      // shortcut: ::first-line covers only the first visual line, so a heading that wraps drops back
+      // to the Info block's size; give the heading its own Field if long headings matter.
+      className="outline-none first-line:[font-size:var(--first-line-size,1em)] focus-visible:ring-[3px] focus-visible:ring-ring/50"
       style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", ...style }}
     />
   );
@@ -127,6 +130,9 @@ function fieldStyle(standard: LetterStandard, id: EditableField): CSSProperties 
     lineHeight: `${standard.lineHeight}pt`,
     minHeight: `${standard.lineHeight}pt`,
     fontWeight: id === "subject" ? 700 : 400,
+    ...(id === "infoBlock" && {
+      "--first-line-size": `${standard.zones.returnAddress.fontSize}pt`,
+    }),
   };
 }
 

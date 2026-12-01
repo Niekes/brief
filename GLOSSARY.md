@@ -78,6 +78,10 @@ _Avoid_: Recipient, Anschrift
 The column to the right of the address that holds reference details, contact details and the date.
 _Avoid_: Additional information, sidebar
 
+**Info block heading**:
+The first line of the Info block, printed as small as the Return address. Every line below it, including the Letter date, keeps the Info block's own size.
+_Avoid_: Headline, head line, title
+
 **Letter date**:
 The date the letter is written, printed as the last line of the Info block.
 _Avoid_: Created date, timestamp

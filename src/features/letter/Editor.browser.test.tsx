@@ -215,6 +215,17 @@ describe("Editor", () => {
     expect(lines.map((l) => l.runs[0]!.text)).toEqual(["Ihr Zeichen: xy", "01.12.2026"]);
   });
 
+  it("sets the Info block heading at the Return address's size and the rest at the Info block's", () => {
+    render(<Harness initial={{ infoBlock: "Muster GmbH\nIhr Zeichen: xy", date: "28.11.2026" }} />);
+
+    const lines = measure()[0]!.filter((l) => l.x >= standard.zones.infoBlock.x - 0.5);
+    expect(lines.map((l) => [l.runs[0]!.text, Math.round(l.runs[0]!.fontSize)])).toEqual([
+      ["Muster GmbH", standard.zones.returnAddress.fontSize],
+      ["Ihr Zeichen: xy", standard.zones.infoBlock.fontSize],
+      ["28.11.2026", standard.zones.infoBlock.fontSize],
+    ]);
+  });
+
   it("picks a logo by clicking the Letterhead", async () => {
     const onLogo = vi.fn();
     const file = new File(["x"], "logo.png", { type: "image/png" });

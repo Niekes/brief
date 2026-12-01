@@ -39,10 +39,12 @@ export function measureLayout(paper: HTMLElement, pageHeight: number): LetterLay
   const pages: LetterLayout = [[]];
   for (const field of paper.querySelectorAll<HTMLElement>("[contenteditable]")) {
     const style = getComputedStyle(field);
-    const fontSize = (parseFloat(style.fontSize) * 72) / 96;
+    const toPt = (px: string) => (parseFloat(px) * 72) / 96;
+    const firstLineSize = toPt(getComputedStyle(field, "::first-line").fontSize);
     const lineHeight = parseFloat(style.lineHeight);
     const bold = Number(style.fontWeight) >= 600;
-    for (const { top, left, height, text } of rawLines(field)) {
+    for (const [i, { top, left, height, text }] of rawLines(field).entries()) {
+      const fontSize = i === 0 ? firstLineSize : toPt(style.fontSize);
       const trimmed = text.trimEnd(); // a soft wrap leaves its space hanging at the line end
       if (!trimmed) continue;
       // The glyph box sits centred in the line box, as CSS half-leading puts it.

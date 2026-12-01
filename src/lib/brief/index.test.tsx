@@ -12,17 +12,18 @@ const PNG_BASE64 =
 async function textItems(bytes: Uint8Array) {
   const task = getDocument({ data: bytes });
   const pdf = await task.promise;
-  const items: { text: string; page: number; left: number; baseline: number }[] = [];
+  const items: { text: string; page: number; left: number; baseline: number; size: number }[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const page = await pdf.getPage(n);
     for (const item of (await page.getTextContent()).items) {
       if (!("str" in item) || !item.str.trim()) continue;
-      const [, , , , x, y] = item.transform as number[];
+      const [, , , d, x, y] = item.transform as number[];
       items.push({
         text: item.str,
         page: n,
         left: x! * PT_TO_MM,
         baseline: (page.view[3]! - y!) * PT_TO_MM,
+        size: d!, // pt
       });
     }
   }
@@ -62,6 +63,22 @@ describe.each(listStandards().map((s) => [s.label, s] as const))("%s", (_label, 
 });
 
 describe("renderLetter", () => {
+  it("sets the Info block heading at the Return address's size and the rest at the Info block's", async () => {
+    const [standard] = listStandards();
+    const items = await textItems(
+      await renderLetter({
+        ...letter,
+        standard: standard!,
+        infoBlock: "Muster GmbH\nIhr Zeichen: ab",
+      }),
+    );
+    const size = (text: string) => Math.round(items.find((i) => i.text === text)!.size);
+
+    expect(size("Muster GmbH")).toBe(standard!.zones.returnAddress.fontSize);
+    expect(size("Ihr Zeichen: ab")).toBe(standard!.zones.infoBlock.fontSize);
+    expect(size("30.11.2026")).toBe(standard!.zones.infoBlock.fontSize);
+  });
+
   it("flows a long body onto later pages, starting at the top margin", async () => {
     const [standard] = listStandards();
     const body = Array.from({ length: 120 }, (_, i) => `Zeile ${i + 1}`).join("\n");
