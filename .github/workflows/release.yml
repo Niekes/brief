@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths:
       - package.json
   # Releases the current version by hand, or retries a failed publish.
