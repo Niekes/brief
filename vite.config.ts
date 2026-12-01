@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
   server: { port: 3000 },
-  fmt: { ignorePatterns: ["src/components/ui/**"] },
+  fmt: { ignorePatterns: ["src/components/ui/**", ".github/badges/**"] },
   lint: {
     plugins: ["oxc", "typescript", "unicorn", "react", "import", "jsx-a11y"],
     categories: { correctness: "error" },

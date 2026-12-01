@@ -10,6 +10,10 @@ The app's labels come in several Interface languages, with English as the main o
 The language of the app's own labels, chosen by the writer. It never changes the letter: nothing printed in the exported letter, including the Letter date, depends on it.
 _Avoid_: Locale, letter language, UI locale
 
+**Wordmark**:
+The app's name, "brief", drawn as a fixed shape in the app bar. It belongs to the app and never appears in a letter, unlike the sender's **Logo**.
+_Avoid_: Logo, app logo, brand mark
+
 ## Standards and layout
 
 **Standard**:

@@ -110,7 +110,8 @@ describe("App", () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
     try {
       render(<App />);
-      expect(screen.getByText("brief")).toBeInTheDocument();
+      const heading = screen.getByRole("heading", { level: 1, name: "brief" });
+      expect(within(heading).getByRole("img", { name: "brief" })).toBeInTheDocument();
       expect(field("Date")).toHaveTextContent("28.11.2026");
     } finally {
       vi.useRealTimers();

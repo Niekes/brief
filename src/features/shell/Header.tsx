@@ -4,6 +4,7 @@ import { LanguagesIcon, SunMoonIcon } from "lucide-react";
 import { AppSelect } from "@/components/app-select";
 import { chooseLanguage, LANGUAGES } from "@/lib/i18n";
 import { chooseTheme, savedTheme, type Theme } from "@/lib/theme";
+import { Wordmark } from "./Wordmark";
 
 /** The app's name and the settings that apply to the whole app, not to the letter. */
 export function Header() {
@@ -11,7 +12,9 @@ export function Header() {
   const [theme, setTheme] = useState(savedTheme);
   return (
     <div className="flex h-14 items-center justify-between px-4">
-      <h1 className="text-xl font-bold">brief</h1>
+      <h1>
+        <Wordmark />
+      </h1>
       <div className="flex items-center gap-2">
         <AppSelect
           label={t("theme")}
