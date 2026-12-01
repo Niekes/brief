@@ -125,15 +125,15 @@ const pdf = await renderLetter({
 
 ## Quality gates
 
-| Gate             | Command                                                                 | Result                                                                             |
-| ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Typecheck        | `pnpm typecheck`                                                        | ✓                                                                                  |
-| Format + lint    | `vp check`                                                              | ✓                                                                                  |
-| Tests + coverage | `pnpm exec vitest run --coverage`                                       | unit in Node, Editor/App in headless Chromium; see the coverage badge             |
-| Dead code        | `fallow dead-code`                                                      | no findings                                                                        |
-| Architecture     | `fallow architecture`                                                   | no findings                                                                        |
-| Health           | `fallow health --coverage coverage/coverage-final.json --min-score 100` | see the fallow health badge                                                        |
-| Production build | `pnpm build`                                                            | ✓                                                                                  |
+| Gate             | Command                                                                 | Result                                                                |
+| ---------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Typecheck        | `pnpm typecheck`                                                        | ✓                                                                     |
+| Format + lint    | `vp check`                                                              | ✓                                                                     |
+| Tests + coverage | `pnpm exec vitest run --coverage`                                       | unit in Node, Editor/App in headless Chromium; see the coverage badge |
+| Dead code        | `fallow dead-code`                                                      | no findings                                                           |
+| Architecture     | `fallow architecture`                                                   | no findings                                                           |
+| Health           | `fallow health --coverage coverage/coverage-final.json --min-score 100` | see the fallow health badge                                           |
+| Production build | `pnpm build`                                                            | ✓                                                                     |
 
 `pnpm verify` runs the typecheck, lint, tests with coverage, `fallow dead-code`, `fallow dupes` and `fallow architecture`. `pnpm fallow` adds the audit and health passes; `vp check` is vite-plus' format + lint command.
 
