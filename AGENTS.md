@@ -13,3 +13,16 @@ The five default triage labels, unchanged (`needs-triage`, `needs-info`, `ready-
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Theme
+
+The colours, radius, shadows and tracking in `src/index.css` come from a tweakcn theme. To pull it in again, run:
+
+```sh
+pnpm dlx shadcn@latest add https://tweakcn.com/r/themes/cmkqudn9u000904l4h6ii267o
+```
+
+After it rewrites `src/index.css`, put these overrides back:
+
+- **Font:** set every `--font-sans` back to Outfit. Inter is the letter's font (`src/lib/fonts/`), so the app's UI must not use it.
+- **Paper stays white:** the Editor page and the Preview pages are always white with black text, whatever the theme says. The Editor page also sets `letterSpacing: 0` (`src/features/letter/Editor.tsx`), because the PDF uses no tracking (docs/adr/0003).

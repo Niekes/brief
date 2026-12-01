@@ -301,6 +301,8 @@ export function Editor({
             width: mm(page.width),
             height: mm(page.height * pages),
             fontFamily: fontStack(hasLetterFont),
+            // The theme tracks the UI tighter; the PDF sets no tracking, so the paper must not either.
+            letterSpacing: 0,
           }}
         >
           {Array.from({ length: pages - 1 }, (_, i) => (
