@@ -24,6 +24,10 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm verify
       - run: pnpm build
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          path: dist
       - name: Update the health and coverage badges
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
@@ -36,3 +40,18 @@ jobs:
           git add .github/badges/health.svg .github/badges/coverage.json
           git diff --quiet --cached || git commit -m "chore: update the health and coverage badges [skip ci]"
           git push
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
