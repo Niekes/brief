@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DIN_5008_B } from "@/lib/standards/din5008";
 import { listStandards } from "@/lib/standards/registry";
-import { pageDimensions } from "@/lib/standards/types";
+import { pageDimensions } from "@/lib/standards/page";
 import { bodyGaps, lineHeightMm } from "./page-breaks";
 
 describe("bodyGaps", () => {

@@ -1,14 +1,4 @@
-export type PageSize = "A4" | "Letter";
-
-export interface PageDimensions {
-  width: number; // mm
-  height: number; // mm
-}
-
-export const PAGE_SIZES: Record<PageSize, PageDimensions> = {
-  A4: { width: 210, height: 297 },
-  Letter: { width: 216, height: 279 },
-};
+import type { PageSize } from "./page";
 
 /** A rectangle in mm, measured from the page's top-left corner. */
 export interface Zone {
@@ -27,7 +17,7 @@ export const FIXED_ZONES = ["returnAddress", "address", "infoBlock", "subject"] 
 
 export type TextZoneId = (typeof FIXED_ZONES)[number] | "body";
 
-/** A short horizontal line in the left margin, e.g. a fold or hole mark. */
+/** A short horizontal line in the page margin, e.g. a fold or hole mark. */
 export interface Mark {
   x: number;
   y: number;
@@ -46,11 +36,4 @@ export interface LetterStandard {
   /** `body` marks where the body starts on page 1; it continues onto later pages. */
   zones: Record<TextZoneId, TextZone>;
   marks: Mark[];
-}
-
-/** CSS pixels per millimetre: CSS fixes 96 px to the inch. */
-export const PX_PER_MM = 96 / 25.4;
-
-export function pageDimensions(standard: LetterStandard): PageDimensions {
-  return PAGE_SIZES[standard.pageSize];
 }

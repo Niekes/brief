@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAGE_SIZES, pageDimensions } from "./types";
+import { PAGE_SIZES, pageDimensions } from "./page";
 import { DIN_5008_B } from "./din5008";
 
 describe("standards types", () => {
