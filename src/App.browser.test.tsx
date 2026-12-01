@@ -181,6 +181,8 @@ describe("App", () => {
     expect([name.selectionStart, name.selectionEnd]).toEqual([0, "brief".length]);
     await userEvent.fill(name, "   ");
     expect(screen.getByRole("button", { name: "Export PDF" })).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
+    expect(download).not.toHaveBeenCalled();
     await userEvent.fill(name, " angebot.pdf ");
     await vi.waitFor(() =>
       expect(screen.getByRole("button", { name: "Export PDF" })).toBeEnabled(),

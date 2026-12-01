@@ -67,6 +67,9 @@ function Editable({ label, value, onChange, style }: EditableProps) {
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       onInput={(e) => onChange(e.currentTarget.innerText)}
+      // Input's focus ring without its border: a border would shift the text off the PDF's.
+      // Square corners: a rounded corner also rounds where clicks land, so they miss the Field.
+      className="outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", ...style }}
     />
   );
@@ -79,7 +82,7 @@ const placed = ({ x, y, width }: Zone): CSSProperties => ({
   width: mm(width),
 });
 
-/** Red outlines of the zones; they let clicks through to the Fields beneath. */
+/** Outlines of the zones in the theme's primary colour; they let clicks through to the Fields beneath. */
 function Guides({ standard }: { standard: LetterStandard }) {
   const { t } = useTranslation();
   const guides: Array<[TextZoneId | "letterhead", Zone]> = [
@@ -90,11 +93,13 @@ function Guides({ standard }: { standard: LetterStandard }) {
     <div
       key={id}
       data-testid={`guide-${id}`}
-      className="pointer-events-none absolute border border-red-600 text-[8px] leading-none text-red-600"
+      className="pointer-events-none absolute rounded-md border border-primary text-[8px] leading-none text-primary"
       style={{ ...placed(zone), height: mm(zone.height) }}
     >
       {/* Top-right, where left-aligned field text rarely reaches. */}
-      <span className="absolute top-0 right-0 bg-white/70 px-0.5">{t(`field.${id}`)}</span>
+      <span className="absolute top-0 right-0 rounded-tr-md bg-white/70 px-0.5">
+        {t(`field.${id}`)}
+      </span>
     </div>
   ));
 }
@@ -111,7 +116,7 @@ function OverflowMarks({
     <div
       key={id}
       data-testid={`overflow-${id}`}
-      className="pointer-events-none absolute bg-red-600/30"
+      className="pointer-events-none absolute rounded-md bg-destructive/30"
       style={{ ...placed(standard.zones[id]), height: mm(standard.zones[id].height) }}
     />
   ));

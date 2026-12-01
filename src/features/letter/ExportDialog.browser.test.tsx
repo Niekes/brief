@@ -48,4 +48,20 @@ describe("ExportDialog", () => {
     expect(new TextDecoder().decode((await blob.arrayBuffer()).slice(0, 5))).toBe("%PDF-");
     vi.restoreAllMocks();
   });
+
+  it("closes on Escape", async () => {
+    const onClose = vi.fn();
+    render(
+      <ExportDialog
+        doc={doc(1)}
+        onClose={onClose}
+        overflow={[]}
+        fileName="brief"
+        onFileNameChange={() => {}}
+      />,
+    );
+    await screen.findByRole("dialog");
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
+  });
 });

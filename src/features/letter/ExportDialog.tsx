@@ -20,8 +20,8 @@ export interface ExportDialogProps {
   onFileNameChange: (name: string) => void;
 }
 
-const fileSize = (bytes: number) =>
-  bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
+// shortcut: KB only, so a PDF with a large logo reads e.g. "4200 KB"; add MB once such letters are common.
+const fileSize = (bytes: number) => `${Math.max(1, Math.round(bytes / 1e3))} KB`;
 
 /** The Export: renders the letter once, shows its first page and saves it under the chosen name. */
 export function ExportDialog({
@@ -53,7 +53,8 @@ export function ExportDialog({
   return (
     <AppDialog
       open={doc !== null}
-      onOpenChange={(open) => !open && onClose()}
+      // Without a trigger, the dialog only ever asks to close.
+      onOpenChange={onClose}
       icon={<DownloadIcon aria-hidden />}
       title={t("exportTitle")}
       description={t("exportDescription")}

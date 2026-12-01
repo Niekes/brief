@@ -21,8 +21,10 @@ describe("Preview", () => {
     render(<Preview doc={doc(2)} />);
     expect(screen.getByText("Generating preview…")).toBeInTheDocument();
 
-    await waitFor(() =>
-      expect(screen.getByTestId("preview-pages").querySelectorAll("canvas")).toHaveLength(2),
+    // The file's first render also starts the PDF engine, which can take over a second.
+    await waitFor(
+      () => expect(screen.getByTestId("preview-pages").querySelectorAll("canvas")).toHaveLength(2),
+      { timeout: 5000 },
     );
     expect(screen.queryByText("Generating preview…")).not.toBeInTheDocument();
     // A4 at scale 1 is 595 × 842 pt.
