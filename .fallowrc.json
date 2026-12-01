@@ -1,0 +1,96 @@
+{
+  "$schema": "https://fallow.tools/schemas/fallowrc.json",
+  "ignorePatterns": [".agents/**"],
+  "ignoreExports": [
+    {
+      "file": "src/components/ui/**",
+      "exports": ["*"]
+    },
+    {
+      "file": "src/lib/storage/snippets.ts",
+      "exports": ["*"]
+    }
+  ],
+  "duplicates": {
+    "threshold": 0.01,
+    "ignore": ["src/components/ui/**"]
+  },
+  "rules": {
+    "unused-dev-dependencies": "error",
+    "type-only-dependencies": "error",
+    "test-only-dependencies": "error",
+    "dev-dependencies-in-production": "off"
+  },
+  "boundaries": {
+    "zones": [
+      {
+        "name": "app",
+        "patterns": ["src/App.tsx"],
+        "root": "."
+      },
+      {
+        "name": "features",
+        "autoDiscover": ["src/features"],
+        "root": "."
+      },
+      {
+        "name": "ui",
+        "patterns": ["src/components/ui/**"],
+        "root": "."
+      },
+      {
+        "name": "app-components",
+        "patterns": ["src/components/app-*.tsx"],
+        "root": "."
+      },
+      {
+        "name": "shared",
+        "patterns": ["src/components/**", "src/lib/**", "src/const/**"],
+        "root": "."
+      }
+    ],
+    "rules": [
+      {
+        "from": "app",
+        "allow": ["features", "shared", "app-components"]
+      },
+      {
+        "from": "features",
+        "allow": ["shared", "app-components"]
+      },
+      {
+        "from": "app-components",
+        "allow": ["ui", "shared"]
+      },
+      {
+        "from": "ui",
+        "allow": []
+      },
+      {
+        "from": "shared",
+        "allow": []
+      }
+    ],
+    "coverage": {
+      "requireAllFiles": true,
+      "allowUnmatched": [
+        "vite.config.ts",
+        "vite.lib.config.ts",
+        "vitest.config.ts",
+        "postcss.config.js",
+        "src/main.tsx",
+        "src/App.browser.test.tsx",
+        "index.html",
+        "src/index.css",
+        "vitest.setup.ts",
+        "vitest.browser.setup.ts"
+      ]
+    }
+  },
+  "health": {
+    "maxCyclomatic": 15,
+    "maxCognitive": 12,
+    "maxCrap": 20,
+    "ignore": ["src/components/ui/**", "**/*.test.ts", "**/*.test.tsx"]
+  }
+}

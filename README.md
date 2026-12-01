@@ -1,30 +1,134 @@
-# brief
+<p align="center">
+  <a href="https://github.com/sponsors/niekes"><img src="https://img.shields.io/badge/Sponsor_brief-EA4AAA?logo=githubsponsors&logoColor=white&style=for-the-badge" alt="Sponsor brief"></a>
+</p>
 
-> A Vue.js project
+<p align="center">
+  <strong>A browser-based DIN 5008 letter writer: type straight onto the page, drop in a JPEG or PNG logo, and export a PDF that breaks every line where the editor did.</strong><br>
+  No account, no upload. Free to use, and kept alive by one maintainer and the people who sponsor the work.
+</p>
 
-## Build Setup
+<p align="center">
+  <a href="https://github.com/Niekes/brief"><img src="https://img.shields.io/github/stars/Niekes/brief" alt="GitHub stars"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Ready-blue" alt="TypeScript"></a>
+  <a href="https://en.wikipedia.org/wiki/DIN_5008"><img src="https://img.shields.io/badge/DIN_5008-supported-blue" alt="DIN 5008"></a>
+</p>
 
-``` bash
-# install dependencies
-npm install
+<p align="center">
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB" alt="React 19"></a>
+  <a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite_8-646CFF?logo=vite&logoColor=white" alt="Vite 8"></a>
+  <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest_4-6E9F18?logo=vitest&logoColor=white" alt="Vitest 4"></a>
+  <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/pnpm-12-F9AD00?logo=pnpm&logoColor=white" alt="pnpm"></a>
+  <a href="https://pdfcn.dev/"><img src="https://img.shields.io/badge/Takumi-PDF-1F6FEB" alt="Takumi"></a>
+  <a href="https://mozilla.github.io/pdf.js/"><img src="https://img.shields.io/badge/pdf.js-preview-1F6FEB" alt="pdf.js"></a>
+  <a href="https://fallow.tools/"><img src="https://img.shields.io/badge/fallow-1F6FEB" alt="fallow"></a>
+</p>
 
-# serve with hot reload at localhost:8080
-npm run dev
+<p align="center">
+  <a href="https://brief.niekes.com/">Live app</a> ·
+  <a href="https://github.com/Niekes/brief">Source</a> ·
+  <a href="https://github.com/Niekes/brief/issues">Issues</a>
+</p>
 
-# build for production with minification
-npm run build
+---
 
-# build for production and view the bundle analyzer report
-npm run build --report
+## Sponsor brief
 
-# run unit tests
-npm run unit
+**brief** is free, and it always will be. There is no company behind it — just one maintainer working in spare time — so the cost of keeping it alive is paid for by the people who depend on it.
 
-# run e2e tests
-npm run e2e
+If brief saves you time, [become a sponsor](https://github.com/sponsors/niekes).
 
-# run all tests
-npm test
+| Tier        | What you get                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| **$5/mo**   | Your name in the [sponsors list](#sponsors) and my sincere thanks                           |
+| **$25/mo**  | The above, plus your logo in this README and priority issue triage                          |
+| **$100/mo** | The above, plus direct email access for feature requests and a mention in the release notes |
+
+Where the money goes:
+
+- **Issue triage and bug fixes.** Sponsorship buys a reply within a couple of days instead of whenever I get to it.
+- **A renderer that stays correct.** Keeping the DIN 5008 layout and the Takumi PDF output in shape as browser APIs and dependencies move on.
+- **An editor that tells the truth.** Keeping every line and page break in the editor exactly where the exported PDF puts it.
+- **Saved snippets.** Keeping IndexedDB storage and the save/load flow reliable as the fields change.
+- **Time for new work.** Whatever the community dreams up, when there's room for it.
+
+Prefer a one-off? The [sponsor page](https://github.com/sponsors/niekes) also takes one-time contributions.
+
+**Need a company sponsorship or an invoice?** [Get in touch](mailto:s@niekes.com).
+
+## Sponsors
+
+Thank you to the people who make this possible. Sponsors at $25/mo and above get their logo in this README; everyone gets their name below.
+
+<!-- New sponsors go below this line, one per line. -->
+
+## Using brief
+
+No install — it runs in the browser at [brief.niekes.com](https://brief.niekes.com/).
+
+Everything is client-side: letters and snippets never leave the browser.
+
+To work on it locally:
+
+```bash
+pnpm install
+pnpm dev
 ```
 
-For a detailed explanation on how things work, check out the [guide](http://vuejs-templates.github.io/webpack/) and [docs for vue-loader](http://vuejs.github.io/vue-loader).
+`pnpm dev` serves the app at `http://localhost:3000`. Build with `pnpm build` and run the local checks with `pnpm verify`.
+
+## Use it as a library
+
+`@niekes/brief` turns a plain object into PDF bytes, in Node 22+ and in the browser:
+
+```bash
+npm install @niekes/brief
+```
+
+```js
+import { renderLetter, listStandards, OverflowError } from "@niekes/brief";
+
+const pdf = await renderLetter({
+  standard: "din-5008-b", // or "din-5008-a", "us-10-window", or your own Standard object
+  returnAddress: "Muster GmbH · Hauptstr. 1 · 12345 Berlin",
+  address: "Herr Max Muster\nBeispielweg 2\n54321 Köln",
+  infoBlock: "Ihr Zeichen: ab",
+  date: "30.11.2026", // printed as given
+  subject: "Angebot",
+  body: "Sehr geehrter Herr Muster,\n\n…",
+  logo: pngBytes, // optional: bytes or a data URL
+  font: fontBytes, // optional: TTF, OTF or WOFF2; Inter is bundled and fills in
+}); // Uint8Array
+```
+
+- Every field is optional plain text; `\n` starts a new line. The body flows onto later pages.
+- Text that does not fit a fixed zone throws an `OverflowError` whose `fields` name the fields that do not fit. Nothing is cut off silently.
+- `listStandards()` returns the built-in Standards. Pass your own `LetterStandard` (page size, margins and zones in millimetres) for any other one.
+- `us-10-window` is derived from the USPS #10 window envelope, not from a published letter standard. Test-print it into a real envelope before relying on it.
+- The library breaks lines itself, so its line breaks can differ from the app's Editor ([ADR 0004](docs/adr/0004-library-lays-out-without-a-browser.md)).
+
+## How it works
+
+- The Editor is the page itself: each field is typed into its zone, the body flows over dotted page breaks, red guides outline every zone, and a red fill flags a zone whose text does not fit. Each `LetterStandard` is zone data in millimetres (DIN 5008 Form A and Form B, and US #10 Window, [ADR 0002](docs/adr/0002-standards-are-zone-data.md)). Terms are defined in [GLOSSARY.md](GLOSSARY.md).
+- **The browser decides where lines and pages break.** On export, the Editor measures every line it laid out and Takumi draws exactly those lines into the PDF, without wrapping anything itself ([ADR 0003](docs/adr/0003-browser-decides-the-layout.md)).
+- The letter is set in Inter, bundled with the app and the library, or in a font file you upload (kept in IndexedDB); both the Editor and the PDF fall back to Inter.
+- The Preview tab paints the real PDF with pdf.js, page by page.
+- Saved snippets are field values in IndexedDB via `idb-keyval`.
+- The UI uses untouched [shadcn](https://ui.shadcn.com/) primitives in `src/components/ui/`, and they are only reachable through the `App*` components in `src/components/app-*.tsx` ([ADR 0001](docs/adr/0001-shadcn-primitives-behind-app-components.md)). The UI font, Outfit, is bundled with the app instead of loaded from a font CDN.
+
+## Quality gates
+
+| Gate             | Command                                                                 | Result                                                                             |
+| ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Typecheck        | `pnpm typecheck`                                                        | ✓                                                                                  |
+| Format + lint    | `vp check`                                                              | ✓                                                                                  |
+| Tests + coverage | `pnpm exec vitest run --coverage`                                       | 61 tests (unit in Node, Editor/App in headless Chromium), 100 % of included source |
+| Dead code        | `fallow dead-code`                                                      | no findings                                                                        |
+| Architecture     | `fallow architecture`                                                   | no findings                                                                        |
+| Health           | `fallow health --coverage coverage/coverage-final.json --min-score 100` | 100 A                                                                              |
+| Production build | `pnpm build`                                                            | ✓                                                                                  |
+
+`pnpm verify` runs the typecheck, lint, tests with coverage, `fallow dead-code`, `fallow dupes` and `fallow architecture`. `pnpm fallow` adds the audit and health passes; `vp check` is vite-plus' format + lint command.
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=niekes/brief&type=date&legend=bottom-right)](https://www.star-history.com/#niekes/brief&type=date&legend=bottom-right)
