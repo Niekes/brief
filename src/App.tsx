@@ -2,12 +2,13 @@ import { useRef, useState } from "react";
 import { defaultStandard, getStandard } from "@/lib/standards/registry";
 import { pageDimensions } from "@/lib/standards/types";
 import type { LetterContent, LetterDocument } from "@/features/letter/types";
+import type { TextZoneId } from "@/lib/standards/types";
 import { readImage } from "@/features/letter/read-image";
 import { measureLayout } from "@/features/letter/measure";
 import { useSnippets } from "@/features/letter/useSnippets";
-import { useLetterExport } from "@/features/letter/useLetterExport";
 import { useLetterFont } from "@/features/letter/useLetterFont";
 import { EditorBar } from "@/features/letter/EditorBar";
+import { ExportDialog } from "@/features/letter/ExportDialog";
 import { Editor } from "@/features/letter/Editor";
 import { Preview } from "@/features/letter/Preview";
 import { Header } from "@/features/shell/Header";
@@ -25,11 +26,14 @@ export default function App() {
   const [showGuides, setShowGuides] = useState(true);
   // The Preview shows the letter as it was when its tab was opened; null shows the Editor.
   const [preview, setPreview] = useState<LetterDocument | null>(null);
+  // The letter being exported; null keeps the Export dialog closed.
+  const [exporting, setExporting] = useState<LetterDocument | null>(null);
+  // Kept from the Editor's last check, so the dialog still knows while the Preview shows.
+  const [overflow, setOverflow] = useState<TextZoneId[]>([]);
   const paperRef = useRef<HTMLDivElement>(null);
 
   const { values, setValues, snippetKeys, save, load } = useSnippets();
   const font = useLetterFont();
-  const { status, exportPdf } = useLetterExport();
   const standard = getStandard(standardId);
 
   const content: LetterContent = { ...EMPTY_FIELDS, ...values, date, logo };
@@ -38,7 +42,7 @@ export default function App() {
   const measure = async (): Promise<LetterDocument> => {
     await document.fonts.ready;
     const layout = measureLayout(paperRef.current!, pageDimensions(standard).height);
-    return { standard, layout, logo, font: font.font, fileName };
+    return { standard, layout, logo, font: font.font };
   };
 
   return (
@@ -59,16 +63,13 @@ export default function App() {
               onToggleGuides={() => setShowGuides((on) => !on)}
               standardId={standardId}
               onStandardChange={setStandardId}
-              fileName={fileName}
-              onFileNameChange={setFileName}
               fontName={font.font?.name}
               onFont={(file) => void font.upload(file)}
               onFontReset={() => void font.reset()}
               snippetKeys={snippetKeys}
               onSnippetSave={(field) => void save(field)}
               onSnippetLoad={(field, key) => void load(field, key)}
-              onExport={() => void exportPdf(async () => preview ?? (await measure()))}
-              status={status}
+              onExport={() => void (async () => setExporting(preview ?? (await measure())))()}
               fontError={font.error}
             />
           </div>
@@ -88,9 +89,17 @@ export default function App() {
             hasLetterFont={font.font !== null}
             showGuides={showGuides}
             paperRef={paperRef}
+            onOverflow={setOverflow}
           />
         )}
       </main>
+      <ExportDialog
+        doc={exporting}
+        onClose={() => setExporting(null)}
+        overflow={overflow}
+        fileName={fileName}
+        onFileNameChange={setFileName}
+      />
     </div>
   );
 }

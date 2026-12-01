@@ -12,7 +12,6 @@ const doc: LetterDocument = {
   layout: [[{ x: 25, y: 100, runs: [{ text: "a", fontSize: 11, bold: false }] }]],
   logo: null,
   font: null,
-  fileName: "x",
 };
 
 describe("renderLetterToBytes", () => {

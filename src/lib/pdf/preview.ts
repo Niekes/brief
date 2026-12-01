@@ -7,7 +7,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
 
 /** Draws every page of the pdf at 1:1 onto its own canvas, in page order. */
 export async function renderPdfPages(bytes: Uint8Array): Promise<HTMLCanvasElement[]> {
-  const loadingTask = pdfjsLib.getDocument({ data: bytes });
+  // A copy: pdf.js moves the buffer to its worker, which would leave the caller's bytes empty.
+  const loadingTask = pdfjsLib.getDocument({ data: bytes.slice() });
   try {
     const pdf = await loadingTask.promise;
     const canvases: HTMLCanvasElement[] = [];

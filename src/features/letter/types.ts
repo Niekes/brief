@@ -34,5 +34,4 @@ export interface LetterDocument {
   layout: LetterLayout;
   logo: string | null;
   font: LetterFont | null;
-  fileName: string;
 }

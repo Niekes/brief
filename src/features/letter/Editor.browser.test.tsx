@@ -106,7 +106,7 @@ describe("Editor", () => {
     expect(layout[0]!.find((l) => l.runs[0]!.text === "Angebot")!.runs[0]!.bold).toBe(true);
 
     const pdf = await pdfLines(
-      await renderLetterToBytes({ standard, layout, logo: null, font: null, fileName: "x" }),
+      await renderLetterToBytes({ standard, layout, logo: null, font: null }),
     );
     for (const line of layout[0]!) {
       const printed = pdf[0]!.find((p) => p.text === line.runs[0]!.text);

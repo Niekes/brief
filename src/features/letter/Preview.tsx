@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { renderPdfPages } from "@/lib/pdf/preview";
-import { renderLetterToBytes } from "./render";
+import { useLetterPdf } from "./useLetterPdf";
 import type { LetterDocument } from "./types";
 
 export interface PreviewProps {
@@ -12,33 +11,18 @@ export interface PreviewProps {
 export function Preview({ doc }: PreviewProps) {
   const { t } = useTranslation();
   const pagesRef = useRef<HTMLDivElement>(null);
-  const [result, setResult] = useState<{ doc: LetterDocument; error: string | null } | null>(null);
+  const { pages, error } = useLetterPdf(doc);
 
   useEffect(() => {
-    let current = true;
-    renderLetterToBytes(doc)
-      .then(renderPdfPages)
-      .then(
-        (canvases) => {
-          if (!current) return;
-          pagesRef.current!.replaceChildren(...canvases);
-          setResult({ doc, error: null });
-        },
-        (error: unknown) => {
-          if (current) setResult({ doc, error: String(error) });
-        },
-      );
-    return () => {
-      current = false;
-    };
-  }, [doc]);
+    if (pages) pagesRef.current!.replaceChildren(...pages);
+  }, [pages]);
 
   return (
     <>
-      {result?.doc !== doc ? (
+      {!pages && !error ? (
         <p className="mb-2 text-sm text-muted-foreground">{t("previewLoading")}</p>
       ) : null}
-      {result?.error ? <p className="mb-2 text-sm text-destructive">{result.error}</p> : null}
+      {error ? <p className="mb-2 text-sm text-destructive">{error}</p> : null}
       <div
         ref={pagesRef}
         data-testid="preview-pages"

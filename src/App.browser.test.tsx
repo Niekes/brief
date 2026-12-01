@@ -11,7 +11,7 @@ vi.mock("@/lib/storage/snippets", () => ({
   deleteSnippet: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance } from "vitest";
 import { clear } from "idb-keyval";
@@ -73,6 +73,14 @@ async function type(name: string, text: string) {
   await userEvent.keyboard(text);
 }
 
+/** Opens the Export dialog and exports once the PDF is ready. */
+async function exportPdf() {
+  await menu("File", "Save as PDF…");
+  const button = await screen.findByRole("button", { name: "Export PDF" });
+  await vi.waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+}
+
 const fontFile = async () =>
   new File([await (await fetch(fontUrl)).arrayBuffer()], "Liberation.ttf", { type: "font/ttf" });
 
@@ -95,6 +103,9 @@ describe("App", () => {
     vi.restoreAllMocks();
   });
 
+  /** The file name of the last download. */
+  const saved = () => (download.mock.contexts.at(-1) as HTMLAnchorElement).download;
+
   it("opens on the Editor with today's date in the Info block", () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
     try {
@@ -113,23 +124,49 @@ describe("App", () => {
     await userEvent.click(field("Date"));
     getSelection()!.selectAllChildren(field("Date"));
     await userEvent.keyboard("01.12.2026");
-    await menu("File", "Save as PDF");
+    await exportPdf();
 
-    await waitFor(() => expect(screen.getByText("Done.")).toBeInTheDocument());
     expect(printed()).toEqual(expect.arrayContaining(["Herr Muster", "Hallo", "01.12.2026"]));
-    expect(lastDoc()).toMatchObject({ fileName: "brief", font: null, logo: null });
-    expect(download).toHaveBeenCalled();
+    expect(lastDoc()).toMatchObject({ font: null, logo: null });
+    expect(saved()).toBe("brief.pdf");
     expect(revoke).toHaveBeenCalledWith("blob:url");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  it("reports export errors", async () => {
+  it("asks for a star and a sponsor while exporting", async () => {
+    render(<App />);
+    await menu("File", "Save as PDF…");
+    const dialog = await screen.findByRole("dialog", { name: "Export" });
+    expect(within(dialog).getByRole("link", { name: /Star/ })).toHaveAttribute(
+      "href",
+      "https://github.com/Niekes/brief",
+    );
+    expect(within(dialog).getByRole("link", { name: "Sponsor" })).toHaveAttribute(
+      "href",
+      "https://github.com/sponsors/niekes",
+    );
+    expect(within(dialog).getByText("1 KB")).toBeInTheDocument();
+  });
+
+  it("reports export errors and keeps the dialog open", async () => {
     vi.mocked(renderLetterToBytes).mockRejectedValueOnce(new Error("boom"));
     render(<App />);
-    await menu("File", "Save as PDF");
+    await menu("File", "Save as PDF…");
     expect(await screen.findByText("Error: Error: boom")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export PDF" })).toBeDisabled();
   });
 
-  it("changes the standard and the file name", async () => {
+  it("warns about Overflow in the dialog but still exports", async () => {
+    render(<App />);
+    await type("Address", "Zeile{Enter}".repeat(12));
+    await menu("File", "Save as PDF…");
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Too much text for: Address")).toBeInTheDocument();
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Export PDF" }));
+    expect(download).toHaveBeenCalled();
+  });
+
+  it("changes the standard and names the file in the dialog, which keeps the name", async () => {
     render(<App />);
     await menu("Letter");
     expect(entry("DIN 5008 Form B")).toHaveAttribute("aria-checked", "true");
@@ -138,10 +175,22 @@ describe("App", () => {
     expect(entry("DIN 5008 Form A")).toHaveAttribute("aria-checked", "true");
     await userEvent.keyboard("{Escape}");
 
-    await userEvent.fill(screen.getByLabelText("File name"), "angebot");
-    await menu("File", "Save as PDF");
-    await waitFor(() => expect(lastDoc().fileName).toBe("angebot"));
+    await menu("File", "Save as PDF…");
+    const name = await screen.findByLabelText<HTMLInputElement>("File name");
+    await vi.waitFor(() => expect(name).toHaveFocus());
+    expect([name.selectionStart, name.selectionEnd]).toEqual([0, "brief".length]);
+    await userEvent.fill(name, "   ");
+    expect(screen.getByRole("button", { name: "Export PDF" })).toBeDisabled();
+    await userEvent.fill(name, " angebot.pdf ");
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Export PDF" })).toBeEnabled(),
+    );
+    await userEvent.keyboard("{Enter}");
+
+    await waitFor(() => expect(saved()).toBe("angebot.pdf"));
     expect(lastDoc().standard.id).toBe("din-5008-a");
+    await menu("File", "Save as PDF…");
+    expect(await screen.findByLabelText("File name")).toHaveValue(" angebot.pdf ");
   });
 
   it("shows the letter as printed in the Preview tab, without editing tools", async () => {
@@ -161,8 +210,7 @@ describe("App", () => {
 
     // Exporting from the Preview prints exactly what it shows.
     const shown = lastDoc();
-    await menu("File", "Save as PDF");
-    await waitFor(() => expect(screen.getByText("Done.")).toBeInTheDocument());
+    await exportPdf();
     expect(lastDoc()).toBe(shown);
 
     await menu("View", "Editor");
@@ -194,8 +242,8 @@ describe("App", () => {
 
     await shownFont("Liberation.ttf");
     expect(screen.getByTestId("paper").style.fontFamily).toContain("Letter font");
-    await menu("File", "Save as PDF");
-    await waitFor(() => expect(lastDoc().font?.name).toBe("Liberation.ttf"));
+    await exportPdf();
+    expect(lastDoc().font?.name).toBe("Liberation.ttf");
 
     // Still there after a reload.
     unmount();

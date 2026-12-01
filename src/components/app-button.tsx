@@ -11,13 +11,26 @@ export interface AppButtonProps {
   variant?: keyof typeof VARIANTS;
   /** Makes the button a toggle and says whether it is on. */
   pressed?: boolean;
+  disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }
 
-export function AppButton({ variant = "primary", pressed, onClick, children }: AppButtonProps) {
+export function AppButton({
+  variant = "primary",
+  pressed,
+  disabled,
+  onClick,
+  children,
+}: AppButtonProps) {
   return (
-    <Button type="button" {...VARIANTS[variant]} aria-pressed={pressed} onClick={onClick}>
+    <Button
+      type="button"
+      {...VARIANTS[variant]}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {children}
     </Button>
   );

@@ -44,6 +44,10 @@ _Avoid_: Form, input view, canvas
 The view that shows the exported letter itself, as the reader will receive it.
 _Avoid_: Vorschau, render, print view
 
+**Export**:
+Saving the letter as a PDF file under a file name the writer chooses. The file holds exactly what the Preview shows.
+_Avoid_: Download, save, print
+
 **Page break**:
 The point where the Body leaves one page and continues on the next. The Editor marks it with a dotted line across the page edge.
 _Avoid_: Page boundary, separator

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -36,6 +37,8 @@ export interface EditorProps {
   showGuides: boolean;
   /** The page column, from which the PDF's lines are measured. */
   paperRef: Ref<HTMLDivElement>;
+  /** Hears which fixed Fields are in Overflow, whenever that changes. */
+  onOverflow?: (fields: TextZoneId[]) => void;
 }
 
 interface EditableProps {
@@ -242,6 +245,7 @@ export function Editor({
   hasLetterFont,
   showGuides,
   paperRef,
+  onOverflow,
 }: EditorProps) {
   const { t } = useTranslation();
   const page = pageDimensions(standard);
@@ -265,6 +269,8 @@ export function Editor({
     for (const el of zoneRefs.current.values()) observer.observe(el);
     return () => observer.disconnect();
   }, [standard, gaps]);
+
+  useEffect(() => onOverflow?.(overflow), [overflow, onOverflow]);
 
   const field = (id: EditableField) => (
     <Editable

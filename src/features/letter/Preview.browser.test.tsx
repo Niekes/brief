@@ -14,7 +14,6 @@ const doc = (pages: number): LetterDocument => ({
   layout: Array.from({ length: pages }, () => [line(100)]),
   logo: null,
   font: null,
-  fileName: "x",
 });
 
 describe("Preview", () => {

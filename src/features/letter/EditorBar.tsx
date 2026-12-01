@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { AppInput } from "@/components/app-input";
 import { AppMenubar } from "@/components/app-menubar";
 import { pickFile } from "@/lib/files/pick-file";
 import { listStandards } from "@/lib/standards/registry";
@@ -14,8 +13,6 @@ export interface EditorBarProps {
   onToggleGuides: () => void;
   standardId: string;
   onStandardChange: (id: string) => void;
-  fileName: string;
-  onFileNameChange: (name: string) => void;
   fontName: string | undefined;
   onFont: (file: File) => void;
   onFontReset: () => void;
@@ -23,8 +20,6 @@ export interface EditorBarProps {
   onSnippetSave: (field: TextZoneId) => void;
   onSnippetLoad: (field: TextZoneId, key: string) => void;
   onExport: () => void;
-  /** How the last export went. */
-  status: string;
   fontError: string | null;
 }
 
@@ -118,17 +113,8 @@ export function EditorBar(props: EditorBarProps) {
             },
           ]}
         />
-        <div className="flex items-center gap-1">
-          <AppInput
-            label={t("fileName")}
-            value={props.fileName}
-            onChange={props.onFileNameChange}
-          />
-          <span className="text-sm text-muted-foreground">.pdf</span>
-        </div>
       </div>
       {props.fontError && <p className="text-sm text-destructive">{props.fontError}</p>}
-      {props.status && <p className="text-sm text-muted-foreground">{props.status}</p>}
     </div>
   );
 }
