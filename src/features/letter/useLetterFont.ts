@@ -5,6 +5,17 @@ import { letterFonts, type BuiltInFont } from "@/lib/fonts";
 import { LETTER_FONT_FORMATS } from "./font";
 import type { LetterFont } from "./types";
 
+/** Loads every face the letter is set in; throws if the browser cannot read one. */
+async function loadFaces(next: LetterFont | null): Promise<FontFace[]> {
+  const files = await letterFonts(next ? (next.data ?? next.name) : undefined);
+  return Promise.all(
+    files.map(({ name, weight, data }) =>
+      // The app only passes ArrayBuffers and inlined files, never shared memory.
+      new FontFace(name, data as BufferSource, weight ? { weight: String(weight) } : {}).load(),
+    ),
+  );
+}
+
 /**
  * The Letter font: one for the whole app, kept in the browser across sessions. `ready` stays false
  * until Inter and the Letter font are loaded, so nothing measures the Editor in a fallback font.
@@ -20,13 +31,7 @@ export function useLetterFont() {
   // request counter if a slow font ever makes that visible.
   /** Loads every face first and swaps them in only then; throws if the browser cannot read one. */
   const apply = async (next: LetterFont | null) => {
-    const loaded = await Promise.all(
-      (await letterFonts(next ? (next.data ?? next.name) : undefined)).map(
-        ({ name, weight, data }) =>
-          // The app only passes ArrayBuffers and inlined files, never shared memory.
-          new FontFace(name, data as BufferSource, weight ? { weight: String(weight) } : {}).load(),
-      ),
-    );
+    const loaded = await loadFaces(next);
     for (const face of faces.current) document.fonts.delete(face);
     for (const face of loaded) document.fonts.add(face);
     faces.current = loaded;
