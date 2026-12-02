@@ -363,13 +363,26 @@ describe("App", () => {
 
   it("switches the theme and remembers the choice", async () => {
     await renderApp();
-    await userEvent.click(screen.getByRole("combobox", { name: "Theme" }));
-    await userEvent.click(screen.getByRole("option", { name: "Dark" }));
+    const theme = screen.getByRole("group", { name: "Theme" });
+    expect(within(theme).getByRole("button", { name: "System" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await userEvent.click(within(theme).getByRole("button", { name: "Dark" }));
+    expect(within(theme).getByRole("button", { name: "Dark" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(theme).getByRole("button", { name: "System" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     expect(document.documentElement).toHaveClass("dark");
     expect(localStorage.getItem("theme")).toBe("dark");
 
-    await userEvent.click(await screen.findByRole("combobox", { name: "Theme" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Light" }));
+    await userEvent.click(within(theme).getByRole("button", { name: "Light" }));
     expect(document.documentElement).not.toHaveClass("dark");
+    expect(localStorage.getItem("theme")).toBe("light");
   });
 });

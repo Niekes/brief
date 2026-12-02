@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LanguagesIcon, SunMoonIcon } from "lucide-react";
+import { LanguagesIcon } from "lucide-react";
 import { AppSelect } from "@/components/app-select";
+import { AppThemeSwitcher } from "@/components/app-theme-switcher";
 import { chooseLanguage, LANGUAGES } from "@/lib/i18n";
-import { chooseTheme, savedTheme, type Theme } from "@/lib/theme";
+import { chooseTheme, savedTheme } from "@/lib/theme";
 import { Wordmark } from "./Wordmark";
 
 /** The app's name and the settings that apply to the whole app, not to the letter. */
@@ -16,18 +17,11 @@ export function Header() {
         <Wordmark />
       </h1>
       <div className="flex items-center gap-2">
-        <AppSelect
-          label={t("theme")}
-          icon={<SunMoonIcon />}
-          options={[
-            { value: "light", label: t("themeLight") },
-            { value: "dark", label: t("themeDark") },
-            { value: "system", label: t("themeSystem") },
-          ]}
+        <AppThemeSwitcher
           value={theme}
           onValueChange={(value) => {
-            chooseTheme(value as Theme);
-            setTheme(value as Theme);
+            chooseTheme(value);
+            setTheme(value);
           }}
         />
         <AppSelect
