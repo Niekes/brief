@@ -1,4 +1,4 @@
-import { CTT_DL_WINDOW } from "./ctt";
+import { CTT_110X230_TWO_WINDOWS, CTT_DL_WINDOW } from "./ctt";
 import { DIN_5008_A, DIN_5008_B } from "./din5008";
 import type { LetterStandard } from "./types";
 import { US_10_WINDOW } from "./us";
@@ -12,6 +12,7 @@ const STANDARDS: ReadonlyArray<LetterStandard> = [
   NEN_1026_LEFT,
   NEN_1026_RIGHT,
   CTT_DL_WINDOW,
+  CTT_110X230_TWO_WINDOWS,
   US_10_WINDOW,
 ];
 

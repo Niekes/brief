@@ -115,6 +115,7 @@ const pdf = await renderLetter({
 - `listStandards()` returns the built-in Standards. Pass your own `LetterStandard` (page size, margins and zones in millimetres) for any other one.
 - `us-10-window` is derived from the USPS #10 window envelope, not from a published letter standard. Test-print it into a real envelope before relying on it.
 - `ctt-dl-window` is derived the same way from CTT's addressing rules and a common Portuguese DL window envelope, because Portugal's letter standard (NP 5) is no longer available. CTT allows only the recipient's address in the window, so this Standard has no Return address zone and leaves `returnAddress` out.
+- `ctt-110x230-two-windows` is for Portugal's 110 × 230 mm envelope with two windows, measured on a real one, since no public source gives where its windows sit. The Return address gets the sender window to itself, top left, at least 20 mm from the recipient's Address, as CTT asks.
 - The library breaks lines itself, so its line breaks can differ from the app's Editor ([ADR 0004](docs/adr/0004-library-lays-out-without-a-browser.md)).
 
 ## How it works
