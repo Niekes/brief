@@ -46,7 +46,11 @@ describe("renderLetterToBytes", () => {
     const line = (text: string) => ({ x: 25, y: 20, runs: [{ text, fontSize: 11, bold: false }] });
     const numbers = async (layout: LetterDocument["layout"]) => {
       const pdf = await getDocument({
-        data: await renderLetterToBytes({ ...doc, layout, pageNumber: "word" }),
+        data: await renderLetterToBytes({
+          ...doc,
+          layout,
+          pageNumber: { format: "word", word: "Seite" },
+        }),
       }).promise;
       const found: Array<[string, number]> = [];
       for (let n = 1; n <= pdf.numPages; n++) {

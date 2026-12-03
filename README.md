@@ -105,12 +105,13 @@ const pdf = await renderLetter({
   body: "Sehr geehrter Herr Muster,\n\n…",
   logo: pngBytes, // optional: bytes or a data URL
   font: fontBytes, // optional: TTF, OTF or WOFF2; Inter is bundled and fills in
-  pageNumber: "total", // optional: "total" (2/3), "word" (Seite 2) or "number" (2)
+  pageNumber: "word", // optional: "total" (2/3), "word" (Seite 2) or "number" (2)
+  pageWord: "Seite", // optional: the word "word" prints; "Page" when left out
 }); // Uint8Array
 ```
 
 - Every field is optional plain text; `\n` starts a new line. The body flows onto later pages.
-- `pageNumber` prints a Page number in the bottom margin of every page, right-aligned with the body, once the letter runs to more than one page. The word in `"word"` comes from the Standard (`pageWord`: "Seite", "Pagina", "Página" or "Page"); a Standard of your own without one prints "Page".
+- `pageNumber` prints a Page number in the bottom margin of every page, right-aligned with the body, once the letter runs to more than one page. `pageWord` is the word the `"word"` format prints; left out, it is "Page".
 - Text that does not fit a fixed zone throws an `OverflowError` whose `fields` name the fields that do not fit. Nothing is cut off silently.
 - `listStandards()` returns the built-in Standards. Pass your own `LetterStandard` (page size, margins and zones in millimetres) for any other one.
 - `us-10-window` is derived from the USPS #10 window envelope, not from a published letter standard. Test-print it into a real envelope before relying on it.

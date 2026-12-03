@@ -7,7 +7,7 @@ The app's labels come in several Interface languages, with English as the main o
 ## Interface
 
 **Interface language**:
-The language of the app's own labels, chosen by the writer. It never changes the letter: nothing printed in the exported letter, including the Letter date, depends on it.
+The language of the app's own labels, chosen by the writer. It changes one thing in the letter: the word of a Page number, such as "Seite" in "Seite 2". Nothing else printed, including the Letter date, depends on it.
 _Avoid_: Locale, letter language, UI locale
 
 **Wordmark**:
@@ -61,7 +61,7 @@ The point where the Body leaves one page and continues on the next. The Editor m
 _Avoid_: Page boundary, separator
 
 **Page number**:
-The number printed on every page of a letter that runs to more than one page, page 1 included, in the format the writer picks: with the total (2/3), with a word (Page 2) or alone (2). The word comes from the Standard, never from the Interface language. A one-page letter has none, and the writer can turn it off.
+The number printed on every page of a letter that runs to more than one page, page 1 included, in the format the writer picks: with the total (2/3), with a word (Page 2) or alone (2). The word is the Interface language's. A one-page letter has none, and the writer can turn it off.
 _Avoid_: Pagination, page counter, footer, Seitenzahl
 
 **Letter font**:

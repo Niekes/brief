@@ -20,6 +20,7 @@ export const en = {
   view: "View",
   pageNumber: "Page number",
   pageNumberNone: "None",
+  pageWord: "Page",
   uploadFont: "Upload…",
   theme: "Theme",
   themeLight: "Light",

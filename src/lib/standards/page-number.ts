@@ -9,16 +9,17 @@ export type PageNumberFormat = (typeof PAGE_NUMBER_FORMATS)[number];
 
 /**
  * The Page number on `page` of `total` pages, in parts to join: plain numbers, or a renderer's
- * page counters where the total is only known once the pages are laid out.
+ * page counters where the total is only known once the pages are laid out. `word` is the one
+ * the `word` format prints, such as "Seite".
  */
 export function pageNumberParts<T>(
   format: PageNumberFormat,
-  standard: LetterStandard,
+  word: string,
   page: T,
   total: T,
 ): Array<string | T> {
   if (format === "total") return [page, "/", total];
-  if (format === "word") return [`${standard.pageWord ?? "Page"} `, page];
+  if (format === "word") return [`${word} `, page];
   return [page];
 }
 

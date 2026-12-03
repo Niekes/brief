@@ -21,6 +21,7 @@ export const de: Dictionary = {
   view: "Ansicht",
   pageNumber: "Seitenzahl",
   pageNumberNone: "Keine",
+  pageWord: "Seite",
   uploadFont: "Hochladen…",
   theme: "Design",
   themeLight: "Hell",

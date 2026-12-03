@@ -182,7 +182,7 @@ describe("renderLetter", () => {
 
     it.each([
       ["total", ["1/3", "2/3", "3/3"]],
-      ["word", ["Seite 1", "Seite 2", "Seite 3"]],
+      ["word", ["Page 1", "Page 2", "Page 3"]],
       ["number", ["1", "2", "3"]],
     ] as const)(
       "prints it as %s on every page, right in the bottom margin",
@@ -207,12 +207,11 @@ describe("renderLetter", () => {
       expect(await pageNumbers(await renderLetter({ standard, body: long }))).toEqual([]);
     });
 
-    it("takes the word from the Standard, and Page from one that has none", async () => {
-      const { pageWord: _, ...own } = standard;
+    it("prints the word it is given", async () => {
       const numbers = await pageNumbers(
-        await renderLetter({ standard: own, body: long, pageNumber: "word" }),
+        await renderLetter({ standard, body: long, pageNumber: "word", pageWord: "Seite" }),
       );
-      expect(numbers[0]!.text).toBe("Page 1");
+      expect(numbers[0]!.text).toBe("Seite 1");
     });
 
     it("counts the pages the letter really takes, whatever height a Standard gives the Body", async () => {
@@ -227,10 +226,13 @@ describe("renderLetter", () => {
       ).toEqual([]);
     });
 
-    it("rejects a format it does not know", async () => {
+    it("rejects a format it does not know, and a word that is not a string", async () => {
       await expect(
         // @ts-expect-error: callers without types can still pass any string.
         renderLetter({ standard, body: long, pageNumber: "roman" }),
+      ).rejects.toThrow(TypeError);
+      await expect(
+        renderLetter({ standard, body: long, pageWord: 2 as unknown as string }),
       ).rejects.toThrow(TypeError);
     });
   });

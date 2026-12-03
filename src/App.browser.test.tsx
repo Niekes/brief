@@ -11,7 +11,7 @@ vi.mock("@/lib/storage/snippets", () => ({
   deleteSnippet: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance } from "vitest";
 import { clear } from "idb-keyval";
@@ -287,17 +287,20 @@ describe("App", () => {
     await waitFor(() => expect(screen.getAllByTestId("page-break")).toHaveLength(1));
     expect(screen.queryByTestId("page-number")).not.toBeInTheDocument();
 
-    // The choices read as they print under the Standard: DIN 5008 says "Seite".
+    // The choices read as they print: the word is the Interface language's.
     await menu("Letter", "Page number: None");
-    expect([entry("1/2"), entry("Seite 1"), entry("1")]).not.toContain(undefined);
-    await menu("1/2");
-    expect(screen.getAllByTestId("page-number").map((n) => n.textContent)).toEqual(["1/2", "2/2"]);
+    expect([entry("1/2"), entry("Page 1"), entry("1")]).not.toContain(undefined);
+    await menu("Page 1");
+    const numbers = () => screen.getAllByTestId("page-number").map((n) => n.textContent);
+    expect(numbers()).toEqual(["Page 1", "Page 2"]);
 
     await exportPdf();
-    expect(lastDoc().pageNumber).toBe("total");
-
+    expect(lastDoc().pageNumber).toEqual({ format: "word", word: "Page" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await menu("Letter", "Page number: 1/2", "None");
+
+    await act(() => i18n.changeLanguage("de"));
+    expect(numbers()).toEqual(["Seite 1", "Seite 2"]);
+    await menu("Brief", "Seitenzahl: Seite 1", "Keine");
     expect(screen.queryByTestId("page-number")).not.toBeInTheDocument();
   });
 
@@ -419,7 +422,7 @@ describe("App", () => {
       vi.mocked(listSnippetKeys).mockResolvedValue(["k1"]);
     }
   });
-  it("switches the Interface language and remembers the choice, but not in the letter", async () => {
+  it("switches the Interface language and remembers the choice, but not in the Fields", async () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
     try {
       await renderApp();

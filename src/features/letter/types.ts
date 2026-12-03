@@ -35,6 +35,6 @@ export interface LetterDocument {
   layout: LetterLayout;
   logo: string | null;
   font: LetterFont | null;
-  /** How the Page number reads; null prints none. */
-  pageNumber: PageNumberFormat | null;
+  /** How the Page number reads, with the word the `word` format prints; null prints none. */
+  pageNumber: { format: PageNumberFormat; word: string } | null;
 }

@@ -44,9 +44,11 @@ export interface Letter {
   font?: BuiltInFont | Uint8Array | ArrayBuffer;
   /**
    * Prints a Page number on every page of a letter that runs to more than one page, read as "2/3"
-   * (`total`), "Seite 2" (`word`, in the Standard's word) or "2" (`number`). Left out, none.
+   * (`total`), "Page 2" (`word`) or "2" (`number`). Left out, none.
    */
   pageNumber?: PageNumberFormat;
+  /** The word the `word` format prints, such as "Seite". Left out, it is "Page". */
+  pageWord?: string;
 }
 
 /** Thrown when text does not fit its fixed Zone; nothing is ever cut off silently. */
@@ -57,7 +59,7 @@ export class OverflowError extends Error {
   }
 }
 
-const TEXT_FIELDS = [...FIXED_ZONES, "body", "date"] as const;
+const TEXT_FIELDS = [...FIXED_ZONES, "body", "date", "pageWord"] as const;
 const LOGO_SRC = "brief:logo";
 const mm = (value: number) => `${value}mm`;
 
@@ -104,7 +106,12 @@ const placed = (zone: Zone, standard: LetterStandard): CSSProperties => ({
 });
 
 /** The Page number, from takumi's page counters: a fixed box repeats on every page. */
-function pageNumberElement(format: PageNumberFormat, standard: LetterStandard, family: string) {
+function pageNumberElement(
+  format: PageNumberFormat,
+  word: string,
+  standard: LetterStandard,
+  family: string,
+) {
   const style: CSSProperties = {
     ...placed(pageNumberZone(standard), standard),
     ...pageNumberStyle(standard),
@@ -114,7 +121,7 @@ function pageNumberElement(format: PageNumberFormat, standard: LetterStandard, f
   return createElement(
     "div",
     { style },
-    ...pageNumberParts(format, standard, <PageNumber />, <TotalPages />),
+    ...pageNumberParts(format, word, <PageNumber />, <TotalPages />),
   );
 }
 
@@ -164,7 +171,9 @@ function letterElement(
         </div>
       ))}
       <div style={textStyle(standard, "body", body, family)}>{letter.body}</div>
-      {pageNumber ? pageNumberElement(pageNumber, standard, family) : null}
+      {pageNumber
+        ? pageNumberElement(pageNumber, letter.pageWord ?? "Page", standard, family)
+        : null}
     </div>
   );
 }

@@ -23,14 +23,14 @@ export interface EditorBarProps {
   onExport: () => void;
 }
 
-/** None, or the Page number's formats as they print under the Standard, on page 1 of 2. */
+/** None, or the Page number's formats as they print, on page 1 of 2. */
 function pageNumberMenu(p: EditorBarProps, t: TFunction): AppMenuEntry {
-  const { standard, pageNumber, setPageNumber } = p.letter;
+  const { pageNumber, setPageNumber } = p.letter;
   const options = [
     { value: "none", label: t("pageNumberNone") },
     ...PAGE_NUMBER_FORMATS.map((format) => ({
       value: format,
-      label: pageNumberParts(format, standard, 1, 2).join(""),
+      label: pageNumberParts(format, t("pageWord"), 1, 2).join(""),
     })),
   ];
   const value = pageNumber ?? "none";

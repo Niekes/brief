@@ -269,6 +269,7 @@ function PageNumbers({
   pages: number;
   format: PageNumberFormat | null;
 }) {
+  const { t } = useTranslation();
   if (!format || pages < 2) return null;
   const zone = pageNumberZone(standard);
   const { height } = pageDimensions(standard);
@@ -279,7 +280,7 @@ function PageNumbers({
       className="pointer-events-none absolute"
       style={{ ...pageNumberStyle(standard), left: mm(zone.x), top: mm(i * height + zone.y) }}
     >
-      {pageNumberParts(format, standard, i + 1, pages).join("")}
+      {pageNumberParts(format, t("pageWord"), i + 1, pages).join("")}
     </div>
   ));
 }

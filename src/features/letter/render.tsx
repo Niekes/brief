@@ -80,7 +80,7 @@ function letterElement({ standard, layout, logo, font, pageNumber }: LetterDocum
           {lines.map((line, i) => lineElement(line, standard, i))}
           {numbered && (
             <div style={{ ...placed(pageNumberZone(standard)), ...pageNumberStyle(standard) }}>
-              {pageNumberParts(pageNumber, standard, page + 1, pages.length).join("")}
+              {pageNumberParts(pageNumber.format, pageNumber.word, page + 1, pages.length).join("")}
             </div>
           )}
         </div>

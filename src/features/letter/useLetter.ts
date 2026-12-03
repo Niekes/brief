@@ -1,4 +1,5 @@
 import { useState, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import { defaultStandard, getStandard } from "@/lib/standards/registry";
 import { pageDimensions } from "@/lib/standards/page";
 import type { PageNumberFormat } from "@/lib/standards/page-number";
@@ -16,6 +17,7 @@ const today = () =>
 
 /** The letter being written: Standard, Page size, Fields, Logo, Letter font, Page number and Snippets. */
 export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
+  const { t } = useTranslation();
   const [standardId, setStandardId] = useState(defaultStandard().id);
   const [date, setDate] = useState(today);
   const [logo, setLogo] = useState<string | null>(null);
@@ -36,7 +38,8 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
   const measure = async (): Promise<LetterDocument> => {
     await document.fonts.ready;
     const layout = measureLayout(paperRef.current!, page.height);
-    return { standard, layout, logo, font: font.font, pageNumber };
+    const numbered = pageNumber && { format: pageNumber, word: t("pageWord") };
+    return { standard, layout, logo, font: font.font, pageNumber: numbered };
   };
 
   return {
