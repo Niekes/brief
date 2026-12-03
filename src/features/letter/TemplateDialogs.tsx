@@ -67,6 +67,11 @@ function SaveDialog({ templates }: { templates: Templates }) {
         <AppInput label={t("templateName")} value={name} onChange={setName} />
       </form>
       {exists && <p className="text-sm text-muted-foreground">{t("templateExists")}</p>}
+      {templates.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("exportError", { message: templates.error })}
+        </p>
+      )}
     </AppDialog>
   );
 }

@@ -16,15 +16,18 @@ import type { useLetter } from "./useLetter";
 export function useTemplates(letter: ReturnType<typeof useLetter>) {
   const [names, setNames] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  // Why the last save failed, shown in the save dialog; null when it did not.
+  const [error, setError] = useState<string | null>(null);
   // The Template waiting for the writer to confirm; null asks nothing.
   const [pending, setPending] = useState<Template | null>(null);
 
-  useEffect(() => void listTemplateNames().then(setNames), []);
+  // Blocked site data still lets the writer start from a Built-in Template.
+  useEffect(() => void listTemplateNames().then(setNames, () => {}), []);
 
   /** The Fields the Template would change that already hold text. */
   const replaced = (template: Template) =>
     (Object.entries(template.fields) as [TextZoneId, string][])
-      .filter(([id, text]) => letter.content[id] && letter.content[id] !== text)
+      .filter(([id, text]) => letter.content[id].trim() && letter.content[id] !== text)
       .map(([id]) => id);
 
   const choose = (template: Template) =>
@@ -35,9 +38,14 @@ export function useTemplates(letter: ReturnType<typeof useLetter>) {
   const chooseSaved = async (name: string) => choose((await loadTemplate<Template>(name))!);
 
   const save = async (name: string) => {
-    await saveTemplate(name, letter.template());
-    setNames(await listTemplateNames());
-    setSaving(false);
+    try {
+      await saveTemplate(name, letter.template());
+      setNames(await listTemplateNames());
+      setError(null);
+      setSaving(false);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   };
 
   const remove = async (name: string) => {
@@ -60,6 +68,7 @@ export function useTemplates(letter: ReturnType<typeof useLetter>) {
     cancel: () => setPending(null),
     saving,
     setSaving,
+    error,
     save,
     remove,
   };

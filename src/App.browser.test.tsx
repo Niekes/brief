@@ -470,6 +470,24 @@ describe("App", () => {
     expect(field("Subject")).toHaveTextContent("One Two");
   });
 
+  it("starts without saved Templates when storage fails, and says so when saving fails", async () => {
+    const blocked = () => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    };
+    vi.spyOn(IDBObjectStore.prototype, "getAllKeys").mockImplementation(blocked);
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(blocked);
+    await renderApp();
+
+    await menu("Templates", "Save as Template…");
+    const dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+    await userEvent.fill(within(dialog).getByLabelText("Name"), "Mine");
+    await userEvent.keyboard("{Enter}");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Error: The quota has been exceeded.",
+    );
+    expect(dialog).toBeInTheDocument();
+  });
+
   it("deletes a saved Template, for good", async () => {
     const { unmount } = await renderApp();
     await menu("Templates");
