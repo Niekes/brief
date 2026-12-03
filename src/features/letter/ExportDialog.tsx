@@ -4,12 +4,10 @@ import { DownloadIcon, Loader2Icon } from "lucide-react";
 import { AppButton } from "@/components/app-button";
 import { AppDialog } from "@/components/app-dialog";
 import { AppInput } from "@/components/app-input";
+import { REPO_URL, SPONSOR_URL } from "@/lib/links";
 import type { TextZoneId } from "@/lib/standards/types";
 import { useLetterPdf } from "./useLetterPdf";
 import type { LetterDocument } from "./types";
-
-const REPO_URL = "https://github.com/Niekes/brief";
-const SPONSOR_URL = "https://github.com/sponsors/niekes";
 
 export interface ExportDialogProps {
   /** The letter to export; null keeps the dialog closed. */
@@ -71,7 +69,7 @@ function SponsorNote() {
         target="_blank"
         rel="noopener"
       >
-        ⭐ Star
+        ⭐ {t("star")}
       </a>
       {/* The GitHub Sponsors pink. */}
       <a
@@ -80,7 +78,7 @@ function SponsorNote() {
         target="_blank"
         rel="noopener"
       >
-        Sponsor
+        {t("sponsor")}
       </a>
     </div>
   );

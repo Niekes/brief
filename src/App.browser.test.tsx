@@ -156,6 +156,34 @@ describe("App", () => {
     expect(within(dialog).getByText("1 KB")).toBeInTheDocument();
   });
 
+  it("links to the source from the app bar, in a new tab", async () => {
+    await renderApp();
+    const link = within(screen.getByRole("banner")).getByRole("link", { name: "brief on GitHub" });
+    expect(link).toHaveAttribute("href", "https://github.com/Niekes/brief");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
+  it("links the project and its support in the footer, and says the letter stays local", async () => {
+    await renderApp();
+    const footer = within(screen.getByRole("contentinfo"));
+    const href = (name: string) => {
+      const link = footer.getByRole("link", { name });
+      // A new tab, because following a link in this one would lose the unsaved letter.
+      expect(link).toHaveAttribute("target", "_blank");
+      return link.getAttribute("href");
+    };
+    expect(href("Source code")).toBe("https://github.com/Niekes/brief");
+    expect(href("Report an issue")).toBe("https://github.com/Niekes/brief/issues");
+    expect(href("npm package")).toBe("https://www.npmjs.com/package/@niekes/brief");
+    expect(href("MIT License")).toBe("https://github.com/Niekes/brief/blob/main/LICENSE");
+    expect(href("Sponsor")).toBe("https://github.com/sponsors/niekes");
+    expect(href("Star on GitHub")).toBe("https://github.com/Niekes/brief");
+    expect(footer.getByRole("img", { name: "brief" })).toBeInTheDocument();
+    expect(
+      footer.getByText("No account, no upload: your letter never leaves your browser."),
+    ).toBeInTheDocument();
+  });
+
   it("reports export errors and keeps the dialog open", async () => {
     vi.mocked(renderLetterToBytes).mockRejectedValueOnce(new Error("boom"));
     await renderApp();

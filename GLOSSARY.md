@@ -11,7 +11,7 @@ The language of the app's own labels, chosen by the writer. It never changes the
 _Avoid_: Locale, letter language, UI locale
 
 **Wordmark**:
-The app's name, "brief", drawn as a fixed shape in the app bar. It belongs to the app and never appears in a letter, unlike the sender's **Logo**.
+The app's name, "brief", drawn as a fixed shape in the app bar and the footer. It belongs to the app and never appears in a letter, unlike the sender's **Logo**.
 _Avoid_: Logo, app logo, brand mark
 
 ## Standards and layout

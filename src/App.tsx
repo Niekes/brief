@@ -6,6 +6,7 @@ import { EditorBar } from "@/features/letter/EditorBar";
 import { ExportDialog } from "@/features/letter/ExportDialog";
 import { Editor } from "@/features/letter/Editor";
 import { Preview } from "@/features/letter/Preview";
+import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
 
 /** The sticky bar over the paper: the app's Header and, as wide as the page, the Editor bar. */
@@ -36,7 +37,7 @@ export default function App() {
   const letter = useLetter(paperRef);
 
   return (
-    <div className="min-h-screen bg-muted">
+    <div className="flex min-h-screen flex-col bg-muted">
       <AppBar width={letter.page.width}>
         <EditorBar
           previewing={preview !== null}
@@ -51,7 +52,7 @@ export default function App() {
           onExport={() => void (async () => setExporting(preview ?? (await letter.measure())))()}
         />
       </AppBar>
-      <main className="flex flex-col items-center p-6">
+      <main className="flex flex-1 flex-col items-center p-6">
         {preview ? (
           <Preview doc={preview} />
         ) : !letter.font.ready ? null : (
@@ -67,6 +68,7 @@ export default function App() {
           />
         )}
       </main>
+      <Footer width={letter.page.width} />
       <ExportDialog
         doc={exporting}
         onClose={() => setExporting(null)}
