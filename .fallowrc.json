@@ -5,10 +5,6 @@
     {
       "file": "src/components/ui/**",
       "exports": ["*"]
-    },
-    {
-      "file": "src/lib/storage/snippets.ts",
-      "exports": ["*"]
     }
   ],
   "duplicates": {

@@ -56,7 +56,7 @@ Where the money goes:
 - **Issue triage and bug fixes.** Sponsorship buys a reply within a couple of days instead of whenever I get to it.
 - **A renderer that stays correct.** Keeping the DIN 5008 layout and the Takumi PDF output in shape as browser APIs and dependencies move on.
 - **An editor that tells the truth.** Keeping every line and page break in the editor exactly where the exported PDF puts it.
-- **Saved snippets.** Keeping IndexedDB storage and the save/load flow reliable as the fields change.
+- **Templates.** Keeping the saved Templates in IndexedDB reliable, and the Built-in ones well written in every language.
 - **Time for new work.** Whatever the community dreams up, when there's room for it.
 
 Prefer a one-off? The [sponsor page](https://github.com/sponsors/niekes) also takes one-time contributions.
@@ -73,7 +73,7 @@ Thank you to the people who make this possible. Sponsors at $25/mo and above get
 
 No install — it runs in the browser at [brief.niekes.com](https://brief.niekes.com/).
 
-Everything is client-side: letters and snippets never leave the browser.
+Everything is client-side: letters and Templates never leave the browser.
 
 To work on it locally:
 
@@ -124,7 +124,7 @@ const pdf = await renderLetter({
 - **The browser decides where lines and pages break.** On export, the Editor measures every line it laid out and Takumi draws exactly those lines into the PDF, without wrapping anything itself ([ADR 0003](docs/adr/0003-browser-decides-the-layout.md)).
 - The letter is set in Inter, bundled with the app and the library, or in a font file you upload (kept in IndexedDB); both the Editor and the PDF fall back to Inter.
 - The Preview tab paints the real PDF with pdf.js, page by page.
-- Saved snippets are field values in IndexedDB via `idb-keyval`.
+- A saved Template is the whole letter (Fields, Logo, Standard, Page number) in IndexedDB via `idb-keyval`. A Built-in Template's Subject and Body are i18n strings, so each Interface language has its own.
 - The UI uses untouched [shadcn](https://ui.shadcn.com/) primitives in `src/components/ui/`, and they are only reachable through the `App*` components in `src/components/app-*.tsx` ([ADR 0001](docs/adr/0001-shadcn-primitives-behind-app-components.md)). The UI font, Outfit, is bundled with the app instead of loaded from a font CDN.
 
 ## Quality gates

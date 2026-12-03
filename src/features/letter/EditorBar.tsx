@@ -10,15 +10,17 @@ import {
   type PageNumberFormat,
 } from "@/lib/standards/page-number";
 import { listStandards } from "@/lib/standards/registry";
-import { FIELDS } from "./fields";
 import { LETTER_FONT_FORMATS } from "./font";
+import { BUILT_IN_TEMPLATES } from "./templates";
+import { TemplateDialogs } from "./TemplateDialogs";
 import type { useLetter } from "./useLetter";
+import { useTemplates } from "./useTemplates";
 
 export interface EditorBarProps {
   previewing: boolean;
   showGuides: boolean;
   onToggleGuides: () => void;
-  /** The letter the menus work on: its Standard, Letter font, Page number and Snippets. */
+  /** The letter the menus work on: its Standard, Letter font, Page number and Templates. */
   letter: ReturnType<typeof useLetter>;
   onExport: () => void;
 }
@@ -86,31 +88,49 @@ function letterMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
   ];
 }
 
-/** Saves and loads a Snippet for each Field. */
-function snippetsMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
-  const { snippets } = p.letter;
-  return FIELDS.map((field) => ({
-    kind: "sub",
-    label: t(`field.${field}`),
-    disabled: p.previewing,
-    entries: [
-      {
-        kind: "item",
-        label: t("save"),
-        onSelect: () => void snippets.save(field),
-      },
-      {
-        kind: "sub",
-        label: t("load"),
-        disabled: !snippets.snippetKeys[field]?.length,
-        entries: (snippets.snippetKeys[field] ?? []).map((key) => ({
-          kind: "item",
-          label: key,
-          onSelect: () => void snippets.load(field, key),
-        })),
-      },
-    ],
+/** The Built-in Templates in the Interface language, the writer's own, and saving a new one. */
+function templatesMenu(
+  p: EditorBarProps,
+  templates: ReturnType<typeof useTemplates>,
+  t: TFunction,
+): AppMenuEntry[] {
+  const disabled = p.previewing;
+  const builtIn = BUILT_IN_TEMPLATES.map((id): AppMenuEntry => ({
+    kind: "item",
+    label: t(`template.${id}`),
+    disabled,
+    onSelect: () =>
+      templates.choose({
+        fields: { subject: t(`template.${id}.subject`), body: t(`template.${id}.body`) },
+      }),
   }));
+  const saved = templates.names.map((name): AppMenuEntry => ({
+    kind: "item",
+    label: name,
+    disabled,
+    onSelect: () => void templates.chooseSaved(name),
+  }));
+  return [
+    ...builtIn,
+    { kind: "separator" },
+    ...(saved.length ? [...saved, { kind: "separator" } as const] : []),
+    {
+      kind: "item",
+      label: t("saveTemplate"),
+      disabled,
+      onSelect: () => templates.setSaving(true),
+    },
+    {
+      kind: "sub",
+      label: t("deleteTemplate"),
+      disabled: disabled || !saved.length,
+      entries: templates.names.map((name) => ({
+        kind: "item",
+        label: name,
+        onSelect: () => void templates.remove(name),
+      })),
+    },
+  ];
 }
 
 /** Shows or hides the Guides. */
@@ -133,6 +153,7 @@ function viewMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
 export function EditorBar(props: EditorBarProps) {
   const { t } = useTranslation();
   const { font } = props.letter;
+  const templates = useTemplates(props.letter);
   return (
     <div className="flex flex-col gap-1">
       <AppMenubar
@@ -142,7 +163,7 @@ export function EditorBar(props: EditorBarProps) {
             entries: [{ kind: "item", label: t("savePdf"), onSelect: props.onExport }],
           },
           { label: t("letter"), entries: letterMenu(props, t) },
-          { label: t("snippets"), entries: snippetsMenu(props, t) },
+          { label: t("templates"), entries: templatesMenu(props, templates, t) },
           { label: t("view"), entries: viewMenu(props, t) },
         ]}
         end={
@@ -156,6 +177,7 @@ export function EditorBar(props: EditorBarProps) {
         }
       />
       {font.error && <p className="text-sm text-destructive">{font.error}</p>}
+      <TemplateDialogs templates={templates} />
     </div>
   );
 }

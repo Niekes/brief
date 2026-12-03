@@ -399,7 +399,7 @@ describe("Editor", () => {
     expect(address).toHaveFocus();
   });
 
-  it("writes text that changes from outside, such as a loaded snippet, into the Field", async () => {
+  it("writes text that changes from outside, such as an applied Template, into the Field", async () => {
     const { rerender } = render(
       <Editor
         standard={standard}

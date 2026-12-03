@@ -231,9 +231,6 @@ importers:
       cn:
         specifier: ^0.5.2
         version: 0.5.2
-      fake-indexeddb:
-        specifier: ^6.2.8
-        version: 6.2.8
       fallow:
         specifier: ^3.49.0
         version: 3.49.0
@@ -2381,10 +2378,6 @@ packages:
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
-
-  fake-indexeddb@6.2.8:
-    resolution: {integrity: sha512-mpVW/HLUqwKXJ6F/s0hMgdK1eQfM4ncTHDioNGHWL0WKV3VcZCoZq1NKgboBbAge07aRCO7L48yziKssL59XEQ==}
-    engines: {node: '>=18'}
 
   fallow@3.49.0:
     resolution: {integrity: sha512-LJ0tmJPo/FGXbqcy2cGeWo00P/JZuXDPl6sqTrhXsau6lMluMyLLKgXScLR0KWlXIsWq3YKZqlUSu6xEWQnp4w==}
@@ -4855,8 +4848,6 @@ snapshots:
       '@types/estree': 1.0.11
 
   expect-type@1.4.0: {}
-
-  fake-indexeddb@6.2.8: {}
 
   fallow@3.49.0:
     dependencies:

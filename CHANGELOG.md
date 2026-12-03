@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Letter standard CTT DL Window, for Portugal's DL window envelopes. It has no Return address, since CTT allows only the recipient's address in the window.
 - Letter standard CTT 110×230 Two Windows, for Portugal's envelopes with a sender window top left and a recipient window below it on the right. The Return address fills the sender window, on up to five lines.
 - Dutch as an Interface language.
+- Templates: start a letter from a Template under the Templates menu. The Built-in Template, the termination of a contract, fills the Subject and Body in the Interface language, with blanks in brackets, and keeps your addresses. Save as Template… keeps the whole letter (Fields, Logo, Standard and Page number) in the browser, to start new letters from; Delete removes one. Applying a Template asks first when it would replace text you typed.
 - Page numbers: under Letter → Page number, a letter that runs to more than one page is numbered on every page as 2/3, Seite 2 or 2, in the bottom margin, right-aligned with the Body. The word follows the Interface language (Page, Seite, Pagina, Página), the one thing in the letter that does. The library takes the same choice as `pageNumber: "total" | "word" | "number"`, with the word as `pageWord` ("Page" when left out).
 
 ### Changed
@@ -21,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- Snippets, replaced by Templates: a Template holds the whole letter instead of one Field.
 - The Letter date: the Info block no longer gets a line of its own prefilled with today's date. Type the date where your convention puts it, in the Info block or the Body. The library drops its `date` option the same way.
 
 ### Fixed

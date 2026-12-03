@@ -62,7 +62,6 @@
     "autoprefixer": "^10.4.21",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "fake-indexeddb": "^6.2.8",
     "fallow": "^3.49.0",
     "i18next": "^27.2.10",
     "idb-keyval": "^6.2.2",
