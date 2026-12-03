@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import { getDocument } from "pdfjs-dist";
 import { CTT_DL_WINDOW } from "@/lib/standards/ctt";
 import { DIN_5008_B } from "@/lib/standards/din5008";
-import { pageDimensions } from "@/lib/standards/page";
 import "@/lib/pdf/preview"; // sets the pdf.js worker
 import { Editor } from "./Editor";
 import { PX_PER_MM } from "@/lib/standards/units";
@@ -17,7 +16,7 @@ import type { LetterStandard } from "@/lib/standards/types";
 import type { LetterContent } from "./types";
 
 const standard = DIN_5008_B;
-const PAGE_HEIGHT = pageDimensions(standard).height;
+const PAGE_HEIGHT = 297; // A4, the Page size of DIN 5008 Form B
 const PT_TO_MM = 25.4 / 72;
 
 const empty: LetterContent = {
