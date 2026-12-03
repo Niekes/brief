@@ -7,7 +7,7 @@ The app's labels come in several Interface languages, with English as the main o
 ## Interface
 
 **Interface language**:
-The language of the app's own labels, chosen by the writer. It changes one thing in the letter: the word of a Page number, such as "Seite" in "Seite 2". Nothing else printed, including the Letter date, depends on it.
+The language of the app's own labels, chosen by the writer. It changes two things in the letter: the word of a Page number, such as "Seite" in "Seite 2", and the language a Built-in Template's text is written in when the writer applies it. Switching it later never rewrites what is already in the letter.
 _Avoid_: Locale, letter language, UI locale
 
 **Wordmark**:
@@ -21,8 +21,8 @@ _Avoid_: Toolbar, menubar, Menüleiste
 ## Standards and layout
 
 **Standard**:
-A rule set that fixes paper size and where each part of a letter sits on the page, such as DIN 5008 Form B. Most are published letter standards. US #10 Window and CTT DL Window are derived from the postal service's window envelope instead: the US publishes no letter standard, and Portugal's (NP 5) is no longer available.
-_Avoid_: Norm, template, layout
+A rule set that fixes paper size and where each part of a letter sits on the page, such as DIN 5008 Form B. Most are published letter standards. US #10 Window, CTT DL Window and CTT 110×230 Two Windows are derived from window envelopes instead: the US publishes no letter standard, and Portugal's (NP 5) is no longer available.
+_Avoid_: Norm, layout
 
 **Page size**:
 The paper format a Standard prescribes, such as A4 or US Letter. A Page size alone is not a Standard: it says nothing about where any part of the letter sits.
@@ -87,7 +87,7 @@ One piece of letter content the writer fills in, placed in exactly one Zone.
 _Avoid_: Input, section
 
 **Return address**:
-The single line with the sender's address shown above the recipient address, visible through the envelope window. Not every Standard has one: CTT DL Window leaves it out, because CTT allows only the recipient's address in the window.
+The sender's address, visible through an envelope window, always at the same small size: in most Standards a single line above the Address, under CTT 110×230 Two Windows several lines in a window of its own. CTT DL Window has none, because CTT allows only the recipient's address in a window, and anything else visible at least 20 mm away from it.
 _Avoid_: Sender line, Absenderzeile
 
 **Address**:
@@ -95,16 +95,12 @@ The recipient's postal address, including any notes about how it was sent, insid
 _Avoid_: Recipient, Anschrift
 
 **Info block**:
-The column beside the address, on the side the envelope window leaves free, that holds reference details, contact details and the date.
+The column beside the address, on the side the envelope window leaves free, that holds reference details, contact details and, if the writer types one, the date.
 _Avoid_: Additional information, sidebar
 
 **Info block heading**:
-The first line of the Info block, printed as small as the Return address, also under a Standard that has none. Every line below it, including the Letter date, keeps the Info block's own size.
+The first line of the Info block, printed as small as the Return address, also under a Standard that has none. Every line below it keeps the Info block's own size.
 _Avoid_: Headline, head line, title
-
-**Letter date**:
-The date the letter is written, printed as the last line of the Info block.
-_Avoid_: Created date, timestamp
 
 **Subject**:
 The short statement of what the letter is about, set in bold above the body.
@@ -117,3 +113,13 @@ _Avoid_: Text, content
 **Fold mark / Hole mark**:
 Short lines in the page margin that show where to fold the page and where to punch it. They are part of the printed letter.
 _Avoid_: Guide
+
+## Templates
+
+**Template**:
+A letter kept to start new letters from, applied as a whole rather than Field by Field: a Built-in Template, or one the writer saves from their own letter. A saved Template holds the whole letter except the Letter font: every Field, empty ones too, the Logo, the Standard and the Page number. Applying a Template sets every part it holds and leaves the rest; from then on it is the writer's letter.
+_Avoid_: Snippet, sample letter, model letter, preset, boilerplate
+
+**Built-in Template**:
+A Template brief ships, such as the termination of a contract, with its Subject and Body written in every Interface language and blanks in brackets for the writer to fill in.
+_Avoid_: Default template, example letter
