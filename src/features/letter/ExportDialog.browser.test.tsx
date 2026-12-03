@@ -25,9 +25,28 @@ describe("ExportDialog", () => {
         onFileNameChange={() => {}}
       />,
     );
+    await screen.findByRole("dialog");
+    expect(document.querySelector("[aria-busy=true]")).not.toBeNull();
     const thumbnail = await screen.findByRole("img", { name: "The first page of the letter" });
-    expect(thumbnail.getAttribute("src")).toMatch(/^data:image\/png/);
+    // A4 at one pixel per pt: a thumbnail needs no more, unlike the Preview's full-size pages.
+    expect(thumbnail.querySelector("canvas")!.width).toBe(595);
+    expect(thumbnail.closest("[aria-busy=true]")).toBeNull();
     expect(screen.getByText(/^2 pages · \d+ KB$/)).toBeInTheDocument();
+  });
+
+  it("stops waiting for the first page when the PDF cannot be made", async () => {
+    const font = { name: "kaputt.ttf", data: new ArrayBuffer(16) };
+    render(
+      <ExportDialog
+        doc={{ ...doc(1), font }}
+        onClose={() => {}}
+        overflow={[]}
+        fileName="brief"
+        onFileNameChange={() => {}}
+      />,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Error/);
+    expect(document.querySelector("[aria-busy=true]")).toBeNull();
   });
 
   it("saves the whole PDF even after pdf.js drew the thumbnail from it", async () => {

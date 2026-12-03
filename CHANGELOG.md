@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `LetterStandard.zones.returnAddress` is optional: a Standard without one leaves the Return address out.
+- The Preview shows its pages at their real size, as large as the Editor's, and sharp on high-density screens. While they are drawn, blank pages of that size hold their place, and the drawn pages decode into them through a character grid instead of popping in. The Export dialog's first page comes in the same way. With reduced motion, the pages simply appear and "Generating preview…" shows while they are drawn.
 
 ## [0.1.0] - 2026-12-01
 

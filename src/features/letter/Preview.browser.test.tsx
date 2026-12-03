@@ -16,47 +16,61 @@ const doc = (pages: number): LetterDocument => ({
   font: null,
 });
 
+const A4 = { width: 210, height: 297 };
+// A CSS inch is 96 px.
+const A4_WIDTH = (A4.width / 25.4) * 96;
+const pages = () => screen.getAllByTestId("preview-page");
+// Pages that hold their drawing; the reveal's own canvases sit beside them, not inside.
+const drawn = () =>
+  screen.queryAllByTestId("preview-page").filter((p) => p.firstChild instanceof HTMLCanvasElement);
+
 describe("Preview", () => {
-  it("draws every page of the exported letter", async () => {
-    render(<Preview doc={doc(2)} />);
-    expect(screen.getByText("Generating preview…")).toBeInTheDocument();
+  it("holds a blank page for every page while it draws them, at the Page size", async () => {
+    render(<Preview doc={doc(2)} page={A4} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Generating preview…");
+    expect(pages()).toHaveLength(2);
+    for (const page of pages()) {
+      expect(page.closest("[aria-busy=true]")).not.toBeNull();
+      expect(page.getBoundingClientRect().width).toBeCloseTo(A4_WIDTH, 1);
+    }
 
     // The file's first render also starts the PDF engine, which can take over a second.
-    await waitFor(
-      () => expect(screen.getByTestId("preview-pages").querySelectorAll("canvas")).toHaveLength(2),
-      { timeout: 5000 },
+    await waitFor(() => expect(drawn()).toHaveLength(2), { timeout: 5000 });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    // Nothing moves: each drawn page takes its blank page's place, at the same size.
+    expect(pages()).toHaveLength(2);
+    for (const page of pages()) {
+      expect(page.closest("[aria-busy=true]")).toBeNull();
+      expect(page.getBoundingClientRect().width).toBeCloseTo(A4_WIDTH, 1);
+    }
+    // Drawn with at least one pixel per CSS pixel, so the page stays sharp at its full size.
+    expect((pages()[0]!.firstChild as HTMLCanvasElement).width).toBeGreaterThanOrEqual(
+      Math.floor(A4_WIDTH),
     );
-    expect(screen.queryByText("Generating preview…")).not.toBeInTheDocument();
-    // A4 at scale 1 is 595 × 842 pt.
-    expect(screen.getByTestId("preview-pages").querySelector("canvas")!.width).toBe(595);
   });
 
   it("shows why a letter could not be rendered", async () => {
     const font = { name: "kaputt.ttf", data: new ArrayBuffer(16) };
-    render(<Preview doc={{ ...doc(1), font }} />);
+    render(<Preview doc={{ ...doc(1), font }} page={A4} />);
     expect(await screen.findByText(/Error/)).toBeInTheDocument();
   });
 
   it("drops a render the writer no longer waits for", async () => {
-    const { rerender } = render(<Preview doc={doc(3)} />);
+    const { rerender } = render(<Preview doc={doc(3)} page={A4} />);
     const latest = doc(1);
-    rerender(<Preview doc={latest} />);
+    rerender(<Preview doc={latest} page={A4} />);
 
-    await waitFor(() =>
-      expect(screen.getByTestId("preview-pages").querySelectorAll("canvas")).toHaveLength(1),
-    );
+    await waitFor(() => expect(drawn()).toHaveLength(1));
     await new Promise((resolve) => setTimeout(resolve, 500));
-    expect(screen.getByTestId("preview-pages").querySelectorAll("canvas")).toHaveLength(1);
+    expect(drawn()).toHaveLength(1);
   });
 
   it("ignores a failed render the writer no longer waits for", async () => {
     const broken = { ...doc(1), font: { name: "kaputt.ttf", data: new ArrayBuffer(16) } };
-    const { rerender } = render(<Preview doc={broken} />);
-    rerender(<Preview doc={doc(1)} />);
+    const { rerender } = render(<Preview doc={broken} page={A4} />);
+    rerender(<Preview doc={doc(1)} page={A4} />);
 
-    await waitFor(() =>
-      expect(screen.getByTestId("preview-pages").querySelectorAll("canvas")).toHaveLength(1),
-    );
+    await waitFor(() => expect(drawn()).toHaveLength(1));
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(screen.queryByText(/Error/)).not.toBeInTheDocument();
   });

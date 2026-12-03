@@ -39,6 +39,7 @@ export default function App() {
   // The Preview measures the letter first, so its tab opens once the measuring is done.
   const openTab = (tab: string) =>
     tab === "preview" ? void letter.measure().then(setPreview) : setPreview(null);
+  const previewPanel = preview && <Preview doc={preview} page={letter.page} />;
 
   return (
     <div className="flex min-h-screen flex-col bg-muted">
@@ -56,7 +57,7 @@ export default function App() {
           />
         </AppBar>
         <main className="flex flex-1 flex-col items-center p-6">
-          <AppTabPanel value="preview">{preview && <Preview doc={preview} />}</AppTabPanel>
+          <AppTabPanel value="preview">{previewPanel}</AppTabPanel>
           <AppTabPanel value="editor">
             {letter.font.ready && (
               <Editor
