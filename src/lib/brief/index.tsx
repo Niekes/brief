@@ -176,6 +176,8 @@ function letterElement(
 }
 
 function checkTexts(letter: Letter) {
+  // 0.1 printed it below the Info block; dropping it silently would cut it off without a word.
+  if ("date" in letter) throw new TypeError("date is gone: put the date in infoBlock");
   for (const id of TEXT_FIELDS) {
     if (letter[id] !== undefined && typeof letter[id] !== "string") {
       throw new TypeError(`${id} must be a string`);

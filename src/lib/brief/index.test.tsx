@@ -82,16 +82,14 @@ describe("renderLetter", () => {
     expect(size("Ihr Zeichen: ab")).toBe(standard!.zones.infoBlock.fontSize);
   });
 
-  it("prints the Info block as given, with no date of its own", async () => {
-    const items = await textItems(
-      await renderLetter({
+  it("refuses a date of its own instead of dropping it: the date goes in the Info block", async () => {
+    await expect(
+      renderLetter({
         standard: "din-5008-b",
-        infoBlock: "Ihr Zeichen: ab",
-        // @ts-expect-error The Letter date is gone since 0.2.0: type it into the Info block.
+        // @ts-expect-error The Letter date is gone since 0.2.0.
         date: "30.11.2026",
       }),
-    );
-    expect(items.map((i) => i.text)).not.toContain("30.11.2026");
+    ).rejects.toThrow("infoBlock");
   });
 
   it("flows a long body onto later pages, starting at the top margin", async () => {

@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - Snippets, replaced by Templates: a Template holds the whole letter instead of one Field.
-- The Letter date: the Info block no longer gets a line of its own prefilled with today's date. Type the date where your convention puts it, in the Info block or the Body. The library drops its `date` option the same way.
+- The Letter date: the Info block no longer gets a line of its own prefilled with today's date. Type the date where your convention puts it, in the Info block or the Body. The library drops its `date` option the same way, and refuses a letter that still passes one.
 
 ### Fixed
 
