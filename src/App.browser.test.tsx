@@ -264,6 +264,22 @@ describe("App", () => {
     expect(field("Subject")).toHaveTextContent("Angebot");
   });
 
+  it("lands Tab on the first menu, whichever menu was used last", async () => {
+    await renderApp();
+    await menu("View");
+    await userEvent.keyboard("{Escape}");
+    // Closing a menu hands focus back to its own trigger.
+    expect(entry("View")).toHaveFocus();
+
+    within(screen.getByRole("banner")).getByRole("link", { name: "brief on GitHub" }).focus();
+    await userEvent.tab();
+    expect(entry("File")).toHaveFocus();
+
+    screen.getByRole("tab", { name: "Editor" }).focus();
+    await userEvent.tab({ shift: true });
+    expect(entry("File")).toHaveFocus();
+  });
+
   it("toggles the Guides", async () => {
     await renderApp();
     expect(screen.getByTestId("guide-address")).toBeInTheDocument();

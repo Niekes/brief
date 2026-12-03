@@ -61,10 +61,11 @@ function FirstPage({
 function SponsorNote() {
   const { t } = useTranslation();
   return (
+    // Both links carry a border, the star's a clear one, so they stand equally tall.
     <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted p-3 text-sm">
       <span className="flex-1">💜 {t("enjoying")}</span>
       <a
-        className="rounded-md px-2 py-1 text-xs font-medium hover:bg-accent"
+        className="rounded-md border border-transparent px-2 py-1 text-xs font-medium hover:bg-accent outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
         href={REPO_URL}
         target="_blank"
         rel="noopener"
@@ -73,7 +74,7 @@ function SponsorNote() {
       </a>
       {/* The GitHub Sponsors pink. */}
       <a
-        className="rounded-md border border-[#EA4AAA] px-2 py-1 text-xs font-medium text-[#EA4AAA] hover:bg-[#EA4AAA] hover:text-white"
+        className="rounded-md border border-[#EA4AAA] px-2 py-1 text-xs font-medium text-[#EA4AAA] hover:bg-[#EA4AAA] hover:text-white outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
         href={SPONSOR_URL}
         target="_blank"
         rel="noopener"

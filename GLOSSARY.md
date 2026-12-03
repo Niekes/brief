@@ -14,6 +14,10 @@ _Avoid_: Locale, letter language, UI locale
 The app's name, "brief", drawn as a fixed shape in the app bar and the footer. It belongs to the app and never appears in a letter, unlike the sender's **Logo**.
 _Avoid_: Logo, app logo, brand mark
 
+**Editor bar**:
+The bar over the paper, as wide as the page. It holds the menus that work on the letter and the tabs that switch between the Editor and the Preview.
+_Avoid_: Toolbar, menubar, Menüleiste
+
 ## Standards and layout
 
 **Standard**:

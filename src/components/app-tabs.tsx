@@ -26,9 +26,19 @@ export interface AppTabListProps {
 
 export function AppTabList({ label, options }: AppTabListProps) {
   return (
-    <TabsList aria-label={label}>
+    // As tall and as round as a menu's trigger, so the list fits in the menubar's box.
+    <TabsList
+      aria-label={label}
+      className="rounded-sm group-data-[orientation=horizontal]/tabs:h-7"
+    >
       {options.map((o) => (
-        <TabsTrigger key={o.value} value={o.value}>
+        // Rounded to sit concentric in the list's 3px padding. The halo alone shows focus,
+        // without the primitive's ring-coloured border and outline.
+        <TabsTrigger
+          key={o.value}
+          value={o.value}
+          className="rounded-[calc(var(--radius)*0.6_-_3px)] focus-visible:border-transparent focus-visible:outline-0"
+        >
           {o.label}
         </TabsTrigger>
       ))}

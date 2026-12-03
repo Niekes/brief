@@ -104,26 +104,26 @@ export function EditorBar(props: EditorBarProps) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <AppMenubar
-          menus={[
-            {
-              label: t("file"),
-              entries: [{ kind: "item", label: t("savePdf"), onSelect: props.onExport }],
-            },
-            { label: t("letter"), entries: letterMenu(props, t) },
-            { label: t("snippets"), entries: snippetsMenu(props, t) },
-            { label: t("view"), entries: viewMenu(props, t) },
-          ]}
-        />
-        <AppTabList
-          label={t("view")}
-          options={[
-            { value: "editor", label: t("editor") },
-            { value: "preview", label: t("preview") },
-          ]}
-        />
-      </div>
+      <AppMenubar
+        menus={[
+          {
+            label: t("file"),
+            entries: [{ kind: "item", label: t("savePdf"), onSelect: props.onExport }],
+          },
+          { label: t("letter"), entries: letterMenu(props, t) },
+          { label: t("snippets"), entries: snippetsMenu(props, t) },
+          { label: t("view"), entries: viewMenu(props, t) },
+        ]}
+        end={
+          <AppTabList
+            label={t("view")}
+            options={[
+              { value: "editor", label: t("editor") },
+              { value: "preview", label: t("preview") },
+            ]}
+          />
+        }
+      />
       {props.font.error && <p className="text-sm text-destructive">{props.font.error}</p>}
     </div>
   );

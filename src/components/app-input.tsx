@@ -21,6 +21,8 @@ export function AppInput({ label, value, onChange }: AppInputProps) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={(e) => e.target.select()}
+        // The halo alone shows focus: the border keeps its colour.
+        className="focus-visible:border-input"
       />
     </div>
   );

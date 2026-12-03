@@ -31,7 +31,12 @@ export function Footer({ width }: { width: number }) {
             <ul key={links[0].label} className="flex flex-col gap-2 text-sm sm:w-40">
               {links.map(({ label, href }) => (
                 <li key={label}>
-                  <a href={href} target="_blank" rel="noopener" className="hover:text-primary">
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener"
+                    className="rounded-sm hover:text-primary focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
                     {t(label)}
                   </a>
                 </li>

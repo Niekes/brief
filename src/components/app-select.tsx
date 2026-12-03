@@ -26,7 +26,8 @@ export function AppSelect({ label, options, value, onValueChange, icon }: AppSel
         {label}
       </Label>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger id={id} size="sm">
+        {/* The halo alone shows focus: the border keeps its colour. */}
+        <SelectTrigger id={id} size="sm" className="focus-visible:border-input">
           {icon}
           <SelectValue />
         </SelectTrigger>

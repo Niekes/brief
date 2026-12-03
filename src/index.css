@@ -161,9 +161,19 @@
   cursor: pointer;
 }
 
-/* Menu and list entries light up under the pointer like the buttons do, not only once Radix
-   has moved focus to them. Unlayered for the same reason as the cursor rule. */
-:is([role^="menuitem"], [role="option"]):not([data-disabled]):is(:hover, [data-highlighted]) {
+/* Menu and list entries fill under the pointer like the buttons do. Keyboard focus only rings
+   them, with the halo every other control shows, so hover and focus look different. The primitives
+   fill on focus too, so that fill is cleared; an open menu's trigger stays filled. Radix also
+   focuses the entry under the pointer, which Chrome counts as :focus-visible, so a hovered entry
+   gets no halo. Unlayered for the same reason as the cursor rule. */
+:is([role^="menuitem"], [role="option"]):focus:not([data-state="open"]) {
+  background-color: transparent;
+  color: inherit;
+}
+:is([role^="menuitem"], [role="option"]):focus-visible:not(:hover) {
+  outline: 3px solid color-mix(in oklab, var(--ring) 50%, transparent);
+}
+:is([role^="menuitem"], [role="option"]):not([data-disabled]):hover {
   background-color: var(--accent);
   color: var(--accent-foreground);
 }

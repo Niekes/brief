@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 
 const VARIANTS = {
   primary: { variant: "default", size: "default" },
-  secondary: { variant: "outline", size: "sm" },
+  // The halo alone shows focus: the border keeps its colour instead of turning to the ring's.
+  // As tall as primary, since the two sit side by side.
+  secondary: { variant: "outline", size: "default", className: "focus-visible:border-input" },
   ghost: { variant: "ghost", size: "sm" },
   icon: { variant: "ghost", size: "icon-sm" },
 } as const;
