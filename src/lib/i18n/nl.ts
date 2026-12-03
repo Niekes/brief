@@ -49,7 +49,6 @@ export const nl: Dictionary = {
   logo: "Logo",
   chooseLogo: "Logo kiezen",
   changeLogo: "Logo wijzigen",
-  date: "Datum",
   "field.letterhead": "Briefhoofd",
   "field.returnAddress": "Afzender",
   "field.address": "Adres",

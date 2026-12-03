@@ -29,12 +29,10 @@ import type { LetterContent } from "./types";
 
 const mm = (value: number) => `${value}mm`;
 
-export type EditableField = TextZoneId | "date";
-
 export interface EditorProps {
   standard: LetterStandard;
   content: LetterContent;
-  onChange: (field: EditableField, value: string) => void;
+  onChange: (field: TextZoneId, value: string) => void;
   onLogo: (file: File) => void;
   hasLetterFont: boolean;
   showGuides: boolean;
@@ -131,7 +129,7 @@ function OverflowMarks({
     ));
 }
 
-function fieldStyle(standard: LetterStandard, id: EditableField, zone: TextZone): CSSProperties {
+function fieldStyle(standard: LetterStandard, id: TextZoneId, zone: TextZone): CSSProperties {
   return {
     fontSize: `${zone.fontSize}pt`,
     lineHeight: `${standard.lineHeight}pt`,
@@ -370,10 +368,10 @@ export function Editor({
 
   useEffect(() => onOverflow?.(overflow), [overflow, onOverflow]);
 
-  const field = (id: EditableField, zone: TextZone) => (
+  const field = (id: TextZoneId, zone: TextZone) => (
     <Editable
       key={id}
-      label={id === "date" ? t("date") : t(`field.${id}`)}
+      label={t(`field.${id}`)}
       value={content[id]}
       onChange={(value) => onChange(id, value)}
       style={fieldStyle(standard, id, zone)}
@@ -400,7 +398,6 @@ export function Editor({
         {fixedZones(standard).map(([id, zone]) => (
           <FixedZone key={id} id={id} zone={zone} zoneRef={zoneRef(id)}>
             {field(id, zone)}
-            {id === "infoBlock" ? field("date", zone) : null}
           </FixedZone>
         ))}
         <div style={placed(standard.zones.body)}>

@@ -48,7 +48,6 @@ export const en = {
   logo: "Logo",
   chooseLogo: "Choose logo",
   changeLogo: "Change logo",
-  date: "Date",
   "field.letterhead": "Letterhead",
   "field.returnAddress": "Return address",
   "field.address": "Address",

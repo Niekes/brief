@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `LetterStandard.zones.returnAddress` is optional: a Standard without one leaves the Return address out.
 - The Preview shows its pages at their real size, as large as the Editor's, and sharp on high-density screens. While they are drawn, blank pages of that size hold their place, and the drawn pages decode into them through a character grid instead of popping in. The Export dialog's first page comes in the same way. With reduced motion, the pages simply appear and "Generating preview…" shows while they are drawn.
 
+### Removed
+
+- The Letter date: the Info block no longer gets a line of its own prefilled with today's date. Type the date where your convention puts it, in the Info block or the Body. The library drops its `date` option the same way.
+
 ### Fixed
 
 - A page that holds only blank lines at the end of the Body is now in the exported PDF too, as the Editor shows it.

@@ -35,7 +35,6 @@ const letter: Omit<Letter, "standard"> = {
   returnAddress: "Muster GmbH · Hauptstr. 1 · 12345 Berlin",
   address: "Herr Max Muster\nBeispielweg 2\n54321 Köln",
   infoBlock: "Ihr Zeichen: ab",
-  date: "30.11.2026",
   subject: "Angebot",
   body: "Sehr geehrter Herr Muster,",
 };
@@ -46,7 +45,7 @@ describe.each(listStandards().map((s) => [s.label, s] as const))("%s", (_label, 
     const expected = [
       ["returnAddress", "Muster GmbH · Hauptstr. 1 · 12345 Berlin"],
       ["address", "54321 Köln"],
-      ["infoBlock", "30.11.2026"],
+      ["infoBlock", "Ihr Zeichen: ab"],
       ["subject", "Angebot"],
       ["body", "Sehr geehrter Herr Muster,"],
     ] as const;
@@ -81,7 +80,18 @@ describe("renderLetter", () => {
 
     expect(size("Muster GmbH")).toBe(standard!.zones.returnAddress!.fontSize);
     expect(size("Ihr Zeichen: ab")).toBe(standard!.zones.infoBlock.fontSize);
-    expect(size("30.11.2026")).toBe(standard!.zones.infoBlock.fontSize);
+  });
+
+  it("prints the Info block as given, with no date of its own", async () => {
+    const items = await textItems(
+      await renderLetter({
+        standard: "din-5008-b",
+        infoBlock: "Ihr Zeichen: ab",
+        // @ts-expect-error The Letter date is gone since 0.2.0: type it into the Info block.
+        date: "30.11.2026",
+      }),
+    );
+    expect(items.map((i) => i.text)).not.toContain("30.11.2026");
   });
 
   it("flows a long body onto later pages, starting at the top margin", async () => {

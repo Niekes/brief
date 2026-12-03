@@ -113,25 +113,19 @@ describe("App", () => {
   /** The file name of the last download. */
   const saved = () => (download.mock.contexts.at(-1) as HTMLAnchorElement).download;
 
-  it("opens on the Editor with today's date in the Info block", async () => {
-    vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
-    try {
-      await renderApp();
-      const heading = screen.getByRole("heading", { level: 1, name: "brief" });
-      expect(within(heading).getByRole("img", { name: "brief" })).toBeInTheDocument();
-      expect(field("Date")).toHaveTextContent("28.11.2026");
-    } finally {
-      vi.useRealTimers();
-    }
+  it("opens on an empty Editor, with no Letter date", async () => {
+    await renderApp();
+    const heading = screen.getByRole("heading", { level: 1, name: "brief" });
+    expect(within(heading).getByRole("img", { name: "brief" })).toBeInTheDocument();
+    expect(field("Info block")).toHaveTextContent("");
+    expect(screen.queryByRole("textbox", { name: "Date" })).not.toBeInTheDocument();
   });
 
   it("exports what the writer typed into the Editor", async () => {
     await renderApp();
     await type("Address", "Herr Muster");
+    await type("Info block", "01.12.2026");
     await type("Body", "Hallo");
-    await userEvent.click(field("Date"));
-    getSelection()!.selectAllChildren(field("Date"));
-    await userEvent.keyboard("01.12.2026");
     await exportPdf();
 
     expect(printed()).toEqual(expect.arrayContaining(["Herr Muster", "Hallo", "01.12.2026"]));
@@ -423,19 +417,15 @@ describe("App", () => {
     }
   });
   it("switches the Interface language and remembers the choice, but not in the Fields", async () => {
-    vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
-    try {
-      await renderApp();
-      await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
-      await userEvent.click(screen.getByRole("option", { name: "Deutsch" }));
+    await renderApp();
+    await type("Body", "Hello");
+    await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
+    await userEvent.click(screen.getByRole("option", { name: "Deutsch" }));
 
-      expect(await screen.findByRole("menuitem", { name: "Datei" })).toBeInTheDocument();
-      expect(field("Datum")).toHaveTextContent("28.11.2026");
-      expect(document.documentElement.lang).toBe("de");
-      expect(localStorage.getItem("language")).toBe("de");
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(await screen.findByRole("menuitem", { name: "Datei" })).toBeInTheDocument();
+    expect(field("Text")).toHaveTextContent("Hello");
+    expect(document.documentElement.lang).toBe("de");
+    expect(localStorage.getItem("language")).toBe("de");
   });
 
   it("switches the theme and remembers the choice", async () => {

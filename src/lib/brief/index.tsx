@@ -33,8 +33,6 @@ export interface Letter {
   infoBlock?: string;
   subject?: string;
   body?: string;
-  /** Printed as given, as the last line of the Info block. */
-  date?: string;
   /** A data URL, or the bytes of a PNG or JPEG. */
   logo?: string | Uint8Array;
   /**
@@ -59,14 +57,13 @@ export class OverflowError extends Error {
   }
 }
 
-const TEXT_FIELDS = [...FIXED_ZONES, "body", "date", "pageWord"] as const;
+const TEXT_FIELDS = [...FIXED_ZONES, "body", "pageWord"] as const;
 const LOGO_SRC = "brief:logo";
 const mm = (value: number) => `${value}mm`;
 
 function textOf(letter: Letter, standard: LetterStandard, id: TextZoneId): ReactNode {
-  if (id !== "infoBlock") return letter[id] ?? "";
-  const text = [letter.infoBlock, letter.date].filter(Boolean).join("\n");
-  if (!letter.infoBlock) return text;
+  const text = letter[id] ?? "";
+  if (id !== "infoBlock") return text;
   // The Info block heading: its first line, at the Return address's size.
   const end = text.includes("\n") ? text.indexOf("\n") : text.length;
   return (

@@ -7,7 +7,7 @@ import { CTT_DL_WINDOW } from "@/lib/standards/ctt";
 import { DIN_5008_B } from "@/lib/standards/din5008";
 import { pageDimensions } from "@/lib/standards/page";
 import "@/lib/pdf/preview"; // sets the pdf.js worker
-import { Editor, type EditableField } from "./Editor";
+import { Editor } from "./Editor";
 import { PX_PER_MM } from "@/lib/standards/units";
 import { measureLayout } from "./measure";
 import { bodyGaps, lineHeightMm } from "./page-breaks";
@@ -26,7 +26,6 @@ const empty: LetterContent = {
   infoBlock: "",
   subject: "",
   body: "",
-  date: "",
   logo: null,
 };
 
@@ -48,7 +47,7 @@ function Harness({
     <Editor
       standard={shown}
       content={content}
-      onChange={(field: EditableField, value) => setContent((c) => ({ ...c, [field]: value }))}
+      onChange={(field, value) => setContent((c) => ({ ...c, [field]: value }))}
       onLogo={onLogo}
       hasLetterFont={false}
       showGuides={showGuides}
@@ -251,18 +250,8 @@ describe("Editor", () => {
     expect(screen.queryByTestId("overflow-body")).not.toBeInTheDocument();
   });
 
-  it("keeps the Letter date as its own line below the Info block", async () => {
-    render(<Harness initial={{ infoBlock: "Ihr Zeichen: xy", date: "28.11.2026" }} />);
-    const date = screen.getByRole("textbox", { name: "Date" });
-    await selectAll(date);
-    await userEvent.keyboard("01.12.2026");
-
-    const lines = measure()[0]!.filter((l) => l.x >= standard.zones.infoBlock.x - 0.5);
-    expect(lines.map((l) => l.runs[0]!.text)).toEqual(["Ihr Zeichen: xy", "01.12.2026"]);
-  });
-
   it("sets the Info block heading at the Return address's size and the rest at the Info block's", () => {
-    render(<Harness initial={{ infoBlock: "Muster GmbH\nIhr Zeichen: xy", date: "28.11.2026" }} />);
+    render(<Harness initial={{ infoBlock: "Muster GmbH\nIhr Zeichen: xy\n28.11.2026" }} />);
 
     const lines = measure()[0]!.filter((l) => l.x >= standard.zones.infoBlock.x - 0.5);
     expect(lines.map((l) => [l.runs[0]!.text, Math.round(l.runs[0]!.fontSize)])).toEqual([
@@ -335,14 +324,16 @@ describe("Editor", () => {
   it.each([
     ["returnAddress", "Return address"],
     ["address", "Address"],
-    ["infoBlock", "Date"],
+    ["infoBlock", "Info block"],
     ["subject", "Subject"],
   ] as const)(
     "puts the caret at the end of its Field when the writer clicks below its text in the %s Zone",
     async (zone, label) => {
       // Two lines in the Address, so the caret must jump lines to reach the end; one line elsewhere.
       render(
-        <Harness initial={{ returnAddress: "ab", address: "a\nb", date: "ab", subject: "ab" }} />,
+        <Harness
+          initial={{ returnAddress: "ab", address: "a\nb", infoBlock: "ab", subject: "ab" }}
+        />,
       );
       // Bottom-left: below the text, but left of where it ends.
       const box = screen.getByTestId(`zone-${zone}`).getBoundingClientRect();
@@ -353,12 +344,6 @@ describe("Editor", () => {
       expect(screen.getByRole("textbox", { name: label })).toHaveTextContent(/^a\s?bX$/);
     },
   );
-
-  it("focuses the Info block, not the Letter date, when the writer clicks the top of its Zone", async () => {
-    render(<Harness initial={{ infoBlock: "Ihr Zeichen", date: "28.11.2026" }} />);
-    await userEvent.click(screen.getByTestId("zone-infoBlock"), { position: { x: 2, y: 2 } });
-    expect(screen.getByRole("textbox", { name: "Info block" })).toHaveFocus();
-  });
 
   /** Clicks the paper at a point given in mm from its top-left corner. */
   async function clickPaper(x: number, y: number) {

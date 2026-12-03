@@ -99,8 +99,7 @@ const pdf = await renderLetter({
   standard: "din-5008-b", // or "din-5008-a", "us-10-window", or your own Standard object
   returnAddress: "Muster GmbH · Hauptstr. 1 · 12345 Berlin",
   address: "Herr Max Muster\nBeispielweg 2\n54321 Köln",
-  infoBlock: "Ihr Zeichen: ab",
-  date: "30.11.2026", // printed as given
+  infoBlock: "Ihr Zeichen: ab\n30.11.2026",
   subject: "Angebot",
   body: "Sehr geehrter Herr Muster,\n\n…",
   logo: pngBytes, // optional: bytes or a data URL
