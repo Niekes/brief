@@ -32,4 +32,5 @@ export const CTT_DL_WINDOW: LetterStandard = {
     { x: 5, y: 148.5, length: 8 },
     { x: 5, y: 198, length: 5 },
   ],
+  pageWord: "Página",
 };

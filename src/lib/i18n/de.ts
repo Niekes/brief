@@ -19,6 +19,8 @@ export const de: Dictionary = {
   letter: "Brief",
   snippets: "Snippets",
   view: "Ansicht",
+  pageNumber: "Seitenzahl",
+  pageNumberNone: "Keine",
   uploadFont: "Hochladen…",
   theme: "Design",
   themeLight: "Hell",

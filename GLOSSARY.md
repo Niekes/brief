@@ -60,6 +60,10 @@ _Avoid_: Download, save, print
 The point where the Body leaves one page and continues on the next. The Editor marks it with a dotted line across the page edge.
 _Avoid_: Page boundary, separator
 
+**Page number**:
+The number printed on every page of a letter that runs to more than one page, page 1 included, in the format the writer picks: with the total (2/3), with a word (Page 2) or alone (2). The word comes from the Standard, never from the Interface language. A one-page letter has none, and the writer can turn it off.
+_Avoid_: Pagination, page counter, footer, Seitenzahl
+
 **Letter font**:
 The single typeface the whole letter is set in: a Built-in font (Inter by default) or one the writer supplies.
 _Avoid_: Custom font, typeface setting

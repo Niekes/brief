@@ -18,6 +18,8 @@ export const en = {
   letter: "Letter",
   snippets: "Snippets",
   view: "View",
+  pageNumber: "Page number",
+  pageNumberNone: "None",
   uploadFont: "Upload…",
   theme: "Theme",
   themeLight: "Light",

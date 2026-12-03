@@ -19,6 +19,8 @@ export const pt: Dictionary = {
   letter: "Carta",
   snippets: "Trechos",
   view: "Exibir",
+  pageNumber: "Número de página",
+  pageNumberNone: "Nenhum",
   uploadFont: "Enviar…",
   theme: "Tema",
   themeLight: "Claro",

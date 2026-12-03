@@ -15,6 +15,12 @@ import { pickFile } from "@/lib/files/pick-file";
 import type { LetterStandard, TextZone, TextZoneId, Zone } from "@/lib/standards/types";
 import { fixedZones, headingSize } from "@/lib/standards/zones";
 import { pageDimensions } from "@/lib/standards/page";
+import {
+  pageNumberParts,
+  pageNumberStyle,
+  pageNumberZone,
+  type PageNumberFormat,
+} from "@/lib/standards/page-number";
 import { fontStack } from "@/lib/fonts";
 import { PX_PER_MM } from "@/lib/standards/units";
 import { bodyGaps, type Gap } from "./page-breaks";
@@ -32,6 +38,8 @@ export interface EditorProps {
   onLogo: (file: File) => void;
   hasLetterFont: boolean;
   showGuides: boolean;
+  /** How the Page number reads; null shows none. */
+  pageNumber: PageNumberFormat | null;
   /** The page column, from which the PDF's lines are measured. */
   paperRef: Ref<HTMLDivElement>;
   /** Hears which fixed Fields are in Overflow, whenever that changes. */
@@ -251,6 +259,31 @@ function PaperMarks({ standard, pages }: { standard: LetterStandard; pages: numb
   );
 }
 
+/** The Page number in each page's bottom margin, once the letter runs to more than one page. */
+function PageNumbers({
+  standard,
+  pages,
+  format,
+}: {
+  standard: LetterStandard;
+  pages: number;
+  format: PageNumberFormat | null;
+}) {
+  if (!format || pages < 2) return null;
+  const zone = pageNumberZone(standard);
+  const { height } = pageDimensions(standard);
+  return Array.from({ length: pages }, (_, i) => (
+    <div
+      key={i}
+      data-testid="page-number"
+      className="pointer-events-none absolute"
+      style={{ ...pageNumberStyle(standard), left: mm(zone.x), top: mm(i * height + zone.y) }}
+    >
+      {pageNumberParts(format, standard, i + 1, pages).join("")}
+    </div>
+  ));
+}
+
 /** The white sheet, as tall as its pages, with the Page breaks and marks drawn on it. */
 function Paper({
   standard,
@@ -327,6 +360,7 @@ export function Editor({
   onLogo,
   hasLetterFont,
   showGuides,
+  pageNumber,
   paperRef,
   onOverflow,
 }: EditorProps) {
@@ -373,6 +407,7 @@ export function Editor({
           <div ref={zoneRef("body")}>{field("body", standard.zones.body)}</div>
         </div>
         <OverflowMarks standard={standard} overflow={overflow} />
+        <PageNumbers standard={standard} pages={pages} format={pageNumber} />
       </Paper>
     </>
   );

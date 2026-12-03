@@ -1,3 +1,4 @@
+import type { PageNumberFormat } from "@/lib/standards/page-number";
 import type { LetterStandard, TextZoneId } from "@/lib/standards/types";
 
 /** One text per Field, plus the Letter date and an optional logo as a data URL. */
@@ -34,4 +35,6 @@ export interface LetterDocument {
   layout: LetterLayout;
   logo: string | null;
   font: LetterFont | null;
+  /** How the Page number reads; null prints none. */
+  pageNumber: PageNumberFormat | null;
 }

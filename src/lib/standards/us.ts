@@ -27,4 +27,5 @@ export const US_10_WINDOW: LetterStandard = {
   },
   // US letters carry no printed fold or hole marks.
   marks: [],
+  pageWord: "Page",
 };

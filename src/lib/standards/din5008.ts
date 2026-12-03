@@ -26,6 +26,7 @@ function din5008(form: "A" | "B", addressTop: number): LetterStandard {
       { x: 5, y: 148.5, length: 8 },
       { x: 5, y: 210 + shift, length: 5 },
     ],
+    pageWord: "Seite",
   };
 }
 

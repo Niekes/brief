@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
-import { measure, render } from "takumi-pdf";
+import { createElement, type CSSProperties, type ReactNode } from "react";
+import { measure, PageNumber, render, TotalPages } from "takumi-pdf";
 import { fontStack, letterFonts, type BuiltInFont } from "../fonts";
 import { getStandard, listStandards } from "../standards/registry";
 import {
@@ -10,11 +10,18 @@ import {
   type Zone,
 } from "../standards/types";
 import { fixedZones, headingSize } from "../standards/zones";
+import {
+  PAGE_NUMBER_FORMATS,
+  pageNumberParts,
+  pageNumberStyle,
+  pageNumberZone,
+  type PageNumberFormat,
+} from "../standards/page-number";
 import { pageDimensions } from "../standards/page";
 import { PX_PER_MM } from "../standards/units";
 
 export { listStandards };
-export type { BuiltInFont, LetterStandard };
+export type { BuiltInFont, LetterStandard, PageNumberFormat };
 
 /** A letter to render. Every text is plain text; `\n` starts a new line. */
 export interface Letter {
@@ -35,6 +42,11 @@ export interface Letter {
    * file. Inter is the default and fills in characters the font lacks.
    */
   font?: BuiltInFont | Uint8Array | ArrayBuffer;
+  /**
+   * Prints a Page number on every page of a letter that runs to more than one page, read as "2/3"
+   * (`total`), "Seite 2" (`word`, in the Standard's word) or "2" (`number`). Left out, none.
+   */
+  pageNumber?: PageNumberFormat;
 }
 
 /** Thrown when text does not fit its fixed Zone; nothing is ever cut off silently. */
@@ -91,8 +103,28 @@ const placed = (zone: Zone, standard: LetterStandard): CSSProperties => ({
   overflow: "hidden",
 });
 
+/** The Page number, from takumi's page counters: a fixed box repeats on every page. */
+function pageNumberElement(format: PageNumberFormat, standard: LetterStandard, family: string) {
+  const style: CSSProperties = {
+    ...placed(pageNumberZone(standard), standard),
+    ...pageNumberStyle(standard),
+    position: "fixed",
+    fontFamily: family,
+  };
+  return createElement(
+    "div",
+    { style },
+    ...pageNumberParts(format, standard, <PageNumber />, <TotalPages />),
+  );
+}
+
 // takumi breaks lines and pages itself here: there is no Editor to measure (docs/adr/0004).
-function letterElement(letter: Letter, standard: LetterStandard, family: string) {
+function letterElement(
+  letter: Letter,
+  standard: LetterStandard,
+  family: string,
+  pageNumber: PageNumberFormat | undefined,
+) {
   const { body } = standard.zones;
   const logo = typeof letter.logo === "string" ? letter.logo : letter.logo && LOGO_SRC;
   return (
@@ -132,6 +164,7 @@ function letterElement(letter: Letter, standard: LetterStandard, family: string)
         </div>
       ))}
       <div style={textStyle(standard, "body", body, family)}>{letter.body}</div>
+      {pageNumber ? pageNumberElement(pageNumber, standard, family) : null}
     </div>
   );
 }
@@ -141,6 +174,9 @@ function checkTexts(letter: Letter) {
     if (letter[id] !== undefined && typeof letter[id] !== "string") {
       throw new TypeError(`${id} must be a string`);
     }
+  }
+  if (letter.pageNumber !== undefined && !PAGE_NUMBER_FORMATS.includes(letter.pageNumber)) {
+    throw new TypeError(`pageNumber must be one of ${PAGE_NUMBER_FORMATS.join(", ")}`);
   }
 }
 
@@ -154,22 +190,26 @@ export async function renderLetter(letter: Letter): Promise<Uint8Array> {
   const family = fontStack(letter.font !== undefined && letter.font !== "Inter");
   const fonts = await letterFonts(letter.font);
 
-  const zones = fixedZones(standard);
-  const heights = await Promise.all(
-    zones.map(async ([id, zone]) => {
-      const node = (
-        <div style={textStyle(standard, id, zone, family)}>{textOf(letter, standard, id)}</div>
-      );
-      return (await measure(node, { size, fonts })).height;
-    }),
-  );
-  // 0.5 px of slack absorbs rounding in the layout engine.
-  const overflows = zones
-    .filter(([, zone], i) => heights[i]! > zone.height * PX_PER_MM + 0.5)
-    .map(([id]) => id);
-  if (overflows.length) throw new OverflowError(overflows);
+  const runsOver = async (id: TextZoneId, zone: TextZone) => {
+    const node = (
+      <div style={textStyle(standard, id, zone, family)}>{textOf(letter, standard, id)}</div>
+    );
+    // 0.5 px of slack absorbs rounding in the layout engine.
+    return (await measure(node, { size, fonts })).height > zone.height * PX_PER_MM + 0.5;
+  };
 
-  return render(letterElement(letter, standard, family), {
+  const zones = fixedZones(standard);
+  const over = await Promise.all(zones.map(([id, zone]) => runsOver(id, zone)));
+  const overflows = zones.filter((_, i) => over[i]).map(([id]) => id);
+  if (overflows.length) throw new OverflowError(overflows);
+  // Only a Body taller than its room down to page 1's bottom margin gets a second page, and with it
+  // a Page number. takumi pages by that room, not by the Body Zone's height.
+  const { body } = standard.zones;
+  const room = { ...body, height: height - standard.margins.bottom - body.y };
+  const pageNumber =
+    letter.pageNumber && (await runsOver("body", room)) ? letter.pageNumber : undefined;
+
+  return render(letterElement(letter, standard, family, pageNumber), {
     size,
     margin: {
       top: standard.margins.top * PX_PER_MM,

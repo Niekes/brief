@@ -280,6 +280,27 @@ describe("App", () => {
     expect(entry("File")).toHaveFocus();
   });
 
+  it("numbers the pages as picked under Letter, in the Editor and the export", async () => {
+    await renderApp();
+    await userEvent.click(field("Body"));
+    document.execCommand("insertText", false, "Zeile\n".repeat(50));
+    await waitFor(() => expect(screen.getAllByTestId("page-break")).toHaveLength(1));
+    expect(screen.queryByTestId("page-number")).not.toBeInTheDocument();
+
+    // The choices read as they print under the Standard: DIN 5008 says "Seite".
+    await menu("Letter", "Page number: None");
+    expect([entry("1/2"), entry("Seite 1"), entry("1")]).not.toContain(undefined);
+    await menu("1/2");
+    expect(screen.getAllByTestId("page-number").map((n) => n.textContent)).toEqual(["1/2", "2/2"]);
+
+    await exportPdf();
+    expect(lastDoc().pageNumber).toBe("total");
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await menu("Letter", "Page number: 1/2", "None");
+    expect(screen.queryByTestId("page-number")).not.toBeInTheDocument();
+  });
+
   it("toggles the Guides", async () => {
     await renderApp();
     expect(screen.getByTestId("guide-address")).toBeInTheDocument();

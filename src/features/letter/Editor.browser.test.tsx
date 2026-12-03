@@ -12,6 +12,7 @@ import { PX_PER_MM } from "@/lib/standards/units";
 import { measureLayout } from "./measure";
 import { bodyGaps, lineHeightMm } from "./page-breaks";
 import { renderLetterToBytes } from "./render";
+import type { PageNumberFormat } from "@/lib/standards/page-number";
 import type { LetterStandard } from "@/lib/standards/types";
 import type { LetterContent } from "./types";
 
@@ -34,11 +35,13 @@ function Harness({
   onLogo = () => {},
   showGuides = true,
   standard: shown = standard,
+  pageNumber = null,
 }: {
   initial: Partial<LetterContent>;
   onLogo?: (file: File) => void;
   showGuides?: boolean;
   standard?: LetterStandard;
+  pageNumber?: PageNumberFormat | null;
 }) {
   const [content, setContent] = useState({ ...empty, ...initial });
   return (
@@ -49,6 +52,7 @@ function Harness({
       onLogo={onLogo}
       hasLetterFont={false}
       showGuides={showGuides}
+      pageNumber={pageNumber}
       paperRef={paper}
     />
   );
@@ -110,7 +114,7 @@ describe("Editor", () => {
     expect(layout[0]!.find((l) => l.runs[0]!.text === "Angebot")!.runs[0]!.bold).toBe(true);
 
     const pdf = await pdfLines(
-      await renderLetterToBytes({ standard, layout, logo: null, font: null }),
+      await renderLetterToBytes({ standard, layout, logo: null, font: null, pageNumber: null }),
     );
     for (const line of layout[0]!) {
       const printed = pdf[0]!.find((p) => p.text === line.runs[0]!.text);
@@ -185,6 +189,44 @@ describe("Editor", () => {
 
     await waitFor(() => expect(screen.getAllByTestId("page-break")).toHaveLength(1));
     expect(measure()[1]![0]!.runs[0]!.text).toBe("weiter");
+  });
+
+  it("numbers every page once the Body runs onto a second one, and drops the numbers again", async () => {
+    const lines = Array.from({ length: 50 }, (_, i) => `Zeile ${i}`).join("\n");
+    render(<Harness initial={{ body: lines }} pageNumber="total" />);
+    await waitFor(() => expect(screen.getAllByTestId("page-number")).toHaveLength(2));
+
+    const numbers = screen.getAllByTestId("page-number");
+    expect(numbers.map((n) => n.textContent)).toEqual(["1/2", "2/2"]);
+    // Each one sits in its own page's bottom margin, and the measured letter leaves it out.
+    const top = paper.current!.getBoundingClientRect().top;
+    for (const [i, n] of numbers.entries()) {
+      const text = document.createRange();
+      text.selectNodeContents(n);
+      const y = (text.getBoundingClientRect().top - top) / PX_PER_MM;
+      expect(y).toBeGreaterThan((i + 1) * PAGE_HEIGHT - standard.margins.bottom);
+      expect(y).toBeLessThan((i + 1) * PAGE_HEIGHT);
+    }
+    expect(
+      measure()
+        .flat()
+        .map((l) => l.runs[0]!.text),
+    ).not.toContain("1/2");
+
+    await selectAll(screen.getByRole("textbox", { name: "Body" }));
+    await userEvent.keyboard("kurz");
+    await waitFor(() => expect(screen.queryByTestId("page-number")).not.toBeInTheDocument());
+  });
+
+  it("keeps a page that holds only blank lines, so the PDF has every page the Editor numbers", async () => {
+    render(
+      <Harness
+        initial={{ body: `${"Zeile\n".repeat(30)}${"\n".repeat(30)}` }}
+        pageNumber="total"
+      />,
+    );
+    await waitFor(() => expect(screen.getAllByTestId("page-number")).toHaveLength(2));
+    expect(measure()).toHaveLength(2);
   });
 
   it("marks a fixed Zone red when its Field runs over, and clears it again", async () => {
@@ -381,6 +423,7 @@ describe("Editor", () => {
         onLogo={() => {}}
         hasLetterFont
         showGuides={false}
+        pageNumber={null}
         paperRef={paper}
       />,
     );
@@ -393,6 +436,7 @@ describe("Editor", () => {
           onLogo={() => {}}
           hasLetterFont
           showGuides={false}
+          pageNumber={null}
           paperRef={paper}
         />,
       ),

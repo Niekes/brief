@@ -4,7 +4,13 @@ import type { LetterStandard, Mark, Zone } from "./types";
 // address field (margins, Subject and Body spacing, Letterhead column) follows DIN 5008.
 // `window` is the address field: a 5 mm Return address strip on top, the Address below it.
 // With the window on the right, the Info block takes the left column instead.
-function windowStandard(id: string, label: string, window: Zone, marks: Mark[]): LetterStandard {
+function windowStandard(
+  id: string,
+  label: string,
+  window: Zone,
+  marks: Mark[],
+  pageWord: string,
+): LetterStandard {
   const { x, y, width, height } = window;
   const subjectTop = y + height + 8.46;
   const bodyTop = subjectTop + 12.7;
@@ -25,6 +31,7 @@ function windowStandard(id: string, label: string, window: Zone, marks: Mark[]):
       body: { x: 25, y: bodyTop, width: 165, height: 297 - bottom - bodyTop, fontSize: 11 },
     },
     marks,
+    pageWord,
   };
 }
 
@@ -36,12 +43,14 @@ export const SN_010130_LEFT = windowStandard(
   "SN 010130 Window Left",
   { x: 20, y: 47, width: 75, height: 34 },
   C5_HALF_FOLD,
+  "Seite",
 );
 export const SN_010130_RIGHT = windowStandard(
   "sn-010130-right",
   "SN 010130 Window Right",
   { x: 117, y: 47, width: 85, height: 34 },
   C5_HALF_FOLD,
+  "Seite",
 );
 
 // NEN 1026 is paywalled: numbers from Eijkhout's `brief` LaTeX class (CTAN ntgclass), which
@@ -56,10 +65,12 @@ export const NEN_1026_LEFT = windowStandard(
   "NEN 1026 Window Left",
   { x: 33, y: 50, width: 83, height: 40 },
   NEN_MARKS,
+  "Pagina",
 );
 export const NEN_1026_RIGHT = windowStandard(
   "nen-1026-right",
   "NEN 1026 Window Right",
   { x: 109, y: 50, width: 76, height: 40 },
   NEN_MARKS,
+  "Pagina",
 );

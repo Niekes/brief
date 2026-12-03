@@ -40,4 +40,6 @@ export interface LetterStandard {
    */
   zones: Omit<Record<TextZoneId, TextZone>, "returnAddress"> & { returnAddress?: TextZone };
   marks: Mark[];
+  /** The word before the Page number, such as "Seite" in "Seite 2". Left out, it is "Page". */
+  pageWord?: string;
 }

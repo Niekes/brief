@@ -49,10 +49,7 @@ export default function App() {
             previewing={preview !== null}
             showGuides={showGuides}
             onToggleGuides={() => setShowGuides((on) => !on)}
-            standardId={letter.standardId}
-            onStandardChange={letter.setStandardId}
-            font={letter.font}
-            snippets={letter.snippets}
+            letter={letter}
             onExport={() => void (async () => setExporting(preview ?? (await letter.measure())))()}
           />
         </AppBar>
@@ -67,6 +64,7 @@ export default function App() {
                 onLogo={letter.setLogoFile}
                 hasLetterFont={letter.font.font !== null}
                 showGuides={showGuides}
+                pageNumber={letter.pageNumber}
                 paperRef={paperRef}
                 onOverflow={setOverflow}
               />

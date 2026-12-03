@@ -14,6 +14,7 @@ const doc = (pages: number): LetterDocument => ({
   layout: Array.from({ length: pages }, () => [line(100)]),
   logo: null,
   font: null,
+  pageNumber: null,
 });
 
 const A4 = { width: 210, height: 297 };

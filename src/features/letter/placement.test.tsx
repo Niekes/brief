@@ -47,7 +47,7 @@ const line = (x: number, y: number, text: string, bold = false): Line => ({
 describe.each(listStandards().map((s) => [s.label, s] as const))("%s", (_label, standard) => {
   const lineHeight = standard.lineHeight * PT_TO_MM;
   const render = (layout: LetterLayout) =>
-    renderLetterToBytes({ standard, layout, logo: null, font: null });
+    renderLetterToBytes({ standard, layout, logo: null, font: null, pageNumber: null });
 
   it("draws every line on its page with its baseline inside its line box", async () => {
     const { address, subject, body } = standard.zones;

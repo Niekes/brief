@@ -12,6 +12,7 @@ const doc = (pages: number): LetterDocument => ({
   ]),
   logo: null,
   font: null,
+  pageNumber: null,
 });
 
 describe("ExportDialog", () => {
