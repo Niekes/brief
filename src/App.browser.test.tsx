@@ -234,7 +234,10 @@ describe("App", () => {
   it("shows the letter as printed in the Preview tab, without editing tools", async () => {
     await renderApp();
     await type("Subject", "Angebot");
-    await menu("View", "Preview");
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    expect(tab("Editor")).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(tab("Preview"));
+    await waitFor(() => expect(tab("Preview")).toHaveAttribute("aria-selected", "true"));
 
     expect(await screen.findByText(/Generating preview|Error/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Body" })).not.toBeInTheDocument();
@@ -243,15 +246,21 @@ describe("App", () => {
     await userEvent.keyboard("{Escape}");
     await menu("View");
     expect(entry("Show guides")).toHaveAttribute("data-disabled");
+    // The tabs are the only way to switch, so View no longer offers it.
+    expect(entry("Editor")).toBeUndefined();
     await userEvent.keyboard("{Escape}");
     expect(printed()).toContain("Angebot");
+
+    // One click measures and renders the letter once.
+    expect(renderLetterToBytes).toHaveBeenCalledTimes(1);
 
     // Exporting from the Preview prints exactly what it shows.
     const shown = lastDoc();
     await exportPdf();
     expect(lastDoc()).toBe(shown);
 
-    await menu("View", "Editor");
+    // The closing Export dialog hides the page from assistive tech until it is gone.
+    await userEvent.click(await screen.findByRole("tab", { name: "Editor" }));
     expect(field("Subject")).toHaveTextContent("Angebot");
   });
 

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { AppMenubar, type AppMenuEntry } from "@/components/app-menubar";
+import { AppTabList } from "@/components/app-tabs";
 import { pickFile } from "@/lib/files/pick-file";
 import { BUILT_IN_FONTS, type BuiltInFont } from "@/lib/fonts";
 import { listStandards } from "@/lib/standards/registry";
@@ -11,8 +12,6 @@ import type { useSnippets } from "./useSnippets";
 
 export interface EditorBarProps {
   previewing: boolean;
-  onEditor: () => void;
-  onPreview: () => void;
   showGuides: boolean;
   onToggleGuides: () => void;
   standardId: string;
@@ -84,19 +83,9 @@ function snippetsMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
   }));
 }
 
-/** Switches between the Editor and the Preview, and shows or hides the Guides. */
+/** Shows or hides the Guides. */
 function viewMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
   return [
-    {
-      kind: "radio",
-      value: p.previewing ? "preview" : "editor",
-      options: [
-        { value: "editor", label: t("editor") },
-        { value: "preview", label: t("preview") },
-      ],
-      onChange: (view) => (view === "preview" ? p.onPreview() : p.onEditor()),
-    },
-    { kind: "separator" },
     {
       kind: "check",
       label: t("showGuides"),
@@ -107,7 +96,10 @@ function viewMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
   ];
 }
 
-/** Every command that works on the letter; the ones that change it rest while the Preview shows. */
+/**
+ * Every command that works on the letter, the ones that change it resting while the Preview shows,
+ * and on the right the tabs that switch between the Editor and the Preview.
+ */
 export function EditorBar(props: EditorBarProps) {
   const { t } = useTranslation();
   return (
@@ -122,6 +114,13 @@ export function EditorBar(props: EditorBarProps) {
             { label: t("letter"), entries: letterMenu(props, t) },
             { label: t("snippets"), entries: snippetsMenu(props, t) },
             { label: t("view"), entries: viewMenu(props, t) },
+          ]}
+        />
+        <AppTabList
+          label={t("view")}
+          options={[
+            { value: "editor", label: t("editor") },
+            { value: "preview", label: t("preview") },
           ]}
         />
       </div>
