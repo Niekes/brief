@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { describe, expect, it, vi } from "vitest";
 import { getDocument } from "pdfjs-dist";
+import { CTT_DL_WINDOW } from "@/lib/standards/ctt";
 import { DIN_5008_B } from "@/lib/standards/din5008";
 import { pageDimensions } from "@/lib/standards/page";
 import "@/lib/pdf/preview"; // sets the pdf.js worker
@@ -11,6 +12,7 @@ import { PX_PER_MM } from "@/lib/standards/units";
 import { measureLayout } from "./measure";
 import { bodyGaps, lineHeightMm } from "./page-breaks";
 import { renderLetterToBytes } from "./render";
+import type { LetterStandard } from "@/lib/standards/types";
 import type { LetterContent } from "./types";
 
 const standard = DIN_5008_B;
@@ -31,15 +33,17 @@ function Harness({
   initial,
   onLogo = () => {},
   showGuides = true,
+  standard: shown = standard,
 }: {
   initial: Partial<LetterContent>;
   onLogo?: (file: File) => void;
   showGuides?: boolean;
+  standard?: LetterStandard;
 }) {
   const [content, setContent] = useState({ ...empty, ...initial });
   return (
     <Editor
-      standard={standard}
+      standard={shown}
       content={content}
       onChange={(field: EditableField, value) => setContent((c) => ({ ...c, [field]: value }))}
       onLogo={onLogo}
@@ -220,9 +224,28 @@ describe("Editor", () => {
 
     const lines = measure()[0]!.filter((l) => l.x >= standard.zones.infoBlock.x - 0.5);
     expect(lines.map((l) => [l.runs[0]!.text, Math.round(l.runs[0]!.fontSize)])).toEqual([
-      ["Muster GmbH", standard.zones.returnAddress.fontSize],
+      ["Muster GmbH", standard.zones.returnAddress!.fontSize],
       ["Ihr Zeichen: xy", standard.zones.infoBlock.fontSize],
       ["28.11.2026", standard.zones.infoBlock.fontSize],
+    ]);
+  });
+
+  it("shows no Return address under a Standard without one, and keeps the Info block heading small", () => {
+    render(
+      <Harness
+        standard={CTT_DL_WINDOW}
+        initial={{
+          returnAddress: "Muster GmbH · Hauptstr. 1",
+          infoBlock: "Muster GmbH\nIhr Zeichen: xy",
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole("textbox", { name: "Return address" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("guide-returnAddress")).not.toBeInTheDocument();
+    expect(measure()[0]!.map((l) => [l.runs[0]!.text, Math.round(l.runs[0]!.fontSize)])).toEqual([
+      ["Muster GmbH", 8],
+      ["Ihr Zeichen: xy", CTT_DL_WINDOW.zones.infoBlock.fontSize],
     ]);
   });
 

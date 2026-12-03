@@ -53,6 +53,11 @@ describe.each(listStandards().map((s) => [s.label, s] as const))("%s", (_label, 
     for (const [id, text] of expected) {
       const zone = standard.zones[id];
       const found = items.find((i) => i.text === text);
+      // A Standard without the Zone prints nothing of the Field (CTT DL Window: Return address).
+      if (!zone) {
+        expect(found, text).toBeUndefined();
+        continue;
+      }
       expect(found, text).toBeDefined();
       expect(found!.page).toBe(1);
       expect(Math.abs(found!.left - zone.x), text).toBeLessThan(TOLERANCE);
@@ -74,7 +79,7 @@ describe("renderLetter", () => {
     );
     const size = (text: string) => Math.round(items.find((i) => i.text === text)!.size);
 
-    expect(size("Muster GmbH")).toBe(standard!.zones.returnAddress.fontSize);
+    expect(size("Muster GmbH")).toBe(standard!.zones.returnAddress!.fontSize);
     expect(size("Ihr Zeichen: ab")).toBe(standard!.zones.infoBlock.fontSize);
     expect(size("30.11.2026")).toBe(standard!.zones.infoBlock.fontSize);
   });

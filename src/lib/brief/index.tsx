@@ -2,7 +2,14 @@ import type { CSSProperties, ReactNode } from "react";
 import { measure, render } from "takumi-pdf";
 import { fontStack, letterFonts, type BuiltInFont } from "../fonts";
 import { getStandard, listStandards } from "../standards/registry";
-import { FIXED_ZONES, type LetterStandard, type TextZoneId, type Zone } from "../standards/types";
+import {
+  FIXED_ZONES,
+  type LetterStandard,
+  type TextZone,
+  type TextZoneId,
+  type Zone,
+} from "../standards/types";
+import { fixedZones, headingSize } from "../standards/zones";
 import { pageDimensions } from "../standards/page";
 import { PX_PER_MM } from "../standards/units";
 
@@ -13,6 +20,7 @@ export type { BuiltInFont, LetterStandard };
 export interface Letter {
   /** A built-in Standard's id (see `listStandards()`) or your own Standard. */
   standard: string | LetterStandard;
+  /** Left out under a Standard without a Return address, such as CTT DL Window. */
   returnAddress?: string;
   address?: string;
   infoBlock?: string;
@@ -49,16 +57,18 @@ function textOf(letter: Letter, standard: LetterStandard, id: TextZoneId): React
   const end = text.includes("\n") ? text.indexOf("\n") : text.length;
   return (
     <>
-      <span style={{ fontSize: `${standard.zones.returnAddress.fontSize}pt` }}>
-        {text.slice(0, end)}
-      </span>
+      <span style={{ fontSize: `${headingSize(standard)}pt` }}>{text.slice(0, end)}</span>
       {text.slice(end)}
     </>
   );
 }
 
-function textStyle(standard: LetterStandard, id: TextZoneId, family: string): CSSProperties {
-  const zone = standard.zones[id];
+function textStyle(
+  standard: LetterStandard,
+  id: TextZoneId,
+  zone: TextZone,
+  family: string,
+): CSSProperties {
   return {
     fontFamily: family,
     width: mm(zone.width),
@@ -113,15 +123,15 @@ function letterElement(letter: Letter, standard: LetterStandard, family: string)
           }}
         />
       ) : null}
-      {FIXED_ZONES.map((id) => (
+      {fixedZones(standard).map(([id, zone]) => (
         <div
           key={id}
-          style={{ ...textStyle(standard, id, family), ...placed(standard.zones[id], standard) }}
+          style={{ ...textStyle(standard, id, zone, family), ...placed(zone, standard) }}
         >
           {textOf(letter, standard, id)}
         </div>
       ))}
-      <div style={textStyle(standard, "body", family)}>{letter.body}</div>
+      <div style={textStyle(standard, "body", body, family)}>{letter.body}</div>
     </div>
   );
 }
@@ -144,18 +154,19 @@ export async function renderLetter(letter: Letter): Promise<Uint8Array> {
   const family = fontStack(letter.font !== undefined && letter.font !== "Inter");
   const fonts = await letterFonts(letter.font);
 
+  const zones = fixedZones(standard);
   const heights = await Promise.all(
-    FIXED_ZONES.map(async (id) => {
+    zones.map(async ([id, zone]) => {
       const node = (
-        <div style={textStyle(standard, id, family)}>{textOf(letter, standard, id)}</div>
+        <div style={textStyle(standard, id, zone, family)}>{textOf(letter, standard, id)}</div>
       );
       return (await measure(node, { size, fonts })).height;
     }),
   );
   // 0.5 px of slack absorbs rounding in the layout engine.
-  const overflows = FIXED_ZONES.filter(
-    (id, i) => heights[i]! > standard.zones[id].height * PX_PER_MM + 0.5,
-  );
+  const overflows = zones
+    .filter(([, zone], i) => heights[i]! > zone.height * PX_PER_MM + 0.5)
+    .map(([id]) => id);
   if (overflows.length) throw new OverflowError(overflows);
 
   return render(letterElement(letter, standard, family), {

@@ -21,7 +21,7 @@ _Avoid_: Toolbar, menubar, Menüleiste
 ## Standards and layout
 
 **Standard**:
-A rule set that fixes paper size and where each part of a letter sits on the page, such as DIN 5008 Form B. Most are published letter standards; US #10 Window is derived from the postal service's window envelope, because the US publishes no letter standard.
+A rule set that fixes paper size and where each part of a letter sits on the page, such as DIN 5008 Form B. Most are published letter standards. US #10 Window and CTT DL Window are derived from the postal service's window envelope instead: the US publishes no letter standard, and Portugal's (NP 5) is no longer available.
 _Avoid_: Norm, template, layout
 
 **Page size**:
@@ -83,7 +83,7 @@ One piece of letter content the writer fills in, placed in exactly one Zone.
 _Avoid_: Input, section
 
 **Return address**:
-The single line with the sender's address shown above the recipient address, visible through the envelope window.
+The single line with the sender's address shown above the recipient address, visible through the envelope window. Not every Standard has one: CTT DL Window leaves it out, because CTT allows only the recipient's address in the window.
 _Avoid_: Sender line, Absenderzeile
 
 **Address**:
@@ -95,7 +95,7 @@ The column beside the address, on the side the envelope window leaves free, that
 _Avoid_: Additional information, sidebar
 
 **Info block heading**:
-The first line of the Info block, printed as small as the Return address. Every line below it, including the Letter date, keeps the Info block's own size.
+The first line of the Info block, printed as small as the Return address, also under a Standard that has none. Every line below it, including the Letter date, keeps the Info block's own size.
 _Avoid_: Headline, head line, title
 
 **Letter date**:

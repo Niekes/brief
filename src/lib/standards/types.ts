@@ -15,7 +15,8 @@ export interface TextZone extends Zone {
 /** Zones with a fixed size on page 1; text that does not fit them overflows. */
 export const FIXED_ZONES = ["returnAddress", "address", "infoBlock", "subject"] as const;
 
-export type TextZoneId = (typeof FIXED_ZONES)[number] | "body";
+export type FixedZoneId = (typeof FIXED_ZONES)[number];
+export type TextZoneId = FixedZoneId | "body";
 
 /** A short horizontal line in the page margin, e.g. a fold or hole mark. */
 export interface Mark {
@@ -33,7 +34,10 @@ export interface LetterStandard {
   lineHeight: number; // pt, the distance between two baselines
 
   letterhead: Zone;
-  /** `body` marks where the body starts on page 1; it continues onto later pages. */
-  zones: Record<TextZoneId, TextZone>;
+  /**
+   * `body` marks where the body starts on page 1; it continues onto later pages. A Standard
+   * without a Return address (CTT DL Window) leaves `returnAddress` out.
+   */
+  zones: Omit<Record<TextZoneId, TextZone>, "returnAddress"> & { returnAddress?: TextZone };
   marks: Mark[];
 }

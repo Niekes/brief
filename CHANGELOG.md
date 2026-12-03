@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Letter standard CTT DL Window, for Portugal's DL window envelopes. It has no Return address, since CTT allows only the recipient's address in the window.
 - Dutch as an Interface language.
+
+### Changed
+
+- `LetterStandard.zones.returnAddress` is optional: a Standard without one leaves the Return address out.
 
 ## [0.1.0] - 2026-12-01
 
