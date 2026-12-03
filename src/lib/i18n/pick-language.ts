@@ -1,4 +1,4 @@
-const LANGUAGE_CODES = ["en", "de", "fr", "es", "pt"] as const;
+const LANGUAGE_CODES = ["en", "de", "fr", "es", "pt", "nl"] as const;
 export type Language = (typeof LANGUAGE_CODES)[number];
 
 const isLanguage = (code: string | null): code is Language =>

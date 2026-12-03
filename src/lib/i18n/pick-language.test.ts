@@ -21,6 +21,7 @@ describe("pickLanguage", () => {
 
   it("takes the first supported browser language on a first visit", () => {
     expect(pickLanguage(null, null, ["it-IT", "pt-BR", "de"])).toBe("pt");
+    expect(pickLanguage(null, null, ["nl-BE"])).toBe("nl");
   });
 
   it("falls back to English", () => {
