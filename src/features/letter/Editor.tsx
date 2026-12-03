@@ -12,14 +12,15 @@ import {
 import { useTranslation } from "react-i18next";
 import { AppButton } from "@/components/app-button";
 import { pickFile } from "@/lib/files/pick-file";
-import {
-  FIXED_ZONES,
-  type LetterStandard,
-  type TextZoneId,
-  type Zone,
-} from "@/lib/standards/types";
+import type { LetterStandard, TextZone, TextZoneId, Zone } from "@/lib/standards/types";
+import { fixedZones, headingSize } from "@/lib/standards/zones";
 import { pageDimensions } from "@/lib/standards/page";
-import { FIELDS } from "./fields";
+import {
+  pageNumberParts,
+  pageNumberStyle,
+  pageNumberZone,
+  type PageNumberFormat,
+} from "@/lib/standards/page-number";
 import { fontStack } from "@/lib/fonts";
 import { PX_PER_MM } from "@/lib/standards/units";
 import { bodyGaps, type Gap } from "./page-breaks";
@@ -28,15 +29,15 @@ import type { LetterContent } from "./types";
 
 const mm = (value: number) => `${value}mm`;
 
-export type EditableField = TextZoneId | "date";
-
 export interface EditorProps {
   standard: LetterStandard;
   content: LetterContent;
-  onChange: (field: EditableField, value: string) => void;
+  onChange: (field: TextZoneId, value: string) => void;
   onLogo: (file: File) => void;
   hasLetterFont: boolean;
   showGuides: boolean;
+  /** How the Page number reads; null shows none. */
+  pageNumber: PageNumberFormat | null;
   /** The page column, from which the PDF's lines are measured. */
   paperRef: Ref<HTMLDivElement>;
   /** Hears which fixed Fields are in Overflow, whenever that changes. */
@@ -92,7 +93,8 @@ function Guides({ standard }: { standard: LetterStandard }) {
   const { t } = useTranslation();
   const guides: Array<[TextZoneId | "letterhead", Zone]> = [
     ["letterhead", standard.letterhead],
-    ...FIELDS.map((id): [TextZoneId, Zone] => [id, standard.zones[id]]),
+    ...fixedZones(standard),
+    ["body", standard.zones.body],
   ];
   return guides.map(([id, zone]) => (
     <div
@@ -115,25 +117,26 @@ function OverflowMarks({
   standard: LetterStandard;
   overflow: TextZoneId[];
 }) {
-  return overflow.map((id) => (
-    <div
-      key={id}
-      data-testid={`overflow-${id}`}
-      className="pointer-events-none absolute bg-destructive/30"
-      style={{ ...placed(standard.zones[id]), height: mm(standard.zones[id].height) }}
-    />
-  ));
+  return fixedZones(standard)
+    .filter(([id]) => overflow.includes(id))
+    .map(([id, zone]) => (
+      <div
+        key={id}
+        data-testid={`overflow-${id}`}
+        className="pointer-events-none absolute bg-destructive/30"
+        style={{ ...placed(zone), height: mm(zone.height) }}
+      />
+    ));
 }
 
-function fieldStyle(standard: LetterStandard, id: EditableField): CSSProperties {
-  const zone = standard.zones[id === "date" ? "infoBlock" : id];
+function fieldStyle(standard: LetterStandard, id: TextZoneId, zone: TextZone): CSSProperties {
   return {
     fontSize: `${zone.fontSize}pt`,
     lineHeight: `${standard.lineHeight}pt`,
     minHeight: `${standard.lineHeight}pt`,
     fontWeight: id === "subject" ? 700 : 400,
     ...(id === "infoBlock" && {
-      "--first-line-size": `${standard.zones.returnAddress.fontSize}pt`,
+      "--first-line-size": `${headingSize(standard)}pt`,
     }),
   };
 }
@@ -210,9 +213,9 @@ function useZones(standard: LetterStandard) {
       const zones = zoneRefs.current;
       const bodyHeight = zones.get("body")!.offsetHeight / PX_PER_MM;
       setPages(1 + gaps.filter((gap) => gap.start < bodyHeight).length);
-      const over = FIXED_ZONES.filter(
-        (id) => zones.get(id)!.offsetHeight > standard.zones[id].height * PX_PER_MM + 0.5,
-      );
+      const over = fixedZones(standard)
+        .filter(([id, zone]) => zones.get(id)!.offsetHeight > zone.height * PX_PER_MM + 0.5)
+        .map(([id]) => id);
       setOverflow((prev) => (prev.join() === over.join() ? prev : over));
     };
     const observer = new ResizeObserver(check);
@@ -252,6 +255,32 @@ function PaperMarks({ standard, pages }: { standard: LetterStandard; pages: numb
       ))}
     </>
   );
+}
+
+/** The Page number in each page's bottom margin, once the letter runs to more than one page. */
+function PageNumbers({
+  standard,
+  pages,
+  format,
+}: {
+  standard: LetterStandard;
+  pages: number;
+  format: PageNumberFormat | null;
+}) {
+  const { t } = useTranslation();
+  if (!format || pages < 2) return null;
+  const zone = pageNumberZone(standard);
+  const { height } = pageDimensions(standard);
+  return Array.from({ length: pages }, (_, i) => (
+    <div
+      key={i}
+      data-testid="page-number"
+      className="pointer-events-none absolute"
+      style={{ ...pageNumberStyle(standard), left: mm(zone.x), top: mm(i * height + zone.y) }}
+    >
+      {pageNumberParts(format, t("pageWord"), i + 1, pages).join("")}
+    </div>
+  ));
 }
 
 /** The white sheet, as tall as its pages, with the Page breaks and marks drawn on it. */
@@ -330,6 +359,7 @@ export function Editor({
   onLogo,
   hasLetterFont,
   showGuides,
+  pageNumber,
   paperRef,
   onOverflow,
 }: EditorProps) {
@@ -338,13 +368,13 @@ export function Editor({
 
   useEffect(() => onOverflow?.(overflow), [overflow, onOverflow]);
 
-  const field = (id: EditableField) => (
+  const field = (id: TextZoneId, zone: TextZone) => (
     <Editable
       key={id}
-      label={id === "date" ? t("date") : t(`field.${id}`)}
+      label={t(`field.${id}`)}
       value={content[id]}
       onChange={(value) => onChange(id, value)}
-      style={fieldStyle(standard, id)}
+      style={fieldStyle(standard, id, zone)}
     />
   );
 
@@ -365,17 +395,17 @@ export function Editor({
         <Letterhead zone={standard.letterhead} logo={content.logo} onLogo={onLogo} />
         {/* Before the Fields, so a focused Field's ring paints over the Guide's border. */}
         {showGuides ? <Guides standard={standard} /> : null}
-        {FIXED_ZONES.map((id) => (
-          <FixedZone key={id} id={id} zone={standard.zones[id]} zoneRef={zoneRef(id)}>
-            {field(id)}
-            {id === "infoBlock" ? field("date") : null}
+        {fixedZones(standard).map(([id, zone]) => (
+          <FixedZone key={id} id={id} zone={zone} zoneRef={zoneRef(id)}>
+            {field(id, zone)}
           </FixedZone>
         ))}
         <div style={placed(standard.zones.body)}>
           <GapFloats gaps={gaps} />
-          <div ref={zoneRef("body")}>{field("body")}</div>
+          <div ref={zoneRef("body")}>{field("body", standard.zones.body)}</div>
         </div>
         <OverflowMarks standard={standard} overflow={overflow} />
+        <PageNumbers standard={standard} pages={pages} format={pageNumber} />
       </Paper>
     </>
   );

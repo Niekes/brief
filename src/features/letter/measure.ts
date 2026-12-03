@@ -36,7 +36,9 @@ function rawLines(field: HTMLElement): RawLine[] {
  */
 export function measureLayout(paper: HTMLElement, pageHeight: number): LetterLayout {
   const origin = paper.getBoundingClientRect();
-  const pages: LetterLayout = [[]];
+  // Every page the paper shows, also one that holds only blank lines: the PDF numbers the same.
+  const count = Math.round(origin.height / PX_PER_MM / pageHeight);
+  const pages: LetterLayout = Array.from({ length: count }, () => []);
   for (const field of paper.querySelectorAll<HTMLElement>("[contenteditable]")) {
     const style = getComputedStyle(field);
     const toPt = (px: string) => (parseFloat(px) * 72) / 96;
@@ -55,7 +57,6 @@ export function measureLayout(paper: HTMLElement, pageHeight: number): LetterLay
         y: y - page * pageHeight,
         runs: [{ text: trimmed, fontSize, bold }],
       };
-      while (pages.length <= page) pages.push([]);
       pages[page]!.push(line);
     }
   }

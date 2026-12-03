@@ -1,33 +1,43 @@
-import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { AppReveal } from "@/components/app-reveal";
 import { useLetterPdf } from "./useLetterPdf";
 import type { LetterDocument } from "./types";
 
 export interface PreviewProps {
   doc: LetterDocument;
+  /** The Page size of the letter's Standard, in mm. */
+  page: { width: number; height: number };
 }
 
 /** The exported letter itself, page by page, rendered once per letter it is given. */
-export function Preview({ doc }: PreviewProps) {
+export function Preview({ doc, page: { width, height } }: PreviewProps) {
   const { t } = useTranslation();
-  const pagesRef = useRef<HTMLDivElement>(null);
   const { pages, error } = useLetterPdf(doc);
-
-  useEffect(() => {
-    if (pages) pagesRef.current!.replaceChildren(...pages);
-  }, [pages]);
+  if (error) return <p className="mb-2 text-sm text-destructive">{error}</p>;
 
   return (
     <>
-      {!pages && !error ? (
-        <p className="mb-2 text-sm text-muted-foreground">{t("previewLoading")}</p>
-      ) : null}
-      {error ? <p className="mb-2 text-sm text-destructive">{error}</p> : null}
-      <div
-        ref={pagesRef}
-        data-testid="preview-pages"
-        className="flex flex-col items-center gap-4 [&>canvas]:max-w-full [&>canvas]:border"
-      />
+      {/* The shimmer shows the wait; without motion there is none, so the words show instead. */}
+      {!pages && (
+        <output className="mb-2 block text-sm text-muted-foreground sr-only motion-reduce:not-sr-only">
+          {t("previewLoading")}
+        </output>
+      )}
+      <div className="flex flex-col items-center gap-4">
+        {(pages ?? doc.layout).map((_, i) => (
+          // One reveal per page, so no shimmer canvas grows past what Safari allows.
+          <AppReveal key={i} loading={!pages}>
+            {/* White paper of the Page size: blank while the pdf is drawn, then holding its page,
+                so nothing moves when the pages arrive. */}
+            <div
+              data-testid="preview-page"
+              ref={(el) => pages && el?.replaceChildren(pages[i]!)}
+              className="max-w-full border bg-white [&>canvas]:w-full"
+              style={{ width: `${width}mm`, aspectRatio: `${width} / ${height}` }}
+            />
+          </AppReveal>
+        ))}
+      </div>
     </>
   );
 }

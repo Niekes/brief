@@ -1,15 +1,13 @@
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { DownloadIcon, Loader2Icon } from "lucide-react";
 import { AppButton } from "@/components/app-button";
 import { AppDialog } from "@/components/app-dialog";
 import { AppInput } from "@/components/app-input";
+import { AppReveal } from "@/components/app-reveal";
+import { REPO_URL, SPONSOR_URL } from "@/lib/links";
 import type { TextZoneId } from "@/lib/standards/types";
 import { useLetterPdf } from "./useLetterPdf";
 import type { LetterDocument } from "./types";
-
-const REPO_URL = "https://github.com/Niekes/brief";
-const SPONSOR_URL = "https://github.com/sponsors/niekes";
 
 export interface ExportDialogProps {
   /** The letter to export; null keeps the dialog closed. */
@@ -37,18 +35,25 @@ function downloadPdf(bytes: Uint8Array, name: string) {
 function FirstPage({
   bytes,
   pages,
+  error,
 }: {
   bytes: Uint8Array | undefined;
   pages: HTMLCanvasElement[] | undefined;
+  error: string | undefined;
 }) {
   const { t } = useTranslation();
-  const thumbnail = useMemo(() => pages?.[0]?.toDataURL(), [pages]);
+  const first = pages?.[0];
   return (
     <figure className="grid gap-1">
       {/* The paper stays white whatever the theme; the fade hides where the page goes on. */}
-      <div className="h-56 overflow-hidden rounded-md border bg-white mask-b-from-40%">
-        {thumbnail && <img src={thumbnail} alt={t("firstPage")} className="w-full" />}
-      </div>
+      <AppReveal loading={!first && !error}>
+        <div
+          role={first && "img"}
+          aria-label={first && t("firstPage")}
+          ref={(el) => first && el?.replaceChildren(first)}
+          className="h-56 overflow-hidden rounded-md border bg-white mask-b-from-40% [&>canvas]:w-full"
+        />
+      </AppReveal>
       {bytes && (
         <figcaption className="text-center text-xs text-muted-foreground tabular-nums">
           {pages && `${t("pages", { count: pages.length })} · `}
@@ -63,24 +68,25 @@ function FirstPage({
 function SponsorNote() {
   const { t } = useTranslation();
   return (
+    // Both links carry a border, the star's a clear one, so they stand equally tall.
     <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted p-3 text-sm">
       <span className="flex-1">💜 {t("enjoying")}</span>
       <a
-        className="rounded-md px-2 py-1 text-xs font-medium hover:bg-accent"
+        className="rounded-md border border-transparent px-2 py-1 text-xs font-medium hover:bg-accent outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
         href={REPO_URL}
         target="_blank"
         rel="noopener"
       >
-        ⭐ Star
+        ⭐ {t("star")}
       </a>
       {/* The GitHub Sponsors pink. */}
       <a
-        className="rounded-md border border-[#EA4AAA] px-2 py-1 text-xs font-medium text-[#EA4AAA] hover:bg-[#EA4AAA] hover:text-white"
+        className="rounded-md border border-[#EA4AAA] px-2 py-1 text-xs font-medium text-[#EA4AAA] hover:bg-[#EA4AAA] hover:text-white outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
         href={SPONSOR_URL}
         target="_blank"
         rel="noopener"
       >
-        Sponsor
+        {t("sponsor")}
       </a>
     </div>
   );
@@ -141,7 +147,8 @@ export function ExportDialog({
   onFileNameChange,
 }: ExportDialogProps) {
   const { t } = useTranslation();
-  const { bytes, pages, error } = useLetterPdf(doc);
+  // One pixel per pt: a thumbnail needs no more, and every page is drawn only for the count.
+  const { bytes, pages, error } = useLetterPdf(doc, 1);
   const name = fileName
     .trim()
     .replace(/\.pdf$/i, "")
@@ -173,7 +180,7 @@ export function ExportDialog({
         </>
       }
     >
-      <FirstPage bytes={bytes} pages={pages} />
+      <FirstPage bytes={bytes} pages={pages} error={error} />
 
       <FileNameForm fileName={fileName} onChange={onFileNameChange} onSubmit={save} />
 

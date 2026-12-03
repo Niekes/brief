@@ -56,7 +56,7 @@ Where the money goes:
 - **Issue triage and bug fixes.** Sponsorship buys a reply within a couple of days instead of whenever I get to it.
 - **A renderer that stays correct.** Keeping the DIN 5008 layout and the Takumi PDF output in shape as browser APIs and dependencies move on.
 - **An editor that tells the truth.** Keeping every line and page break in the editor exactly where the exported PDF puts it.
-- **Saved snippets.** Keeping IndexedDB storage and the save/load flow reliable as the fields change.
+- **Templates.** Keeping the saved Templates in IndexedDB reliable, and the Built-in ones well written in every language.
 - **Time for new work.** Whatever the community dreams up, when there's room for it.
 
 Prefer a one-off? The [sponsor page](https://github.com/sponsors/niekes) also takes one-time contributions.
@@ -73,7 +73,7 @@ Thank you to the people who make this possible. Sponsors at $25/mo and above get
 
 No install — it runs in the browser at [brief.niekes.com](https://brief.niekes.com/).
 
-Everything is client-side: letters and snippets never leave the browser.
+Everything is client-side: letters and Templates never leave the browser.
 
 To work on it locally:
 
@@ -99,19 +99,23 @@ const pdf = await renderLetter({
   standard: "din-5008-b", // or "din-5008-a", "us-10-window", or your own Standard object
   returnAddress: "Muster GmbH · Hauptstr. 1 · 12345 Berlin",
   address: "Herr Max Muster\nBeispielweg 2\n54321 Köln",
-  infoBlock: "Ihr Zeichen: ab",
-  date: "30.11.2026", // printed as given
+  infoBlock: "Ihr Zeichen: ab\n30.11.2026",
   subject: "Angebot",
   body: "Sehr geehrter Herr Muster,\n\n…",
   logo: pngBytes, // optional: bytes or a data URL
   font: fontBytes, // optional: TTF, OTF or WOFF2; Inter is bundled and fills in
+  pageNumber: "word", // optional: "total" (2/3), "word" (Seite 2) or "number" (2)
+  pageWord: "Seite", // optional: the word "word" prints; "Page" when left out
 }); // Uint8Array
 ```
 
 - Every field is optional plain text; `\n` starts a new line. The body flows onto later pages.
+- `pageNumber` prints a Page number in the bottom margin of every page, right-aligned with the body, once the letter runs to more than one page. `pageWord` is the word the `"word"` format prints; left out, it is "Page".
 - Text that does not fit a fixed zone throws an `OverflowError` whose `fields` name the fields that do not fit. Nothing is cut off silently.
 - `listStandards()` returns the built-in Standards. Pass your own `LetterStandard` (page size, margins and zones in millimetres) for any other one.
 - `us-10-window` is derived from the USPS #10 window envelope, not from a published letter standard. Test-print it into a real envelope before relying on it.
+- `ctt-dl-window` is derived the same way from CTT's addressing rules and a common Portuguese DL window envelope, because Portugal's letter standard (NP 5) is no longer available. CTT allows only the recipient's address in the window, so this Standard has no Return address zone and leaves `returnAddress` out.
+- `ctt-110x230-two-windows` is for Portugal's 110 × 230 mm envelope with two windows, measured on a real one, since no public source gives where its windows sit. The Return address gets the sender window to itself, top left, at least 20 mm from the recipient's Address, as CTT asks.
 - The library breaks lines itself, so its line breaks can differ from the app's Editor ([ADR 0004](docs/adr/0004-library-lays-out-without-a-browser.md)).
 
 ## How it works
@@ -120,7 +124,7 @@ const pdf = await renderLetter({
 - **The browser decides where lines and pages break.** On export, the Editor measures every line it laid out and Takumi draws exactly those lines into the PDF, without wrapping anything itself ([ADR 0003](docs/adr/0003-browser-decides-the-layout.md)).
 - The letter is set in Inter, bundled with the app and the library, or in a font file you upload (kept in IndexedDB); both the Editor and the PDF fall back to Inter.
 - The Preview tab paints the real PDF with pdf.js, page by page.
-- Saved snippets are field values in IndexedDB via `idb-keyval`.
+- A saved Template is the whole letter (Fields, Logo, Standard, Page number) in IndexedDB via `idb-keyval`. A Built-in Template's Subject and Body are i18n strings, so each Interface language has its own.
 - The UI uses untouched [shadcn](https://ui.shadcn.com/) primitives in `src/components/ui/`, and they are only reachable through the `App*` components in `src/components/app-*.tsx` ([ADR 0001](docs/adr/0001-shadcn-primitives-behind-app-components.md)). The UI font, Outfit, is bundled with the app instead of loaded from a font CDN.
 
 ## Quality gates

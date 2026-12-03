@@ -1,10 +1,8 @@
+import type { PageNumberFormat } from "@/lib/standards/page-number";
 import type { LetterStandard, TextZoneId } from "@/lib/standards/types";
 
-/** One text per Field, plus the Letter date and an optional logo as a data URL. */
-export type LetterContent = Record<TextZoneId, string> & {
-  date: string;
-  logo: string | null;
-};
+/** One text per Field, plus an optional logo as a data URL. */
+export type LetterContent = Record<TextZoneId, string> & { logo: string | null };
 
 /** A piece of a line set in one style. */
 export interface Run {
@@ -34,4 +32,6 @@ export interface LetterDocument {
   layout: LetterLayout;
   logo: string | null;
   font: LetterFont | null;
+  /** How the Page number reads, with the word the `word` format prints; null prints none. */
+  pageNumber: { format: PageNumberFormat; word: string } | null;
 }

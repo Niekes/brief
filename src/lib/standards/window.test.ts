@@ -16,7 +16,7 @@ const overlaps = (a: Zone, b: Zone) =>
 for (const [s, left, right, top, bottom] of WINDOWS) {
   describe(s.label, () => {
     it("keeps the Return address and Address inside the window", () => {
-      for (const zone of [s.zones.returnAddress, s.zones.address]) {
+      for (const zone of [s.zones.returnAddress!, s.zones.address]) {
         expect(zone.x).toBeGreaterThanOrEqual(left);
         expect(zone.x + zone.width).toBeLessThanOrEqual(right);
         expect(zone.y).toBeGreaterThanOrEqual(top);

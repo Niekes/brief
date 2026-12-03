@@ -31,7 +31,10 @@ export function AppDialog({
 }: AppDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[95dvh] overflow-y-auto">
+      <DialogContent
+        // The close button is the primitive's own; give it the same halo as every other control.
+        className="max-h-[95dvh] overflow-y-auto *:data-[slot=dialog-close]:focus:ring-[3px] *:data-[slot=dialog-close]:focus:ring-ring/50 *:data-[slot=dialog-close]:focus:ring-offset-0"
+      >
         <DialogHeader className="flex-row items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary [&_svg]:size-5">
             {icon}

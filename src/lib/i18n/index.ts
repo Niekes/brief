@@ -4,6 +4,7 @@ import { de } from "./de";
 import { en, type Dictionary } from "./en";
 import { es } from "./es";
 import { fr } from "./fr";
+import { nl } from "./nl";
 import { pickLanguage, type Language } from "./pick-language";
 import { pt } from "./pt";
 
@@ -13,7 +14,7 @@ declare module "i18next" {
   }
 }
 
-const dictionaries: Record<Language, Dictionary> = { en, de, fr, es, pt };
+const dictionaries: Record<Language, Dictionary> = { en, de, fr, es, pt, nl };
 
 /** Each Interface language in its own name. */
 export const LANGUAGES: { value: Language; label: string }[] = [
@@ -22,6 +23,7 @@ export const LANGUAGES: { value: Language; label: string }[] = [
   { value: "fr", label: "Français" },
   { value: "es", label: "Español" },
   { value: "pt", label: "Português" },
+  { value: "nl", label: "Nederlands" },
 ];
 
 const KEY = "language";

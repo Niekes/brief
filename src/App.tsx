@@ -6,7 +6,9 @@ import { EditorBar } from "@/features/letter/EditorBar";
 import { ExportDialog } from "@/features/letter/ExportDialog";
 import { Editor } from "@/features/letter/Editor";
 import { Preview } from "@/features/letter/Preview";
+import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
+import { AppTabs, AppTabPanel } from "@/components/app-tabs";
 
 /** The sticky bar over the paper: the app's Header and, as wide as the page, the Editor bar. */
 function AppBar({ width, children }: { width: number; children: ReactNode }) {
@@ -34,39 +36,43 @@ export default function App() {
   const [overflow, setOverflow] = useState<TextZoneId[]>([]);
   const paperRef = useRef<HTMLDivElement>(null);
   const letter = useLetter(paperRef);
+  // The Preview measures the letter first, so its tab opens once the measuring is done.
+  const openTab = (tab: string) =>
+    tab === "preview" ? void letter.measure().then(setPreview) : setPreview(null);
+  const previewPanel = preview && <Preview doc={preview} page={letter.page} />;
 
   return (
-    <div className="min-h-screen bg-muted">
-      <AppBar width={letter.page.width}>
-        <EditorBar
-          previewing={preview !== null}
-          onEditor={() => setPreview(null)}
-          onPreview={() => void letter.measure().then(setPreview)}
-          showGuides={showGuides}
-          onToggleGuides={() => setShowGuides((on) => !on)}
-          standardId={letter.standardId}
-          onStandardChange={letter.setStandardId}
-          font={letter.font}
-          snippets={letter.snippets}
-          onExport={() => void (async () => setExporting(preview ?? (await letter.measure())))()}
-        />
-      </AppBar>
-      <main className="flex flex-col items-center p-6">
-        {preview ? (
-          <Preview doc={preview} />
-        ) : !letter.font.ready ? null : (
-          <Editor
-            standard={letter.standard}
-            content={letter.content}
-            onChange={letter.setField}
-            onLogo={letter.setLogoFile}
-            hasLetterFont={letter.font.font !== null}
+    <div className="flex min-h-screen flex-col bg-muted">
+      <AppTabs value={preview ? "preview" : "editor"} onValueChange={openTab}>
+        <AppBar width={letter.page.width}>
+          <EditorBar
+            previewing={preview !== null}
             showGuides={showGuides}
-            paperRef={paperRef}
-            onOverflow={setOverflow}
+            onToggleGuides={() => setShowGuides((on) => !on)}
+            letter={letter}
+            onExport={() => void (async () => setExporting(preview ?? (await letter.measure())))()}
           />
-        )}
-      </main>
+        </AppBar>
+        <main className="flex flex-1 flex-col items-center p-6">
+          <AppTabPanel value="preview">{previewPanel}</AppTabPanel>
+          <AppTabPanel value="editor">
+            {letter.font.ready && (
+              <Editor
+                standard={letter.standard}
+                content={letter.content}
+                onChange={letter.setField}
+                onLogo={letter.setLogoFile}
+                hasLetterFont={letter.font.font !== null}
+                showGuides={showGuides}
+                pageNumber={letter.pageNumber}
+                paperRef={paperRef}
+                onOverflow={setOverflow}
+              />
+            )}
+          </AppTabPanel>
+        </main>
+        <Footer width={letter.page.width} />
+      </AppTabs>
       <ExportDialog
         doc={exporting}
         onClose={() => setExporting(null)}

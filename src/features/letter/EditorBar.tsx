@@ -1,102 +1,141 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { AppMenubar, type AppMenuEntry } from "@/components/app-menubar";
+import { AppTabList } from "@/components/app-tabs";
 import { pickFile } from "@/lib/files/pick-file";
 import { BUILT_IN_FONTS, type BuiltInFont } from "@/lib/fonts";
+import {
+  PAGE_NUMBER_FORMATS,
+  pageNumberParts,
+  type PageNumberFormat,
+} from "@/lib/standards/page-number";
 import { listStandards } from "@/lib/standards/registry";
-import { FIELDS } from "./fields";
 import { LETTER_FONT_FORMATS } from "./font";
-import type { useLetterFont } from "./useLetterFont";
-import type { useSnippets } from "./useSnippets";
+import { BUILT_IN_TEMPLATES } from "./templates";
+import { TemplateDialogs } from "./TemplateDialogs";
+import type { useLetter } from "./useLetter";
+import { useTemplates } from "./useTemplates";
 
 export interface EditorBarProps {
   previewing: boolean;
-  onEditor: () => void;
-  onPreview: () => void;
   showGuides: boolean;
   onToggleGuides: () => void;
-  standardId: string;
-  onStandardChange: (id: string) => void;
-  font: ReturnType<typeof useLetterFont>;
-  snippets: ReturnType<typeof useSnippets>;
+  /** The letter the menus work on: its Standard, Letter font, Page number and Templates. */
+  letter: ReturnType<typeof useLetter>;
   onExport: () => void;
 }
 
-/** The Standard and the Letter font. */
+/** None, or the Page number's formats as they print, on page 1 of 2. */
+function pageNumberMenu(p: EditorBarProps, t: TFunction): AppMenuEntry {
+  const { pageNumber, setPageNumber } = p.letter;
+  const options = [
+    { value: "none", label: t("pageNumberNone") },
+    ...PAGE_NUMBER_FORMATS.map((format) => ({
+      value: format,
+      label: pageNumberParts(format, t("pageWord"), 1, 2).join(""),
+    })),
+  ];
+  const value = pageNumber ?? "none";
+  return {
+    kind: "sub",
+    label: `${t("pageNumber")}: ${options.find((o) => o.value === value)!.label}`,
+    disabled: p.previewing,
+    entries: [
+      {
+        kind: "radio",
+        value,
+        options,
+        onChange: (v) => setPageNumber(v === "none" ? null : (v as PageNumberFormat)),
+      },
+    ],
+  };
+}
+
+/** The Standard, the Letter font and the Page number. */
 function letterMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
+  const { font } = p.letter;
   return [
     { kind: "label", label: t("standard") },
     {
       kind: "radio",
-      value: p.standardId,
+      value: p.letter.standardId,
       options: listStandards().map((s) => ({ value: s.id, label: s.label })),
-      onChange: p.onStandardChange,
+      onChange: p.letter.setStandardId,
       disabled: p.previewing,
     },
     { kind: "separator" },
     {
       kind: "sub",
-      label: `${t("font")}: ${p.font.font?.name ?? "Inter"}`,
+      label: `${t("font")}: ${font.font?.name ?? "Inter"}`,
       disabled: p.previewing,
       entries: [
         {
           kind: "radio",
           // An uploaded font matches no entry, so none is ticked.
-          value: p.font.font?.data !== undefined ? "" : (p.font.font?.name ?? "Inter"),
+          value: font.font?.data !== undefined ? "" : (font.font?.name ?? "Inter"),
           options: BUILT_IN_FONTS.map((name) => ({ value: name, label: name })),
-          onChange: (name) => void p.font.choose(name as BuiltInFont),
+          onChange: (name) => void font.choose(name as BuiltInFont),
         },
         { kind: "separator" },
         {
           kind: "item",
           label: t("uploadFont"),
-          onSelect: () =>
-            pickFile(LETTER_FONT_FORMATS.join(","), (file) => void p.font.upload(file)),
+          onSelect: () => pickFile(LETTER_FONT_FORMATS.join(","), (file) => void font.upload(file)),
         },
       ],
+    },
+    pageNumberMenu(p, t),
+  ];
+}
+
+/** The Built-in Templates in the Interface language, the writer's own, and saving a new one. */
+function templatesMenu(
+  p: EditorBarProps,
+  templates: ReturnType<typeof useTemplates>,
+  t: TFunction,
+): AppMenuEntry[] {
+  const disabled = p.previewing;
+  const builtIn = BUILT_IN_TEMPLATES.map((id): AppMenuEntry => ({
+    kind: "item",
+    label: t(`template.${id}`),
+    disabled,
+    onSelect: () =>
+      templates.choose({
+        fields: { subject: t(`template.${id}.subject`), body: t(`template.${id}.body`) },
+      }),
+  }));
+  const saved = templates.names.map((name): AppMenuEntry => ({
+    kind: "item",
+    label: name,
+    disabled,
+    onSelect: () => void templates.chooseSaved(name),
+  }));
+  return [
+    ...builtIn,
+    { kind: "separator" },
+    ...(saved.length ? [...saved, { kind: "separator" } as const] : []),
+    {
+      kind: "item",
+      label: t("saveTemplate"),
+      disabled,
+      onSelect: () => templates.setSaving(true),
+    },
+    {
+      kind: "sub",
+      label: t("deleteTemplate"),
+      disabled: disabled || !saved.length,
+      entries: templates.names.map((name) => ({
+        kind: "item",
+        label: name,
+        onSelect: () => void templates.remove(name),
+      })),
     },
   ];
 }
 
-/** Saves and loads a Snippet for each Field. */
-function snippetsMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
-  return FIELDS.map((field) => ({
-    kind: "sub",
-    label: t(`field.${field}`),
-    disabled: p.previewing,
-    entries: [
-      {
-        kind: "item",
-        label: t("save"),
-        onSelect: () => void p.snippets.save(field),
-      },
-      {
-        kind: "sub",
-        label: t("load"),
-        disabled: !p.snippets.snippetKeys[field]?.length,
-        entries: (p.snippets.snippetKeys[field] ?? []).map((key) => ({
-          kind: "item",
-          label: key,
-          onSelect: () => void p.snippets.load(field, key),
-        })),
-      },
-    ],
-  }));
-}
-
-/** Switches between the Editor and the Preview, and shows or hides the Guides. */
+/** Shows or hides the Guides. */
 function viewMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
   return [
-    {
-      kind: "radio",
-      value: p.previewing ? "preview" : "editor",
-      options: [
-        { value: "editor", label: t("editor") },
-        { value: "preview", label: t("preview") },
-      ],
-      onChange: (view) => (view === "preview" ? p.onPreview() : p.onEditor()),
-    },
-    { kind: "separator" },
     {
       kind: "check",
       label: t("showGuides"),
@@ -107,25 +146,38 @@ function viewMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
   ];
 }
 
-/** Every command that works on the letter; the ones that change it rest while the Preview shows. */
+/**
+ * Every command that works on the letter, the ones that change it resting while the Preview shows,
+ * and on the right the tabs that switch between the Editor and the Preview.
+ */
 export function EditorBar(props: EditorBarProps) {
   const { t } = useTranslation();
+  const { font } = props.letter;
+  const templates = useTemplates(props.letter);
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <AppMenubar
-          menus={[
-            {
-              label: t("file"),
-              entries: [{ kind: "item", label: t("savePdf"), onSelect: props.onExport }],
-            },
-            { label: t("letter"), entries: letterMenu(props, t) },
-            { label: t("snippets"), entries: snippetsMenu(props, t) },
-            { label: t("view"), entries: viewMenu(props, t) },
-          ]}
-        />
-      </div>
-      {props.font.error && <p className="text-sm text-destructive">{props.font.error}</p>}
+      <AppMenubar
+        menus={[
+          {
+            label: t("file"),
+            entries: [{ kind: "item", label: t("savePdf"), onSelect: props.onExport }],
+          },
+          { label: t("letter"), entries: letterMenu(props, t) },
+          { label: t("templates"), entries: templatesMenu(props, templates, t) },
+          { label: t("view"), entries: viewMenu(props, t) },
+        ]}
+        end={
+          <AppTabList
+            label={t("view")}
+            options={[
+              { value: "editor", label: t("editor") },
+              { value: "preview", label: t("preview") },
+            ]}
+          />
+        }
+      />
+      {font.error && <p className="text-sm text-destructive">{font.error}</p>}
+      <TemplateDialogs templates={templates} />
     </div>
   );
 }

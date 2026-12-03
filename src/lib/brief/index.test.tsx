@@ -35,7 +35,6 @@ const letter: Omit<Letter, "standard"> = {
   returnAddress: "Muster GmbH · Hauptstr. 1 · 12345 Berlin",
   address: "Herr Max Muster\nBeispielweg 2\n54321 Köln",
   infoBlock: "Ihr Zeichen: ab",
-  date: "30.11.2026",
   subject: "Angebot",
   body: "Sehr geehrter Herr Muster,",
 };
@@ -46,13 +45,18 @@ describe.each(listStandards().map((s) => [s.label, s] as const))("%s", (_label, 
     const expected = [
       ["returnAddress", "Muster GmbH · Hauptstr. 1 · 12345 Berlin"],
       ["address", "54321 Köln"],
-      ["infoBlock", "30.11.2026"],
+      ["infoBlock", "Ihr Zeichen: ab"],
       ["subject", "Angebot"],
       ["body", "Sehr geehrter Herr Muster,"],
     ] as const;
     for (const [id, text] of expected) {
       const zone = standard.zones[id];
       const found = items.find((i) => i.text === text);
+      // A Standard without the Zone prints nothing of the Field (CTT DL Window: Return address).
+      if (!zone) {
+        expect(found, text).toBeUndefined();
+        continue;
+      }
       expect(found, text).toBeDefined();
       expect(found!.page).toBe(1);
       expect(Math.abs(found!.left - zone.x), text).toBeLessThan(TOLERANCE);
@@ -74,9 +78,18 @@ describe("renderLetter", () => {
     );
     const size = (text: string) => Math.round(items.find((i) => i.text === text)!.size);
 
-    expect(size("Muster GmbH")).toBe(standard!.zones.returnAddress.fontSize);
+    expect(size("Muster GmbH")).toBe(standard!.zones.returnAddress!.fontSize);
     expect(size("Ihr Zeichen: ab")).toBe(standard!.zones.infoBlock.fontSize);
-    expect(size("30.11.2026")).toBe(standard!.zones.infoBlock.fontSize);
+  });
+
+  it("refuses a date of its own instead of dropping it: the date goes in the Info block", async () => {
+    await expect(
+      renderLetter({
+        standard: "din-5008-b",
+        // @ts-expect-error The Letter date is gone since 0.2.0.
+        date: "30.11.2026",
+      }),
+    ).rejects.toThrow("infoBlock");
   });
 
   it("flows a long body onto later pages, starting at the top margin", async () => {
@@ -144,6 +157,92 @@ describe("renderLetter", () => {
       const pdf = await renderLetter({ standard: "din-5008-b", body: "Hallo", font });
       expect(new TextDecoder("latin1").decode(pdf)).toContain(font);
     }
+  });
+
+  describe("Page number", () => {
+    const standard = listStandards()[0]!; // DIN 5008 Form B, A4
+    const zone = { right: 25 + 165, bottom: 297 - 20 }; // the Body's right edge, the bottom margin's top
+    const long = Array.from({ length: 120 }, (_, i) => `Zeile ${i + 1}`).join("\n");
+
+    /** The text in each page's bottom margin, with its right edge and baseline in mm. */
+    async function pageNumbers(bytes: Uint8Array) {
+      const task = getDocument({ data: bytes });
+      const pdf = await task.promise;
+      const found: { text: string; right: number; baseline: number }[] = [];
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n);
+        const items = (await page.getTextContent()).items.flatMap((item) => {
+          if (!("str" in item) || !item.str.trim()) return [];
+          const [, , , , x, y] = item.transform as number[];
+          const baseline = (page.view[3]! - y!) * PT_TO_MM;
+          return baseline > zone.bottom ? [{ ...item, x: x!, baseline }] : [];
+        });
+        if (!items.length) continue;
+        found.push({
+          text: items.map((i) => i.str).join(""),
+          right: Math.max(...items.map((i) => i.x + i.width)) * PT_TO_MM,
+          baseline: items[0]!.baseline,
+        });
+      }
+      await task.destroy();
+      return found;
+    }
+
+    it.each([
+      ["total", ["1/3", "2/3", "3/3"]],
+      ["word", ["Page 1", "Page 2", "Page 3"]],
+      ["number", ["1", "2", "3"]],
+    ] as const)(
+      "prints it as %s on every page, right in the bottom margin",
+      async (format, texts) => {
+        const numbers = await pageNumbers(
+          await renderLetter({ standard, body: long, pageNumber: format }),
+        );
+        expect(numbers.map((n) => n.text)).toEqual(texts);
+        for (const n of numbers) {
+          expect(Math.abs(n.right - zone.right)).toBeLessThan(TOLERANCE);
+          // Centred in the 20 mm margin: the small type's baseline sits a little below its middle.
+          expect(n.baseline).toBeGreaterThan(297 - 12);
+          expect(n.baseline).toBeLessThan(297 - 8);
+        }
+      },
+    );
+
+    it("prints none on a one-page letter, and none unless asked", async () => {
+      expect(
+        await pageNumbers(await renderLetter({ standard, body: "Hallo", pageNumber: "total" })),
+      ).toEqual([]);
+      expect(await pageNumbers(await renderLetter({ standard, body: long }))).toEqual([]);
+    });
+
+    it("prints the word it is given", async () => {
+      const numbers = await pageNumbers(
+        await renderLetter({ standard, body: long, pageNumber: "word", pageWord: "Seite" }),
+      );
+      expect(numbers[0]!.text).toBe("Seite 1");
+    });
+
+    it("counts the pages the letter really takes, whatever height a Standard gives the Body", async () => {
+      // 30 lines (127 mm) fit the 166 mm down to the bottom margin, on one page.
+      const own = {
+        ...standard,
+        zones: { ...standard.zones, body: { ...standard.zones.body, height: 100 } },
+      };
+      const body = long.split("\n").slice(0, 30).join("\n");
+      expect(
+        await pageNumbers(await renderLetter({ standard: own, body, pageNumber: "total" })),
+      ).toEqual([]);
+    });
+
+    it("rejects a format it does not know, and a word that is not a string", async () => {
+      await expect(
+        // @ts-expect-error: callers without types can still pass any string.
+        renderLetter({ standard, body: long, pageNumber: "roman" }),
+      ).rejects.toThrow(TypeError);
+      await expect(
+        renderLetter({ standard, body: long, pageWord: 2 as unknown as string }),
+      ).rejects.toThrow(TypeError);
+    });
   });
 
   it("refuses a font name it does not ship", async () => {

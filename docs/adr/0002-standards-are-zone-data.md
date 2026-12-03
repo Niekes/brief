@@ -13,4 +13,4 @@ A `LetterStandard` (`src/lib/standards/`) is only data: page size, top and botto
 
 - A new standard is covered by the placement test (`placement.test.tsx`) automatically: it renders a real PDF for every registered standard and checks with pdf.js that each field's text lies inside its zone (±0.5 mm).
 - Page-1 zones must start at or below the top margin, because the PDF engine clips content placed above the page's content box. `din5008.test.ts` checks this for DIN 5008.
-- A standard that needs a layout feature zones can't express (for example a second address window) needs a renderer change, and probably a new ADR.
+- A standard that needs a layout feature zones can't express needs a renderer change, and probably a new ADR. A second window is not one: CTT 110×230 Two Windows puts its Return address zone in the sender window, and the renderer places it like any other zone.

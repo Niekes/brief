@@ -7,18 +7,22 @@ The app's labels come in several Interface languages, with English as the main o
 ## Interface
 
 **Interface language**:
-The language of the app's own labels, chosen by the writer. It never changes the letter: nothing printed in the exported letter, including the Letter date, depends on it.
+The language of the app's own labels, chosen by the writer. It changes two things in the letter: the word of a Page number, such as "Seite" in "Seite 2", and the language a Built-in Template's text is written in when the writer applies it. Switching it later never rewrites what is already in the letter.
 _Avoid_: Locale, letter language, UI locale
 
 **Wordmark**:
-The app's name, "brief", drawn as a fixed shape in the app bar. It belongs to the app and never appears in a letter, unlike the sender's **Logo**.
+The app's name, "brief", drawn as a fixed shape in the app bar and the footer. It belongs to the app and never appears in a letter, unlike the sender's **Logo**.
 _Avoid_: Logo, app logo, brand mark
+
+**Editor bar**:
+The bar over the paper, as wide as the page. It holds the menus that work on the letter and the tabs that switch between the Editor and the Preview.
+_Avoid_: Toolbar, menubar, Menüleiste
 
 ## Standards and layout
 
 **Standard**:
-A rule set that fixes paper size and where each part of a letter sits on the page, such as DIN 5008 Form B. Most are published letter standards; US #10 Window is derived from the postal service's window envelope, because the US publishes no letter standard.
-_Avoid_: Norm, template, layout
+A rule set that fixes paper size and where each part of a letter sits on the page, such as DIN 5008 Form B. Most are published letter standards. US #10 Window, CTT DL Window and CTT 110×230 Two Windows are derived from window envelopes instead: the US publishes no letter standard, and Portugal's (NP 5) is no longer available.
+_Avoid_: Norm, layout
 
 **Page size**:
 The paper format a Standard prescribes, such as A4 or US Letter. A Page size alone is not a Standard: it says nothing about where any part of the letter sits.
@@ -56,6 +60,10 @@ _Avoid_: Download, save, print
 The point where the Body leaves one page and continues on the next. The Editor marks it with a dotted line across the page edge.
 _Avoid_: Page boundary, separator
 
+**Page number**:
+The number printed on every page of a letter that runs to more than one page, page 1 included, in the format the writer picks: with the total (2/3), with a word (Page 2) or alone (2). The word is the Interface language's. A one-page letter has none, and the writer can turn it off.
+_Avoid_: Pagination, page counter, footer, Seitenzahl
+
 **Letter font**:
 The single typeface the whole letter is set in: a Built-in font (Inter by default) or one the writer supplies.
 _Avoid_: Custom font, typeface setting
@@ -79,7 +87,7 @@ One piece of letter content the writer fills in, placed in exactly one Zone.
 _Avoid_: Input, section
 
 **Return address**:
-The single line with the sender's address shown above the recipient address, visible through the envelope window.
+The sender's address, visible through an envelope window, always at the same small size: in most Standards a single line above the Address, under CTT 110×230 Two Windows several lines in a window of its own. CTT DL Window has none, because CTT allows only the recipient's address in a window, and anything else visible at least 20 mm away from it.
 _Avoid_: Sender line, Absenderzeile
 
 **Address**:
@@ -87,16 +95,12 @@ The recipient's postal address, including any notes about how it was sent, insid
 _Avoid_: Recipient, Anschrift
 
 **Info block**:
-The column beside the address, on the side the envelope window leaves free, that holds reference details, contact details and the date.
+The column beside the address, on the side the envelope window leaves free, that holds reference details, contact details and, if the writer types one, the date.
 _Avoid_: Additional information, sidebar
 
 **Info block heading**:
-The first line of the Info block, printed as small as the Return address. Every line below it, including the Letter date, keeps the Info block's own size.
+The first line of the Info block, printed as small as the Return address, also under a Standard that has none. Every line below it keeps the Info block's own size.
 _Avoid_: Headline, head line, title
-
-**Letter date**:
-The date the letter is written, printed as the last line of the Info block.
-_Avoid_: Created date, timestamp
 
 **Subject**:
 The short statement of what the letter is about, set in bold above the body.
@@ -109,3 +113,13 @@ _Avoid_: Text, content
 **Fold mark / Hole mark**:
 Short lines in the page margin that show where to fold the page and where to punch it. They are part of the printed letter.
 _Avoid_: Guide
+
+## Templates
+
+**Template**:
+A letter kept to start new letters from, applied as a whole rather than Field by Field: a Built-in Template, or one the writer saves from their own letter. A saved Template holds the whole letter except the Letter font: every Field, empty ones too, the Logo, the Standard and the Page number. Applying a Template sets every part it holds and leaves the rest; from then on it is the writer's letter.
+_Avoid_: Snippet, sample letter, model letter, preset, boilerplate
+
+**Built-in Template**:
+A Template brief ships, such as the termination of a contract, with its Subject and Body written in every Interface language and blanks in brackets for the writer to fill in.
+_Avoid_: Default template, example letter

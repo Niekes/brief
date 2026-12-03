@@ -3,18 +3,20 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { describe, expect, it, vi } from "vitest";
 import { getDocument } from "pdfjs-dist";
+import { CTT_DL_WINDOW } from "@/lib/standards/ctt";
 import { DIN_5008_B } from "@/lib/standards/din5008";
-import { pageDimensions } from "@/lib/standards/page";
 import "@/lib/pdf/preview"; // sets the pdf.js worker
-import { Editor, type EditableField } from "./Editor";
+import { Editor } from "./Editor";
 import { PX_PER_MM } from "@/lib/standards/units";
 import { measureLayout } from "./measure";
 import { bodyGaps, lineHeightMm } from "./page-breaks";
 import { renderLetterToBytes } from "./render";
+import type { PageNumberFormat } from "@/lib/standards/page-number";
+import type { LetterStandard } from "@/lib/standards/types";
 import type { LetterContent } from "./types";
 
 const standard = DIN_5008_B;
-const PAGE_HEIGHT = pageDimensions(standard).height;
+const PAGE_HEIGHT = 297; // A4, the Page size of DIN 5008 Form B
 const PT_TO_MM = 25.4 / 72;
 
 const empty: LetterContent = {
@@ -23,7 +25,6 @@ const empty: LetterContent = {
   infoBlock: "",
   subject: "",
   body: "",
-  date: "",
   logo: null,
 };
 
@@ -31,20 +32,25 @@ function Harness({
   initial,
   onLogo = () => {},
   showGuides = true,
+  standard: shown = standard,
+  pageNumber = null,
 }: {
   initial: Partial<LetterContent>;
   onLogo?: (file: File) => void;
   showGuides?: boolean;
+  standard?: LetterStandard;
+  pageNumber?: PageNumberFormat | null;
 }) {
   const [content, setContent] = useState({ ...empty, ...initial });
   return (
     <Editor
-      standard={standard}
+      standard={shown}
       content={content}
-      onChange={(field: EditableField, value) => setContent((c) => ({ ...c, [field]: value }))}
+      onChange={(field, value) => setContent((c) => ({ ...c, [field]: value }))}
       onLogo={onLogo}
       hasLetterFont={false}
       showGuides={showGuides}
+      pageNumber={pageNumber}
       paperRef={paper}
     />
   );
@@ -106,7 +112,7 @@ describe("Editor", () => {
     expect(layout[0]!.find((l) => l.runs[0]!.text === "Angebot")!.runs[0]!.bold).toBe(true);
 
     const pdf = await pdfLines(
-      await renderLetterToBytes({ standard, layout, logo: null, font: null }),
+      await renderLetterToBytes({ standard, layout, logo: null, font: null, pageNumber: null }),
     );
     for (const line of layout[0]!) {
       const printed = pdf[0]!.find((p) => p.text === line.runs[0]!.text);
@@ -183,6 +189,44 @@ describe("Editor", () => {
     expect(measure()[1]![0]!.runs[0]!.text).toBe("weiter");
   });
 
+  it("numbers every page once the Body runs onto a second one, and drops the numbers again", async () => {
+    const lines = Array.from({ length: 50 }, (_, i) => `Zeile ${i}`).join("\n");
+    render(<Harness initial={{ body: lines }} pageNumber="total" />);
+    await waitFor(() => expect(screen.getAllByTestId("page-number")).toHaveLength(2));
+
+    const numbers = screen.getAllByTestId("page-number");
+    expect(numbers.map((n) => n.textContent)).toEqual(["1/2", "2/2"]);
+    // Each one sits in its own page's bottom margin, and the measured letter leaves it out.
+    const top = paper.current!.getBoundingClientRect().top;
+    for (const [i, n] of numbers.entries()) {
+      const text = document.createRange();
+      text.selectNodeContents(n);
+      const y = (text.getBoundingClientRect().top - top) / PX_PER_MM;
+      expect(y).toBeGreaterThan((i + 1) * PAGE_HEIGHT - standard.margins.bottom);
+      expect(y).toBeLessThan((i + 1) * PAGE_HEIGHT);
+    }
+    expect(
+      measure()
+        .flat()
+        .map((l) => l.runs[0]!.text),
+    ).not.toContain("1/2");
+
+    await selectAll(screen.getByRole("textbox", { name: "Body" }));
+    await userEvent.keyboard("kurz");
+    await waitFor(() => expect(screen.queryByTestId("page-number")).not.toBeInTheDocument());
+  });
+
+  it("keeps a page that holds only blank lines, so the PDF has every page the Editor numbers", async () => {
+    render(
+      <Harness
+        initial={{ body: `${"Zeile\n".repeat(30)}${"\n".repeat(30)}` }}
+        pageNumber="total"
+      />,
+    );
+    await waitFor(() => expect(screen.getAllByTestId("page-number")).toHaveLength(2));
+    expect(measure()).toHaveLength(2);
+  });
+
   it("marks a fixed Zone red when its Field runs over, and clears it again", async () => {
     render(<Harness initial={{}} />);
     const address = screen.getByRole("textbox", { name: "Address" });
@@ -205,24 +249,33 @@ describe("Editor", () => {
     expect(screen.queryByTestId("overflow-body")).not.toBeInTheDocument();
   });
 
-  it("keeps the Letter date as its own line below the Info block", async () => {
-    render(<Harness initial={{ infoBlock: "Ihr Zeichen: xy", date: "28.11.2026" }} />);
-    const date = screen.getByRole("textbox", { name: "Date" });
-    await selectAll(date);
-    await userEvent.keyboard("01.12.2026");
-
-    const lines = measure()[0]!.filter((l) => l.x >= standard.zones.infoBlock.x - 0.5);
-    expect(lines.map((l) => l.runs[0]!.text)).toEqual(["Ihr Zeichen: xy", "01.12.2026"]);
-  });
-
   it("sets the Info block heading at the Return address's size and the rest at the Info block's", () => {
-    render(<Harness initial={{ infoBlock: "Muster GmbH\nIhr Zeichen: xy", date: "28.11.2026" }} />);
+    render(<Harness initial={{ infoBlock: "Muster GmbH\nIhr Zeichen: xy\n28.11.2026" }} />);
 
     const lines = measure()[0]!.filter((l) => l.x >= standard.zones.infoBlock.x - 0.5);
     expect(lines.map((l) => [l.runs[0]!.text, Math.round(l.runs[0]!.fontSize)])).toEqual([
-      ["Muster GmbH", standard.zones.returnAddress.fontSize],
+      ["Muster GmbH", standard.zones.returnAddress!.fontSize],
       ["Ihr Zeichen: xy", standard.zones.infoBlock.fontSize],
       ["28.11.2026", standard.zones.infoBlock.fontSize],
+    ]);
+  });
+
+  it("shows no Return address under a Standard without one, and keeps the Info block heading small", () => {
+    render(
+      <Harness
+        standard={CTT_DL_WINDOW}
+        initial={{
+          returnAddress: "Muster GmbH · Hauptstr. 1",
+          infoBlock: "Muster GmbH\nIhr Zeichen: xy",
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole("textbox", { name: "Return address" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("guide-returnAddress")).not.toBeInTheDocument();
+    expect(measure()[0]!.map((l) => [l.runs[0]!.text, Math.round(l.runs[0]!.fontSize)])).toEqual([
+      ["Muster GmbH", 8],
+      ["Ihr Zeichen: xy", CTT_DL_WINDOW.zones.infoBlock.fontSize],
     ]);
   });
 
@@ -270,14 +323,16 @@ describe("Editor", () => {
   it.each([
     ["returnAddress", "Return address"],
     ["address", "Address"],
-    ["infoBlock", "Date"],
+    ["infoBlock", "Info block"],
     ["subject", "Subject"],
   ] as const)(
     "puts the caret at the end of its Field when the writer clicks below its text in the %s Zone",
     async (zone, label) => {
       // Two lines in the Address, so the caret must jump lines to reach the end; one line elsewhere.
       render(
-        <Harness initial={{ returnAddress: "ab", address: "a\nb", date: "ab", subject: "ab" }} />,
+        <Harness
+          initial={{ returnAddress: "ab", address: "a\nb", infoBlock: "ab", subject: "ab" }}
+        />,
       );
       // Bottom-left: below the text, but left of where it ends.
       const box = screen.getByTestId(`zone-${zone}`).getBoundingClientRect();
@@ -288,12 +343,6 @@ describe("Editor", () => {
       expect(screen.getByRole("textbox", { name: label })).toHaveTextContent(/^a\s?bX$/);
     },
   );
-
-  it("focuses the Info block, not the Letter date, when the writer clicks the top of its Zone", async () => {
-    render(<Harness initial={{ infoBlock: "Ihr Zeichen", date: "28.11.2026" }} />);
-    await userEvent.click(screen.getByTestId("zone-infoBlock"), { position: { x: 2, y: 2 } });
-    expect(screen.getByRole("textbox", { name: "Info block" })).toHaveFocus();
-  });
 
   /** Clicks the paper at a point given in mm from its top-left corner. */
   async function clickPaper(x: number, y: number) {
@@ -349,7 +398,7 @@ describe("Editor", () => {
     expect(address).toHaveFocus();
   });
 
-  it("writes text that changes from outside, such as a loaded snippet, into the Field", async () => {
+  it("writes text that changes from outside, such as an applied Template, into the Field", async () => {
     const { rerender } = render(
       <Editor
         standard={standard}
@@ -358,6 +407,7 @@ describe("Editor", () => {
         onLogo={() => {}}
         hasLetterFont
         showGuides={false}
+        pageNumber={null}
         paperRef={paper}
       />,
     );
@@ -370,6 +420,7 @@ describe("Editor", () => {
           onLogo={() => {}}
           hasLetterFont
           showGuides={false}
+          pageNumber={null}
           paperRef={paper}
         />,
       ),

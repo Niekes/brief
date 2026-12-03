@@ -4,14 +4,7 @@ vi.mock("@/features/letter/render", () => ({
   renderLetterToBytes: vi.fn().mockResolvedValue(new Uint8Array([1])),
 }));
 
-vi.mock("@/lib/storage/snippets", () => ({
-  saveSnippet: vi.fn().mockResolvedValue(undefined),
-  loadSnippet: vi.fn().mockResolvedValue("loaded"),
-  listSnippetKeys: vi.fn().mockResolvedValue(["k1"]),
-  deleteSnippet: vi.fn().mockResolvedValue(undefined),
-}));
-
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance } from "vitest";
 import { clear } from "idb-keyval";
@@ -19,7 +12,6 @@ import { saveLetterFont } from "@/lib/storage/letter-font";
 import i18n from "i18next";
 import fontUrl from "pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf?url";
 import { renderLetterToBytes } from "@/features/letter/render";
-import { listSnippetKeys, loadSnippet, saveSnippet } from "@/lib/storage/snippets";
 import App from "./App";
 
 /** A Menubar entry (menu, item, submenu, choice) by its exact text, while its menu is open. */
@@ -88,6 +80,15 @@ async function exportPdf() {
   await userEvent.click(button);
 }
 
+/** Saves the letter as a Template under this name. */
+async function saveTemplate(name: string) {
+  await menu("Templates", "Save as Template…");
+  const dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+  await userEvent.fill(within(dialog).getByLabelText("Name"), name);
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+}
+
 const fontFile = async () =>
   new File([await (await fetch(fontUrl)).arrayBuffer()], "Liberation.ttf", { type: "font/ttf" });
 
@@ -97,7 +98,6 @@ describe("App", () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    vi.spyOn(window, "prompt").mockReturnValue("mykey");
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:url");
     revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -113,25 +113,19 @@ describe("App", () => {
   /** The file name of the last download. */
   const saved = () => (download.mock.contexts.at(-1) as HTMLAnchorElement).download;
 
-  it("opens on the Editor with today's date in the Info block", async () => {
-    vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
-    try {
-      await renderApp();
-      const heading = screen.getByRole("heading", { level: 1, name: "brief" });
-      expect(within(heading).getByRole("img", { name: "brief" })).toBeInTheDocument();
-      expect(field("Date")).toHaveTextContent("28.11.2026");
-    } finally {
-      vi.useRealTimers();
-    }
+  it("opens on an empty Editor, with no Letter date", async () => {
+    await renderApp();
+    const heading = screen.getByRole("heading", { level: 1, name: "brief" });
+    expect(within(heading).getByRole("img", { name: "brief" })).toBeInTheDocument();
+    expect(field("Info block")).toHaveTextContent("");
+    expect(screen.queryByRole("textbox", { name: "Date" })).not.toBeInTheDocument();
   });
 
   it("exports what the writer typed into the Editor", async () => {
     await renderApp();
     await type("Address", "Herr Muster");
+    await type("Info block", "01.12.2026");
     await type("Body", "Hallo");
-    await userEvent.click(field("Date"));
-    getSelection()!.selectAllChildren(field("Date"));
-    await userEvent.keyboard("01.12.2026");
     await exportPdf();
 
     expect(printed()).toEqual(expect.arrayContaining(["Herr Muster", "Hallo", "01.12.2026"]));
@@ -154,6 +148,34 @@ describe("App", () => {
       "https://github.com/sponsors/niekes",
     );
     expect(within(dialog).getByText("1 KB")).toBeInTheDocument();
+  });
+
+  it("links to the source from the app bar, in a new tab", async () => {
+    await renderApp();
+    const link = within(screen.getByRole("banner")).getByRole("link", { name: "brief on GitHub" });
+    expect(link).toHaveAttribute("href", "https://github.com/Niekes/brief");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
+  it("links the project and its support in the footer, and says the letter stays local", async () => {
+    await renderApp();
+    const footer = within(screen.getByRole("contentinfo"));
+    const href = (name: string) => {
+      const link = footer.getByRole("link", { name });
+      // A new tab, because following a link in this one would lose the unsaved letter.
+      expect(link).toHaveAttribute("target", "_blank");
+      return link.getAttribute("href");
+    };
+    expect(href("Source code")).toBe("https://github.com/Niekes/brief");
+    expect(href("Report an issue")).toBe("https://github.com/Niekes/brief/issues");
+    expect(href("npm package")).toBe("https://www.npmjs.com/package/@niekes/brief");
+    expect(href("MIT License")).toBe("https://github.com/Niekes/brief/blob/main/LICENSE");
+    expect(href("Sponsor")).toBe("https://github.com/sponsors/niekes");
+    expect(href("Star on GitHub")).toBe("https://github.com/Niekes/brief");
+    expect(footer.getByRole("img", { name: "brief" })).toBeInTheDocument();
+    expect(
+      footer.getByText("No account, no upload: your letter never leaves your browser."),
+    ).toBeInTheDocument();
   });
 
   it("reports export errors and keeps the dialog open", async () => {
@@ -206,7 +228,10 @@ describe("App", () => {
   it("shows the letter as printed in the Preview tab, without editing tools", async () => {
     await renderApp();
     await type("Subject", "Angebot");
-    await menu("View", "Preview");
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    expect(tab("Editor")).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(tab("Preview"));
+    await waitFor(() => expect(tab("Preview")).toHaveAttribute("aria-selected", "true"));
 
     expect(await screen.findByText(/Generating preview|Error/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Body" })).not.toBeInTheDocument();
@@ -215,16 +240,62 @@ describe("App", () => {
     await userEvent.keyboard("{Escape}");
     await menu("View");
     expect(entry("Show guides")).toHaveAttribute("data-disabled");
+    // The tabs are the only way to switch, so View no longer offers it.
+    expect(entry("Editor")).toBeUndefined();
     await userEvent.keyboard("{Escape}");
     expect(printed()).toContain("Angebot");
+
+    // One click measures and renders the letter once.
+    expect(renderLetterToBytes).toHaveBeenCalledTimes(1);
 
     // Exporting from the Preview prints exactly what it shows.
     const shown = lastDoc();
     await exportPdf();
     expect(lastDoc()).toBe(shown);
 
-    await menu("View", "Editor");
+    // The closing Export dialog hides the page from assistive tech until it is gone.
+    await userEvent.click(await screen.findByRole("tab", { name: "Editor" }));
     expect(field("Subject")).toHaveTextContent("Angebot");
+  });
+
+  it("lands Tab on the first menu, whichever menu was used last", async () => {
+    await renderApp();
+    await menu("View");
+    await userEvent.keyboard("{Escape}");
+    // Closing a menu hands focus back to its own trigger.
+    expect(entry("View")).toHaveFocus();
+
+    within(screen.getByRole("banner")).getByRole("link", { name: "brief on GitHub" }).focus();
+    await userEvent.tab();
+    expect(entry("File")).toHaveFocus();
+
+    screen.getByRole("tab", { name: "Editor" }).focus();
+    await userEvent.tab({ shift: true });
+    expect(entry("File")).toHaveFocus();
+  });
+
+  it("numbers the pages as picked under Letter, in the Editor and the export", async () => {
+    await renderApp();
+    await userEvent.click(field("Body"));
+    document.execCommand("insertText", false, "Zeile\n".repeat(50));
+    await waitFor(() => expect(screen.getAllByTestId("page-break")).toHaveLength(1));
+    expect(screen.queryByTestId("page-number")).not.toBeInTheDocument();
+
+    // The choices read as they print: the word is the Interface language's.
+    await menu("Letter", "Page number: None");
+    expect([entry("1/2"), entry("Page 1"), entry("1")]).not.toContain(undefined);
+    await menu("Page 1");
+    const numbers = () => screen.getAllByTestId("page-number").map((n) => n.textContent);
+    expect(numbers()).toEqual(["Page 1", "Page 2"]);
+
+    await exportPdf();
+    expect(lastDoc().pageNumber).toEqual({ format: "word", word: "Page" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    await act(() => i18n.changeLanguage("de"));
+    expect(numbers()).toEqual(["Seite 1", "Seite 2"]);
+    await menu("Brief", "Seitenzahl: Seite 1", "Keine");
+    expect(screen.queryByTestId("page-number")).not.toBeInTheDocument();
   });
 
   it("toggles the Guides", async () => {
@@ -316,49 +387,139 @@ describe("App", () => {
     await shownFont("Inter");
   });
 
-  it("saves a Field's text as a snippet and loads it back", async () => {
+  it("applies the Built-in Template in the Interface language, keeping the Address", async () => {
     await renderApp();
-    await waitFor(() => expect(listSnippetKeys).toHaveBeenCalledTimes(5));
-    await type("Address", "hello");
-    await menu("Snippets", "Address", "Save");
-    await waitFor(() => expect(saveSnippet).toHaveBeenCalledWith("address", "mykey", "hello"));
+    await type("Address", "Herr Muster");
+    await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
+    await userEvent.click(screen.getByRole("option", { name: "Deutsch" }));
 
-    await menu("Snippets", "Address", "Load…", "k1");
-    await waitFor(() => expect(loadSnippet).toHaveBeenCalledWith("address", "k1"));
-    await waitFor(() => expect(field("Address")).toHaveTextContent("loaded"));
+    await menu("Vorlagen", "Kündigung");
+    expect(field("Betreff")).toHaveTextContent("Kündigung meines Vertrags Nr. [Vertragsnummer]");
+    expect(field("Text")).toHaveTextContent(/^Sehr geehrte Damen und Herren,/);
+    expect(field("Anschrift")).toHaveTextContent("Herr Muster");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("does not save an empty snippet", async () => {
+  it("asks before a Template replaces text, and keeps the text on Cancel", async () => {
     await renderApp();
-    await menu("Snippets", "Address", "Save");
-    await waitFor(() => expect(saveSnippet).not.toHaveBeenCalled());
+    await type("Body", "My own text");
+    await menu("Templates", "Termination of contract");
+    const dialog = await screen.findByRole("dialog", { name: "Replace your text?" });
+    expect(dialog).toHaveTextContent("Body");
+    expect(dialog).not.toHaveTextContent("Subject");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(field("Body")).toHaveTextContent("My own text");
+
+    await menu("Templates", "Termination of contract");
+    await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(field("Body")).toHaveTextContent(/^Dear Sir or Madam,/);
   });
 
-  it("disables Load… for fields without snippets", async () => {
-    vi.mocked(listSnippetKeys).mockResolvedValue([]);
-    try {
-      await renderApp();
-      await waitFor(() => expect(listSnippetKeys).toHaveBeenCalledTimes(5));
-      await menu("Snippets", "Address");
-      expect(entry("Load…")).toHaveAttribute("data-disabled");
-    } finally {
-      vi.mocked(listSnippetKeys).mockResolvedValue(["k1"]);
-    }
-  });
-  it("switches the Interface language and remembers the choice, but not in the letter", async () => {
-    vi.useFakeTimers({ now: new Date(2026, 10, 28), toFake: ["Date"] });
-    try {
-      await renderApp();
-      await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
-      await userEvent.click(screen.getByRole("option", { name: "Deutsch" }));
+  it("saves the whole letter as a Template, keeps it, and applies it to a new letter", async () => {
+    nextFile(new File(["x"], "a.png", { type: "image/png" }));
+    const { unmount } = await renderApp();
+    await userEvent.click(screen.getByRole("button", { name: "Choose logo" }));
+    await screen.findByRole("img", { name: "Logo" });
+    await menu("Letter", "CTT 110×230 Two Windows");
+    await menu("Letter", "Page number: None", "1/2");
+    await type("Address", "Herr Muster");
+    await type("Subject", "Angebot");
 
-      expect(await screen.findByRole("menuitem", { name: "Datei" })).toBeInTheDocument();
-      expect(field("Datum")).toHaveTextContent("28.11.2026");
-      expect(document.documentElement.lang).toBe("de");
-      expect(localStorage.getItem("language")).toBe("de");
-    } finally {
-      vi.useRealTimers();
-    }
+    await saveTemplate("Mine");
+
+    // Still there after a reload, and applied to an empty letter without asking.
+    unmount();
+    await renderApp();
+    await menu("Templates", "Mine");
+    expect(field("Address")).toHaveTextContent("Herr Muster");
+    expect(field("Subject")).toHaveTextContent("Angebot");
+    expect(field("Body")).toHaveTextContent("");
+    expect(screen.getByRole("img", { name: "Logo" })).toHaveAttribute(
+      "src",
+      "data:image/png;base64,eA==",
+    );
+    await menu("Letter");
+    expect(entry("CTT 110×230 Two Windows")).toHaveAttribute("aria-checked", "true");
+    expect(entry("Page number: 1/2")).toBeDefined();
+    await userEvent.keyboard("{Escape}");
+  });
+
+  it("says so before saving over a Template of the same name", async () => {
+    const { unmount } = await renderApp();
+    await type("Subject", "One");
+    await saveTemplate("Mine");
+    await type("Subject", " Two");
+
+    await menu("Templates", "Save as Template…");
+    const dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+    await userEvent.fill(within(dialog).getByLabelText("Name"), " Mine ");
+    expect(dialog).toHaveTextContent("A Template of this name exists and will be replaced.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    // The dialog keeps the name, like the Export dialog keeps the file name.
+    await menu("Templates", "Save as Template…");
+    await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    unmount();
+    await renderApp();
+    await menu("Templates", "Mine");
+    expect(field("Subject")).toHaveTextContent("One Two");
+  });
+
+  it("starts without saved Templates when storage fails, and says so when saving fails", async () => {
+    const blocked = () => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    };
+    vi.spyOn(IDBObjectStore.prototype, "getAllKeys").mockImplementation(blocked);
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(blocked);
+    await renderApp();
+
+    await menu("Templates", "Save as Template…");
+    const dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+    await userEvent.fill(within(dialog).getByLabelText("Name"), "Mine");
+    await userEvent.keyboard("{Enter}");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Error: The quota has been exceeded.",
+    );
+    expect(dialog).toBeInTheDocument();
+  });
+
+  it("deletes a saved Template, for good", async () => {
+    const { unmount } = await renderApp();
+    await menu("Templates");
+    expect(entry("Delete")).toHaveAttribute("data-disabled");
+    await userEvent.keyboard("{Escape}");
+    await type("Subject", "One");
+    await saveTemplate("Mine");
+
+    await menu("Templates", "Delete");
+    // "Mine" is also the entry that applies it: pick the one in the submenu, the last menu open.
+    const submenu = await vi.waitFor(() => [...screen.getAllByRole("menu")].at(-1)!);
+    await userEvent.click(await within(submenu).findByRole("menuitem", { name: "Mine" }));
+    await menu("Templates");
+    await vi.waitFor(() => expect(entry("Mine")).toBeUndefined());
+    await userEvent.keyboard("{Escape}");
+    unmount();
+    await renderApp();
+    await menu("Templates");
+    expect(entry("Mine")).toBeUndefined();
+    expect(entry("Delete")).toHaveAttribute("data-disabled");
+  });
+
+  it("switches the Interface language and remembers the choice, but not in the Fields", async () => {
+    await renderApp();
+    await type("Body", "Hello");
+    await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
+    await userEvent.click(screen.getByRole("option", { name: "Deutsch" }));
+
+    expect(await screen.findByRole("menuitem", { name: "Datei" })).toBeInTheDocument();
+    expect(field("Text")).toHaveTextContent("Hello");
+    expect(document.documentElement.lang).toBe("de");
+    expect(localStorage.getItem("language")).toBe("de");
   });
 
   it("switches the theme and remembers the choice", async () => {

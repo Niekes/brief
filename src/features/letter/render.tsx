@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { render } from "takumi-pdf";
 import { type LetterStandard, type Zone } from "@/lib/standards/types";
 import { pageDimensions } from "@/lib/standards/page";
+import { pageNumberParts, pageNumberStyle, pageNumberZone } from "@/lib/standards/page-number";
 import { PX_PER_MM } from "@/lib/standards/units";
 import { fontStack, letterFonts } from "@/lib/fonts";
 import type { LetterDocument, Line } from "./types";
@@ -39,9 +40,10 @@ function lineElement({ x, y, runs }: Line, standard: LetterStandard, key: number
   );
 }
 
-function letterElement({ standard, layout, logo, font }: LetterDocument) {
+function letterElement({ standard, layout, logo, font, pageNumber }: LetterDocument) {
   const { width, height } = pageDimensions(standard);
   const pages = layout.length ? layout : [[]];
+  const numbered = pageNumber && pages.length > 1;
   return (
     <div style={{ fontFamily: fontStack(font !== null) }}>
       {pages.map((lines, page) => (
@@ -76,6 +78,11 @@ function letterElement({ standard, layout, logo, font }: LetterDocument) {
             />
           ) : null}
           {lines.map((line, i) => lineElement(line, standard, i))}
+          {numbered && (
+            <div style={{ ...placed(pageNumberZone(standard)), ...pageNumberStyle(standard) }}>
+              {pageNumberParts(pageNumber.format, pageNumber.word, page + 1, pages.length).join("")}
+            </div>
+          )}
         </div>
       ))}
     </div>

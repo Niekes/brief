@@ -11,8 +11,11 @@ interface LetterPdf {
   error?: string;
 }
 
-/** Renders the letter's PDF and draws its pages, once per letter it is given; null renders nothing. */
-export function useLetterPdf(doc: LetterDocument | null): LetterPdf {
+/**
+ * Renders the letter's PDF and draws its pages at `scale` (renderPdfPages' default when left out),
+ * once per letter it is given; null renders nothing.
+ */
+export function useLetterPdf(doc: LetterDocument | null, scale?: number): LetterPdf {
   const [result, setResult] = useState<LetterPdf & { doc: LetterDocument }>();
 
   useEffect(() => {
@@ -23,7 +26,7 @@ export function useLetterPdf(doc: LetterDocument | null): LetterPdf {
     void renderLetterToBytes(doc).then((bytes) => {
       if (!current) return;
       setResult({ doc, bytes });
-      void renderPdfPages(bytes).then(
+      void renderPdfPages(bytes, scale).then(
         (pages) => current && setResult({ doc, bytes, pages }),
         fail(bytes),
       );
@@ -31,7 +34,7 @@ export function useLetterPdf(doc: LetterDocument | null): LetterPdf {
     return () => {
       current = false;
     };
-  }, [doc]);
+  }, [doc, scale]);
 
   // A result for an earlier letter says nothing about this one; with none, the last one stays
   // so a closing dialog keeps its content while it fades out.

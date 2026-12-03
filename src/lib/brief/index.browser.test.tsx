@@ -25,6 +25,11 @@ describe.each(listStandards().map((s) => [s.label, s] as const))(
       for (const [id, text] of Object.entries(fields) as [keyof typeof fields, string][]) {
         const zone = standard.zones[id];
         const item = items.find((i) => i.str === text);
+        // A Standard without the Zone prints nothing of the Field (CTT DL Window: Return address).
+        if (!zone) {
+          expect(item, text).toBeUndefined();
+          continue;
+        }
         expect(item, text).toBeDefined();
         const [, , , , x, y] = item!.transform as number[];
         const baseline = (page.view[3]! - y!) * PT_TO_MM;
