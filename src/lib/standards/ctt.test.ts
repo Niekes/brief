@@ -7,15 +7,25 @@ const REACH: Zone = { x: 90, y: 34, width: 110, height: 56 };
 
 const overlaps = (a: Zone, b: Zone) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+const inside = (a: Zone, b: Zone) =>
+  a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
+
+// Text keeps this far from every window edge, so a glyph never touches one; it also covers
+// measuring an envelope with a ruler.
+const PADDING = 0.5;
+/** The rectangle shrunk by PADDING on every side. */
+const padded = (z: Zone): Zone => ({
+  x: z.x + PADDING,
+  y: z.y + PADDING,
+  width: z.width - 2 * PADDING,
+  height: z.height - 2 * PADDING,
+});
 
 describe("CTT DL Window", () => {
   const { address, infoBlock, subject, body } = CTT_DL_WINDOW.zones;
 
-  it("keeps the Address inside what the window always shows (x 100–190, y 45–79)", () => {
-    expect(address.x).toBeGreaterThanOrEqual(100);
-    expect(address.x + address.width).toBeLessThanOrEqual(190);
-    expect(address.y).toBeGreaterThanOrEqual(45);
-    expect(address.y + address.height).toBeLessThanOrEqual(79);
+  it("keeps the Address 0.5 mm inside what the window always shows (x 100–190, y 45–79)", () => {
+    expect(inside(address, padded({ x: 100, y: 45, width: 90, height: 34 }))).toBe(true);
   });
   it("has no Return address, because CTT wants only the recipient's address in the window", () => {
     expect(CTT_DL_WINDOW.zones.returnAddress).toBeUndefined();
@@ -47,8 +57,6 @@ const reach = (w: Zone): Zone => ({
   width: w.width + PLAY.x,
   height: w.height + PLAY.y,
 });
-const inside = (a: Zone, b: Zone) =>
-  a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
 /** The shortest distance between two rectangles. */
 const gap = (a: Zone, b: Zone) =>
   Math.hypot(
@@ -60,11 +68,11 @@ describe("CTT 110×230 Two Windows", () => {
   const standard = CTT_110X230_TWO_WINDOWS;
   const { returnAddress, address, infoBlock, subject, body } = standard.zones;
 
-  it("keeps the Return address inside what the sender window always shows", () => {
-    expect(inside(returnAddress!, alwaysShown(SENDER_WINDOW))).toBe(true);
+  it("keeps the Return address 0.5 mm inside what the sender window always shows", () => {
+    expect(inside(returnAddress!, padded(alwaysShown(SENDER_WINDOW)))).toBe(true);
   });
-  it("keeps the Address inside what the recipient window always shows", () => {
-    expect(inside(address, alwaysShown(RECIPIENT_WINDOW))).toBe(true);
+  it("keeps the Address 0.5 mm inside what the recipient window always shows", () => {
+    expect(inside(address, padded(alwaysShown(RECIPIENT_WINDOW)))).toBe(true);
   });
   it("keeps every other zone out of what either window can ever show", () => {
     for (const zone of [standard.letterhead, infoBlock, subject, body]) {
