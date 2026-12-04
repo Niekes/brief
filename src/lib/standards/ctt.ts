@@ -51,8 +51,9 @@ export const CTT_DL_WINDOW: LetterStandard = {
   letterhead: { x: 125, y: 10, width: 65, height: REACH.y - 12 },
   zones: {
     address: DL_ADDRESS,
-    // Level with the Address, so their first lines share a baseline.
-    infoBlock: { ...DL_ADDRESS, x: 25, width: REACH.x - 25 },
+    // Level with the Address, so their first lines share a baseline. Outside the window it needs
+    // no padding, so it keeps the window's full height: 8 lines to the Address's 7.
+    infoBlock: { ...DL_ADDRESS, x: 25, width: REACH.x - 25, height: 34 },
     ...textBelow(REACH.y + REACH.height),
   },
   marks: THIRDS,

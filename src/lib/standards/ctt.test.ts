@@ -27,6 +27,13 @@ describe("CTT DL Window", () => {
   it("keeps the Address 0.5 mm inside what the window always shows (x 100–190, y 45–79)", () => {
     expect(inside(address, padded({ x: 100, y: 45, width: 90, height: 34 }))).toBe(true);
   });
+  it("holds 7 lines in the padded Address and 8 in the Info block, which needs no padding", () => {
+    // Lines 12 pt apart.
+    const lines = (zone: Zone) => Math.floor(zone.height / ((12 * 25.4) / 72));
+    expect(lines(address)).toBe(7);
+    expect(lines(infoBlock)).toBe(8);
+    expect(infoBlock.y).toBe(address.y);
+  });
   it("has no Return address, because CTT wants only the recipient's address in the window", () => {
     expect(CTT_DL_WINDOW.zones.returnAddress).toBeUndefined();
   });
