@@ -12,6 +12,19 @@ function textBelow(reachBottom: number): { subject: TextZone; body: TextZone } {
   };
 }
 
+// Text keeps this far from every window edge, so no glyph ever touches one; it also covers
+// measuring an envelope with a ruler.
+const PADDING = 0.5;
+
+/** A text Zone PADDING inside what a window always shows. */
+const inWindow = ({ x, y, width, height }: Zone, fontSize: number): TextZone => ({
+  x: x + PADDING,
+  y: y + PADDING,
+  width: width - 2 * PADDING,
+  height: height - 2 * PADDING,
+  fontSize,
+});
+
 // Equal thirds for a 110 mm tall envelope, and the hole mark.
 const THIRDS: Mark[] = [
   { x: 5, y: 99, length: 5 },
@@ -27,6 +40,7 @@ const THIRDS: Mark[] = [
 // ≥ 20 mm from it (p. 16): no Return address, and every other zone stays out of REACH.
 // Derived, not published: check with a real envelope.
 const REACH: Zone = { x: 90, y: 34, width: 110, height: 56 };
+const DL_ADDRESS = inWindow({ x: 100, y: 45, width: 90, height: 34 }, 11);
 
 export const CTT_DL_WINDOW: LetterStandard = {
   id: "ctt-dl-window",
@@ -36,8 +50,10 @@ export const CTT_DL_WINDOW: LetterStandard = {
   lineHeight: 12,
   letterhead: { x: 125, y: 10, width: 65, height: REACH.y - 12 },
   zones: {
-    address: { x: 100, y: 45, width: 90, height: 34, fontSize: 11 },
-    infoBlock: { x: 25, y: 45, width: REACH.x - 25, height: 34, fontSize: 11 },
+    address: DL_ADDRESS,
+    // Level with the Address, so their first lines share a baseline. Outside the window it needs
+    // no padding, so it keeps the window's full height: 8 lines to the Address's 7.
+    infoBlock: { ...DL_ADDRESS, x: 25, width: REACH.x - 25, height: 34 },
     ...textBelow(REACH.y + REACH.height),
   },
   marks: THIRDS,
@@ -49,8 +65,10 @@ export const CTT_DL_WINDOW: LetterStandard = {
 // 20 mm of play across and 10 mm down, so the sender window always shows x 18–82, y 19–44 and the
 // recipient window x 100–180, y 56–81; every other zone stays out of what they can ever show,
 // x 0–102, y 9–54 and x 80–200, y 46–91. CTT allows a second window but never places it, and wants
-// anything else visible ≥ 20 mm from the recipient's address (2018, p. 13): the two are 21.6 mm
-// apart. One envelope measured: check with another.
+// anything else visible ≥ 20 mm from the recipient's address (2018, p. 13): with their padding,
+// the two are 23 mm apart. One envelope measured: check with another.
+const TWO_WINDOWS_ADDRESS = inWindow({ x: 100, y: 56, width: 80, height: 25 }, 11);
+
 export const CTT_110X230_TWO_WINDOWS: LetterStandard = {
   id: "ctt-110x230-two-windows",
   label: "CTT 110×230 Two Windows",
@@ -59,9 +77,9 @@ export const CTT_110X230_TWO_WINDOWS: LetterStandard = {
   lineHeight: 12,
   letterhead: { x: 125, y: 10, width: 65, height: 34 },
   zones: {
-    returnAddress: { x: 18, y: 19, width: 64, height: 25, fontSize: 8 },
-    address: { x: 100, y: 56, width: 80, height: 25, fontSize: 11 },
-    infoBlock: { x: 25, y: 56, width: 55, height: 25, fontSize: 11 },
+    returnAddress: inWindow({ x: 18, y: 19, width: 64, height: 25 }, 8),
+    address: TWO_WINDOWS_ADDRESS,
+    infoBlock: { ...TWO_WINDOWS_ADDRESS, x: 25, width: 55 },
     ...textBelow(91),
   },
   marks: THIRDS,

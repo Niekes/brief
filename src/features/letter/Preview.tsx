@@ -17,7 +17,7 @@ export function Preview({ doc, page: { width, height } }: PreviewProps) {
 
   return (
     <>
-      {/* The shimmer shows the wait; without motion there is none, so the words show instead. */}
+      {/* The sheen shows the wait; without motion there is none, so the words show instead. */}
       {!pages && (
         <output className="mb-2 block text-sm text-muted-foreground sr-only motion-reduce:not-sr-only">
           {t("previewLoading")}
@@ -25,14 +25,14 @@ export function Preview({ doc, page: { width, height } }: PreviewProps) {
       )}
       <div className="flex flex-col items-center gap-4">
         {(pages ?? doc.layout).map((_, i) => (
-          // One reveal per page, so no shimmer canvas grows past what Safari allows.
+          // One reveal per page, so no reveal canvas grows past what Safari allows.
           <AppReveal key={i} loading={!pages}>
-            {/* White paper of the Page size: blank while the pdf is drawn, then holding its page,
-                so nothing moves when the pages arrive. */}
+            {/* White paper of the Page size: blank under a soft sheen while the pdf is drawn, then
+                holding its page, so nothing moves when the pages arrive. */}
             <div
               data-testid="preview-page"
               ref={(el) => pages && el?.replaceChildren(pages[i]!)}
-              className="max-w-full border bg-white [&>canvas]:w-full"
+              className={`max-w-full border bg-white [&>canvas]:w-full ${pages ? "" : "paper-loading"}`}
               style={{ width: `${width}mm`, aspectRatio: `${width} / ${height}` }}
             />
           </AppReveal>

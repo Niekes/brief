@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Letter standard CTT DL Window, for Portugal's DL window envelopes. It has no Return address, since CTT allows only the recipient's address in the window.
-- Letter standard CTT 110×230 Two Windows, for Portugal's envelopes with a sender window top left and a recipient window below it on the right. The Return address fills the sender window, on up to five lines.
+- Letter standard CTT 110×230 Two Windows, for Portugal's envelopes with a sender window top left and a recipient window below it on the right. The Return address fills the sender window, on up to five lines. Both CTT Standards keep text 0.5 mm inside every window edge, so the CTT DL Window Address holds 7 lines.
 - Dutch as an Interface language.
 - Templates: start a letter from a Template under the Templates menu. The Built-in Template, the termination of a contract, fills the Subject and Body in the Interface language, with blanks in brackets, and keeps your addresses. Save as Template… keeps the whole letter (Fields, Logo, Standard and Page number) in the browser, to start new letters from; Delete removes one. Applying a Template asks first when it would replace text you typed.
 - Page numbers: under Letter → Page number, a letter that runs to more than one page is numbered on every page as 2/3, Seite 2 or 2, in the bottom margin, right-aligned with the Body. The word follows the Interface language (Page, Seite, Pagina, Página), the one thing in the letter that does. The library takes the same choice as `pageNumber: "total" | "word" | "number"`, with the word as `pageWord` ("Page" when left out).
@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `LetterStandard.zones.returnAddress` is optional: a Standard without one leaves the Return address out.
-- The Preview shows its pages at their real size, as large as the Editor's, and sharp on high-density screens. While they are drawn, blank pages of that size hold their place, and the drawn pages decode into them through a character grid instead of popping in. The Export dialog's first page comes in the same way. With reduced motion, the pages simply appear and "Generating preview…" shows while they are drawn.
+- The Preview shows its pages at their real size, as large as the Editor's, and sharp on high-density screens. While they are drawn, white pages of that size hold their place under a soft, slow sheen, and the drawn pages decode into them through a character grid instead of popping in. The Export dialog's first page comes in the same way. With reduced motion, the pages simply appear and "Generating preview…" shows while they are drawn.
+- The Letter font has a menu of its own, Font, next to Letter. Each font is named in its own face, and an uploaded font is listed and ticked by its file name.
+- Every control takes the same hover tone, a touch lighter than itself in dark mode and a touch darker in light mode, and keeps its text colour: menus no longer turn gold, and Cancel stays readable in dark mode. Whatever cannot be used now is greyed out, with a not-allowed pointer, such as Delete under Templates while there are none.
 
 ### Removed
 

@@ -27,13 +27,21 @@ const drawn = () =>
 
 describe("Preview", () => {
   it("holds a blank page for every page while it draws them, at the Page size", async () => {
-    render(<Preview doc={doc(2)} page={A4} />);
+    const { container } = render(<Preview doc={doc(2)} page={A4} />);
     expect(screen.getByRole("status")).toHaveTextContent("Generating preview…");
     expect(pages()).toHaveLength(2);
     for (const page of pages()) {
       expect(page.closest("[aria-busy=true]")).not.toBeNull();
       expect(page.getBoundingClientRect().width).toBeCloseTo(A4_WIDTH, 1);
+      // White paper under a soft sheen.
+      expect(page.getAnimations()).not.toHaveLength(0);
     }
+    // The sheen lies on the paper alone, nothing over it.
+    const sheened = [...container.querySelectorAll("*")].filter((el) => el.getAnimations().length);
+    expect(sheened).toEqual(pages());
+    // No glyphs run over the paper while it waits, not even a few frames on.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    expect(container.querySelector("canvas")).toBeNull();
 
     // The file's first render also starts the PDF engine, which can take over a second.
     await waitFor(() => expect(drawn()).toHaveLength(2), { timeout: 5000 });

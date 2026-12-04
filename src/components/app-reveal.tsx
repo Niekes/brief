@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { AsciiReveal } from "ascii-reveal";
 
 export interface AppRevealProps {
-  /** While true, a glyph shimmer runs over the content; once false, the content decodes into place. */
+  /** While true, the content waits as it is, without glyphs; once false, it decodes into place. */
   loading: boolean;
   children: ReactNode;
 }
@@ -13,7 +13,13 @@ export function AppReveal({ loading, children }: AppRevealProps) {
     // A fresh mount for each state: the mount reveal runs before the browser paints, so new
     // content never shows undecoded for a frame. Glyphs are black, as they only ever cover the
     // white paper, whatever the theme.
-    <AsciiReveal key={String(loading)} loading={loading} origin="top-left" className="text-black">
+    <AsciiReveal
+      key={String(loading)}
+      loading={loading}
+      shimmer={false}
+      origin="top-left"
+      className="text-black"
+    >
       {children}
     </AsciiReveal>
   );

@@ -20,7 +20,7 @@ export function AppThemeSwitcher({ value, onValueChange }: AppThemeSwitcherProps
   return (
     <fieldset
       aria-label={t("theme")}
-      className="relative isolate flex h-8 rounded-full bg-background p-1 ring-1 ring-border"
+      className="relative isolate flex h-8 rounded-full bg-background p-1 text-muted-foreground ring-1 ring-border"
     >
       <span
         aria-hidden
@@ -35,7 +35,7 @@ export function AppThemeSwitcher({ value, onValueChange }: AppThemeSwitcherProps
           title={t(label)}
           aria-pressed={theme === value}
           onClick={() => onValueChange(theme)}
-          className="grid size-6 place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:text-foreground"
+          className="grid size-6 place-items-center rounded-full focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:text-foreground"
         >
           <Icon className="size-4" />
         </button>

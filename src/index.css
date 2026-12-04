@@ -10,7 +10,41 @@
   src: url("./assets/fonts/outfit-latin-wght.woff2") format("woff2");
 }
 
+/* The Font menu names each Built-in font in its own regular face. The browser fetches one only when
+   the menu first shows it; the letter itself loads its fonts as inlined chunks (docs/adr/0005).
+   Inter needs none: the letter always loads it. */
+@font-face {
+  font-family: Roboto;
+  font-display: swap;
+  src: url("./lib/fonts/Roboto-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: Fraunces;
+  font-display: swap;
+  src: url("./lib/fonts/Fraunces-Regular.woff2") format("woff2");
+}
+
 @custom-variant dark (&:is(.dark *));
+
+/* White paper waiting for its drawing: a faint light sweeps slowly across it. Still with reduced
+   motion, where words say that it is loading instead. */
+@utility paper-loading {
+  @media (prefers-reduced-motion: no-preference) {
+    background-image: linear-gradient(
+      100deg,
+      transparent 35%,
+      oklch(0 0 0 / 0.04) 50%,
+      transparent 65%
+    );
+    background-size: 300% 100%;
+    animation: paper-loading 2.4s ease-in-out infinite;
+  }
+}
+@keyframes paper-loading {
+  from {
+    background-position: 100% 0;
+  }
+}
 
 @theme inline {
   --font-sans: Outfit, ui-sans-serif, sans-serif, system-ui;
@@ -147,7 +181,7 @@
 }
 
 /* Tailwind v4 dropped the pointer cursor; everything clickable gets it back here.
-   Outside any layer, so it beats the primitives' cursor-default utility. */
+   Outside any layer, so it beats the primitives' cursor-default utility, as do the rules after it. */
 :is(
   button,
   select,
@@ -161,21 +195,55 @@
   cursor: pointer;
 }
 
-/* Menu and list entries fill under the pointer like the buttons do. Keyboard focus only rings
-   them, with the halo every other control shows, so hover and focus look different. The primitives
-   fill on focus too, so that fill is cleared; an open menu's trigger stays filled. Radix also
-   focuses the entry under the pointer, which Chrome counts as :focus-visible, so a hovered entry
-   gets no halo. Unlayered for the same reason as the cursor rule. */
-:is([role^="menuitem"], [role="option"]):focus:not([data-state="open"]) {
+/* One hover tone for every control: its own surface a step toward the text colour, so a touch
+   lighter in dark mode and a touch darker in light mode. The text keeps its colour, and an open
+   menu's trigger keeps the tone. Gold stays for what is chosen and focused. */
+:root {
+  --hover: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+:is(
+    [role^="menuitem"],
+    [role="option"],
+    [role="combobox"],
+    [role="tab"]:not([data-state="active"]),
+    button[aria-pressed="false"],
+    [data-variant="outline"],
+    [data-variant="ghost"],
+    [data-slot="dialog-close"]
+  ):not(:disabled, [data-disabled]):is(:hover, [data-state="open"]) {
+  background-color: var(--hover);
+  color: inherit;
+}
+/* Gold sits close to the text colour in dark mode, so it takes a bigger step to show. */
+[data-slot="button"][data-variant="default"]:not(:disabled):hover {
+  background-color: color-mix(in oklab, var(--primary), var(--foreground) 15%);
+}
+
+/* Keyboard focus only rings menu and list entries, with the halo every other control shows. The
+   primitives fill on focus, so that fill is cleared. Radix also focuses the entry under the
+   pointer, which Chrome counts as :focus-visible, so a hovered entry gets no halo. */
+:is([role^="menuitem"], [role="option"]):focus {
   background-color: transparent;
   color: inherit;
 }
 :is([role^="menuitem"], [role="option"]):focus-visible:not(:hover) {
   outline: 3px solid color-mix(in oklab, var(--ring) 50%, transparent);
 }
-:is([role^="menuitem"], [role="option"]):not([data-disabled]):hover {
-  background-color: var(--accent);
-  color: var(--accent-foreground);
+
+/* Whatever cannot be used now is greyed out, and the pointer says so. It takes the pointer for
+   that, so the gold button's own hover is undone. shortcut: only gold buttons are ever disabled;
+   a disabled outline or ghost button would still take the primitive's hover, so reset it here too
+   once one exists. */
+:is(button, [role="combobox"], [role="option"], [role^="menuitem"], [role="tab"]):is(
+  :disabled,
+  [data-disabled]
+) {
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: auto;
+}
+[data-slot="button"][data-variant="default"]:disabled {
+  background-color: var(--primary);
 }
 
 .dark {
