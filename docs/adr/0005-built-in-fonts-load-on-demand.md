@@ -17,3 +17,4 @@ The library takes `font: "<name>" | bytes`. A name loads that chunk inside `rend
 - The app keeps a Built-in font by its name and a supplied font by its bytes.
 - Fraunces is cut from its variable font as static instances at text optical size (opsz 9), not soft, not wonky.
 - Weights other than 400 and 700 are not available until formatting needs them.
+- The Font menu names each Built-in font in its own regular face. Those come from plain `@font-face` rules the browser fetches the first time the menu shows them, so a font's regular face can be downloaded twice: once for the menu, once inlined for the letter.

@@ -45,15 +45,28 @@ function nextFile(file: File) {
 
 async function uploadFont(file: File) {
   const accepted = nextFile(file);
-  await menu("Letter", "Font: Inter", "Upload…");
+  await menu("Font", "Upload…");
   return accepted;
 }
 
+/** Checks that the Font menu ticks this font, the Letter font. */
 async function shownFont(name: string) {
-  await menu("Letter");
-  await vi.waitFor(() => expect(entry(`Font: ${name}`)).toBeDefined());
+  await menu("Font");
+  await vi.waitFor(() => expect(entry(name)).toHaveAttribute("aria-checked", "true"));
   await userEvent.keyboard("{Escape}");
 }
+
+/** Whether the browser has loaded a face of this family. */
+const loaded = (family: string) =>
+  [...document.fonts].some((f) => f.family.replaceAll('"', "") === family && f.status === "loaded");
+/** How an element looks once the pointer rests on it and its transitions have ended. */
+async function hovered(el: Element) {
+  await userEvent.hover(el);
+  await Promise.all(el.getAnimations().map((a) => a.finished));
+  const { backgroundColor, color } = getComputedStyle(el);
+  return { backgroundColor, color };
+}
+
 /** Renders the app and waits for the Editor, which shows once its fonts have loaded. */
 async function renderApp() {
   const result = render(<App />);
@@ -150,6 +163,46 @@ describe("App", () => {
     expect(within(dialog).getByText("1 KB")).toBeInTheDocument();
   });
 
+  it("hovers every control in the language dropdown's tone, keeping its text, in both themes", async () => {
+    await renderApp();
+    const theme = screen.getByRole("group", { name: "Theme" });
+    // Light last, so the tests after this one run in it.
+    for (const name of ["Dark", "Light"]) {
+      await userEvent.click(within(theme).getByRole("button", { name }));
+      const { backgroundColor: tone } = await hovered(
+        screen.getByRole("combobox", { name: "Language" }),
+      );
+      expect(tone).not.toBe("rgba(0, 0, 0, 0)");
+      const looksRight = async (el: Element) => {
+        const { color } = getComputedStyle(el);
+        expect(await hovered(el)).toEqual({ backgroundColor: tone, color });
+      };
+
+      await looksRight(entry("File")!);
+      await looksRight(screen.getByRole("link", { name: "brief on GitHub" }));
+      await looksRight(screen.getByRole("tab", { name: "Preview" }));
+      await looksRight(within(theme).getByRole("button", { name: "System" }));
+      await menu("Templates");
+      await looksRight(entry("Save as Template…")!);
+      // The open menu's trigger keeps the tone, too.
+      expect(getComputedStyle(entry("Templates")!).backgroundColor).toBe(tone);
+      await userEvent.click(entry("Save as Template…")!);
+      await looksRight(await screen.findByRole("button", { name: "Cancel" }));
+      await looksRight(screen.getByRole("button", { name: "Close" }));
+      // A disabled button does not answer the pointer at all.
+      const save = screen.getByRole("button", { name: "Save" });
+      expect(save).toBeDisabled();
+      const { backgroundColor: rest } = getComputedStyle(save);
+      expect((await hovered(save)).backgroundColor).toBe(rest);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await menu("File", "Save as PDF…");
+      await looksRight(await screen.findByRole("link", { name: /Star/ }));
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    }
+  });
+
   it("links to the source from the app bar, in a new tab", async () => {
     await renderApp();
     const link = within(screen.getByRole("banner")).getByRole("link", { name: "brief on GitHub" });
@@ -237,6 +290,9 @@ describe("App", () => {
     expect(screen.queryByRole("textbox", { name: "Body" })).not.toBeInTheDocument();
     await menu("Letter");
     expect(entry("DIN 5008 Form B")).toHaveAttribute("data-disabled");
+    await userEvent.keyboard("{Escape}");
+    await menu("Font");
+    expect(entry("Inter")).toHaveAttribute("data-disabled");
     await userEvent.keyboard("{Escape}");
     await menu("View");
     expect(entry("Show guides")).toHaveAttribute("data-disabled");
@@ -326,19 +382,25 @@ describe("App", () => {
     await exportPdf();
     expect(lastDoc().font?.name).toBe("Liberation.ttf");
 
-    // Still there after a reload.
+    // Still there after a reload, listed in its own face; picking it again keeps it.
     unmount();
     await renderApp();
+    await menu("Font", "Liberation.ttf");
     await shownFont("Liberation.ttf");
+    await menu("Font");
+    expect(getComputedStyle(entry("Liberation.ttf")!).fontFamily).toMatch(/^"Letter font"/);
+    await userEvent.keyboard("{Escape}");
 
-    await menu("Letter", "Font: Liberation.ttf", "Inter");
+    await menu("Font", "Inter");
     await shownFont("Inter");
     expect(screen.getByTestId("paper").style.fontFamily).not.toContain("Letter font");
+    await menu("Font");
+    expect(entry("Liberation.ttf")).toBeUndefined();
   });
 
   it("sets the letter in a Built-in font and keeps it", async () => {
     const { unmount } = await renderApp();
-    await menu("Letter", "Font: Inter", "Fraunces");
+    await menu("Font", "Fraunces");
     await shownFont("Fraunces");
     expect(screen.getByTestId("paper").style.fontFamily).toContain("Letter font");
     await exportPdf();
@@ -347,6 +409,15 @@ describe("App", () => {
     unmount();
     await renderApp();
     await shownFont("Fraunces");
+  });
+
+  it("lists every Built-in font in its own face, under a menu of its own", async () => {
+    await renderApp();
+    await menu("Font");
+    for (const name of ["Inter", "Roboto", "Fraunces"]) {
+      expect(getComputedStyle(entry(name)!).fontFamily).toMatch(new RegExp(`^"?${name}"?,`));
+      await vi.waitFor(() => expect(loaded(name)).toBe(true));
+    }
   });
 
   it("falls back to Inter when the stored font no longer loads", async () => {
@@ -367,10 +438,10 @@ describe("App", () => {
     await uploadFont(await fontFile());
     await shownFont("Liberation.ttf");
     nextFile(new File(["kein font"], "notiz.ttf", { type: "font/ttf" }));
-    await menu("Letter", "Font: Liberation.ttf", "Upload…");
+    await menu("Font", "Upload…");
     expect(await screen.findByText("notiz.ttf is not a readable font file.")).toBeInTheDocument();
 
-    await menu("Letter", "Font: Liberation.ttf", "Inter");
+    await menu("Font", "Inter");
     await waitFor(() =>
       expect(screen.queryByText("notiz.ttf is not a readable font file.")).not.toBeInTheDocument(),
     );
@@ -492,6 +563,11 @@ describe("App", () => {
     const { unmount } = await renderApp();
     await menu("Templates");
     expect(entry("Delete")).toHaveAttribute("data-disabled");
+    // Greyed out, and the pointer says no.
+    expect(getComputedStyle(entry("Delete")!)).toMatchObject({
+      opacity: "0.5",
+      cursor: "not-allowed",
+    });
     await userEvent.keyboard("{Escape}");
     await type("Subject", "One");
     await saveTemplate("Mine");

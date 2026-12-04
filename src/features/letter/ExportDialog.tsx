@@ -51,7 +51,7 @@ function FirstPage({
           role={first && "img"}
           aria-label={first && t("firstPage")}
           ref={(el) => first && el?.replaceChildren(first)}
-          className="h-56 overflow-hidden rounded-md border bg-white mask-b-from-40% [&>canvas]:w-full"
+          className={`h-56 overflow-hidden rounded-md border bg-white mask-b-from-40% [&>canvas]:w-full ${first || error ? "" : "paper-loading"}`}
         />
       </AppReveal>
       {bytes && (
@@ -72,7 +72,7 @@ function SponsorNote() {
     <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted p-3 text-sm">
       <span className="flex-1">💜 {t("enjoying")}</span>
       <a
-        className="rounded-md border border-transparent px-2 py-1 text-xs font-medium hover:bg-accent outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="rounded-md border border-transparent px-2 py-1 text-xs font-medium hover:bg-(--hover) outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50"
         href={REPO_URL}
         target="_blank"
         rel="noopener"

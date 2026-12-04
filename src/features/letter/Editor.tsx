@@ -307,9 +307,10 @@ function Paper({
       <div
         ref={paperRef}
         // clip, not hidden: a hidden box can still be scrolled to the caret, which shifts every
-        // line against the page and breaks the measurement.
+        // line against the page and breaks the measurement. White with black text in every theme,
+        // so the hover tone on it steps toward black.
         data-testid="paper"
-        className="relative overflow-clip border bg-white text-black"
+        className="relative overflow-clip border bg-white text-black [--hover:rgb(0_0_0/0.08)]"
         onMouseDown={onMouseDown}
         style={{
           width: mm(page.width),

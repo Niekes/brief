@@ -21,7 +21,8 @@ export type AppMenuEntry =
   | {
       kind: "radio";
       value: string;
-      options: { value: string; label: string }[];
+      /** `font` is a CSS font family to set the label in; the app's own font fills in. */
+      options: { value: string; label: string; font?: string }[];
       onChange: (value: string) => void;
       disabled?: boolean;
     }
@@ -57,7 +58,12 @@ function Entry({ entry }: { entry: AppMenuEntry }) {
       return (
         <MenubarRadioGroup value={entry.value} onValueChange={entry.onChange}>
           {entry.options.map((o) => (
-            <MenubarRadioItem key={o.value} value={o.value} disabled={entry.disabled}>
+            <MenubarRadioItem
+              key={o.value}
+              value={o.value}
+              disabled={entry.disabled}
+              style={o.font ? { fontFamily: `${o.font}, var(--font-sans)` } : undefined}
+            >
               {o.label}
             </MenubarRadioItem>
           ))}

@@ -33,11 +33,12 @@ export function AppTabList({ label, options }: AppTabListProps) {
     >
       {options.map((o) => (
         // Rounded to sit concentric in the list's 3px padding. The halo alone shows focus,
-        // without the primitive's ring-coloured border and outline.
+        // without the primitive's ring-coloured border and outline. An idle tab takes the list's
+        // muted text, which hover keeps.
         <TabsTrigger
           key={o.value}
           value={o.value}
-          className="rounded-[calc(var(--radius)*0.6_-_3px)] focus-visible:border-transparent focus-visible:outline-0"
+          className="rounded-[calc(var(--radius)*0.6_-_3px)] text-inherit focus-visible:border-transparent focus-visible:outline-0 dark:text-inherit"
         >
           {o.label}
         </TabsTrigger>

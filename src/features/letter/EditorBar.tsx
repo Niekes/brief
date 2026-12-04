@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { AppMenubar, type AppMenuEntry } from "@/components/app-menubar";
 import { AppTabList } from "@/components/app-tabs";
 import { pickFile } from "@/lib/files/pick-file";
-import { BUILT_IN_FONTS, type BuiltInFont } from "@/lib/fonts";
+import { BUILT_IN_FONTS, fontStack, type BuiltInFont } from "@/lib/fonts";
 import {
   PAGE_NUMBER_FORMATS,
   pageNumberParts,
@@ -51,9 +51,8 @@ function pageNumberMenu(p: EditorBarProps, t: TFunction): AppMenuEntry {
   };
 }
 
-/** The Standard, the Letter font and the Page number. */
+/** The Standard and the Page number. */
 function letterMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
-  const { font } = p.letter;
   return [
     { kind: "label", label: t("standard") },
     {
@@ -64,27 +63,33 @@ function letterMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
       disabled: p.previewing,
     },
     { kind: "separator" },
-    {
-      kind: "sub",
-      label: `${t("font")}: ${font.font?.name ?? "Inter"}`,
-      disabled: p.previewing,
-      entries: [
-        {
-          kind: "radio",
-          // An uploaded font matches no entry, so none is ticked.
-          value: font.font?.data !== undefined ? "" : (font.font?.name ?? "Inter"),
-          options: BUILT_IN_FONTS.map((name) => ({ value: name, label: name })),
-          onChange: (name) => void font.choose(name as BuiltInFont),
-        },
-        { kind: "separator" },
-        {
-          kind: "item",
-          label: t("uploadFont"),
-          onSelect: () => pickFile(LETTER_FONT_FORMATS.join(","), (file) => void font.upload(file)),
-        },
-      ],
-    },
     pageNumberMenu(p, t),
+  ];
+}
+
+/** The Built-in fonts and an uploaded one, each named in its own face, and uploading another. */
+function fontMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
+  const { font } = p.letter;
+  const uploaded = font.font?.data !== undefined ? font.font.name : null;
+  const options = BUILT_IN_FONTS.map((name) => ({ value: name, label: name, font: `"${name}"` }));
+  return [
+    {
+      kind: "radio",
+      value: font.font?.name ?? "Inter",
+      options: uploaded
+        ? [...options, { value: uploaded, label: uploaded, font: fontStack(true) }]
+        : options,
+      // Picking the uploaded font again keeps it.
+      onChange: (name) => name !== uploaded && void font.choose(name as BuiltInFont),
+      disabled: p.previewing,
+    },
+    { kind: "separator" },
+    {
+      kind: "item",
+      label: t("uploadFont"),
+      disabled: p.previewing,
+      onSelect: () => pickFile(LETTER_FONT_FORMATS.join(","), (file) => void font.upload(file)),
+    },
   ];
 }
 
@@ -163,6 +168,7 @@ export function EditorBar(props: EditorBarProps) {
             entries: [{ kind: "item", label: t("savePdf"), onSelect: props.onExport }],
           },
           { label: t("letter"), entries: letterMenu(props, t) },
+          { label: t("font"), entries: fontMenu(props, t) },
           { label: t("templates"), entries: templatesMenu(props, templates, t) },
           { label: t("view"), entries: viewMenu(props, t) },
         ]}
