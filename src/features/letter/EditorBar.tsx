@@ -73,7 +73,7 @@ function fontMenu(p: EditorBarProps): AppMenuEntry[] {
       kind: "radio",
       value: font.font?.name ?? "Inter",
       options: BUILT_IN_FONTS.map((name) => ({ value: name, label: name, font: `"${name}"` })),
-      onChange: (name) => void font.choose(name as BuiltInFont),
+      onChange: (name) => font.choose(name as BuiltInFont),
       disabled: p.previewing,
     },
   ];

@@ -17,6 +17,7 @@ import {
 } from "@/lib/storage/draft";
 import { standardFor } from "@/lib/standards/registry";
 import { isEmpty, NEW_LETTER, type Template } from "./templates";
+import { legacyFont } from "./useLetterFont";
 
 type SaveState = "saving" | "saved" | "failed";
 
@@ -26,8 +27,8 @@ const ignore = () => {};
 /** Whether two letters hold the same; the Logo, a long data URL, is compared by reference. */
 const same = (a: Template, b: Template) =>
   a.logo === b.logo &&
-  JSON.stringify([a.fields, a.standardId, a.pageNumber]) ===
-    JSON.stringify([b.fields, b.standardId, b.pageNumber]);
+  JSON.stringify([a.fields, a.standardId, a.pageNumber, a.font]) ===
+    JSON.stringify([b.fields, b.standardId, b.pageNumber, b.font]);
 
 /** What a Draft's tab needs to know of it. */
 const describe = (id: string, draft: Template) => ({
@@ -88,20 +89,26 @@ function useDraftSaving(letter: Template, tabs: DraftTabs, restored: boolean) {
 
 /**
  * Brings the saved Drafts back once, on mount, unwritten ones as empty letters, then reports it is
- * done. Blocked site data only costs the Drafts: the writer starts from an empty letter.
+ * done. With none saved, the first tab is one never written. Blocked site data only costs the
+ * Drafts: the writer starts from an empty letter.
  */
 function useRestore(
   onRestore: (saved: { tabs: DraftTabs; drafts: Template[] }) => void,
   onDone: (done: true) => void,
 ) {
   useEffect(() => {
-    void loadDrafts<Template>()
-      .then(
-        (saved) =>
-          saved &&
-          onRestore({ tabs: saved.tabs, drafts: saved.drafts.map((draft) => draft ?? NEW_LETTER) }),
-      )
-      .catch(ignore)
+    const loaded = loadDrafts<Template>().catch(ignore);
+    void Promise.all([loaded, legacyFont().catch(() => "Inter" as const)])
+      .then(([saved, font]) => {
+        const id = crypto.randomUUID();
+        const { tabs, drafts } = saved ?? { tabs: { ids: [id], active: id }, drafts: [] };
+        // A Draft saved before Drafts held the Letter font is set in the app's old one, for good.
+        const filled = tabs.ids.map((_, i) => ({ font, ...(drafts[i] ?? NEW_LETTER) }));
+        tabs.ids.forEach((id, i) => {
+          if (drafts[i] && !drafts[i].font) void saveDraft(id, filled[i]).catch(ignore);
+        });
+        onRestore({ tabs, drafts: filled });
+      })
       .finally(() => onDone(true));
     // Once, on mount: a later apply would put the old Draft over the writer's text.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -175,10 +182,10 @@ export function useDrafts(letter: Template, apply: (draft: Template) => void) {
     show(draft);
   };
 
-  /** Opens an empty Draft at the end, under the Interface language's Standard. */
+  /** Opens an empty Draft at the end, under the language's Standard, in the Letter font that showed. */
   const add = (ids = tabs.ids) => {
     const id = crypto.randomUUID();
-    const draft = { ...NEW_LETTER, standardId: languageStandard };
+    const draft = { ...NEW_LETTER, standardId: languageStandard, font: letter.font };
     void saveDraft(id, draft).catch(ignore);
     switchTo([...ids, id], id, draft);
   };

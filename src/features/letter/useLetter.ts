@@ -18,7 +18,9 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
   const [logo, setLogo] = useState<string | null>(null);
   const [pageNumber, setPageNumber] = useState<PageNumberFormat | null>(null);
   const [fields, setFields] = useState(EMPTY_FIELDS);
-  const font = useLetterFont();
+  // Undefined until a Draft shows, so the Editor waits for the Draft's own font.
+  const [fontName, setFontName] = useState<Template["font"]>();
+  const font = useLetterFont(fontName);
   const standard = getStandard(standardId);
   const page = pageDimensions(standard);
 
@@ -36,10 +38,11 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
       setStandardId(template.standardId!);
     }
     if (template.pageNumber !== undefined) setPageNumber(template.pageNumber);
+    if (template.font !== undefined) setFontName(template.font);
   };
 
-  /** The whole letter as a Template, except the Letter font, which belongs to the app. */
-  const template = (): Template => ({ fields, logo, standardId, pageNumber });
+  /** The whole letter as a Template. */
+  const template = (): Template => ({ fields, logo, standardId, pageNumber, font: fontName });
   const drafts = useDrafts(template(), apply);
 
   const setLogoFile = (file: File) => readImage(file, setLogo);
@@ -61,7 +64,7 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
     content,
     setField,
     setLogoFile,
-    font,
+    font: { ...font, choose: setFontName },
     pageNumber,
     setPageNumber,
     apply,
