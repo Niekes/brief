@@ -49,6 +49,7 @@ export const de: Dictionary = {
   exportPdf: "PDF exportieren",
   cancel: "Abbrechen",
   firstPage: "Die erste Seite des Briefs",
+  darkPaperNote: "Der dunkle Modus ändert nur die Anzeige. Das PDF ist immer schwarz auf weiß.",
   pages_one: "{{count}} Seite",
   pages_other: "{{count}} Seiten",
   enjoying: "Kostenlos und Open Source. Gefällt dir brief?",

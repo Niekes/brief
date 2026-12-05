@@ -49,6 +49,7 @@ export const pt: Dictionary = {
   exportPdf: "Exportar PDF",
   cancel: "Cancelar",
   firstPage: "A primeira página da carta",
+  darkPaperNote: "O modo escuro só muda a tela. O PDF é sempre preto sobre branco.",
   pages_one: "{{count}} página",
   pages_other: "{{count}} páginas",
   enjoying: "Gratuito e de código aberto. Está gostando do brief?",

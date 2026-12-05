@@ -45,11 +45,11 @@ The state of a fixed Zone whose Field content does not fit inside it.
 _Avoid_: Overlap, clipping
 
 **Editor**:
-The page-true view of the letter where the writer types each Field directly into its Zone. Every line and page break shown in the Editor is exactly where it falls in the exported letter.
+The page-true view of the letter where the writer types each Field directly into its Zone. Every line and page break shown in the Editor is exactly where it falls in the exported letter. Its colours follow the app's theme; only the layout is page-true.
 _Avoid_: Form, input view, canvas
 
 **Preview**:
-The view that shows the exported letter itself, as the reader will receive it.
+The view that shows the exported letter itself, as the reader will receive it: always black on white, whatever the app's theme.
 _Avoid_: Vorschau, render, print view
 
 **Export**:

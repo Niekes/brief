@@ -48,6 +48,7 @@ export const en = {
   exportPdf: "Export PDF",
   cancel: "Cancel",
   firstPage: "The first page of the letter",
+  darkPaperNote: "Dark mode only changes the screen. The PDF is always black on white.",
   pages_one: "{{count}} page",
   pages_other: "{{count}} pages",
   enjoying: "Free and open source. Enjoying brief?",

@@ -49,6 +49,7 @@ export const nl: Dictionary = {
   exportPdf: "Pdf exporteren",
   cancel: "Annuleren",
   firstPage: "De eerste pagina van de brief",
+  darkPaperNote: "De donkere modus verandert alleen het scherm. De pdf is altijd zwart op wit.",
   pages_one: "{{count}} pagina",
   pages_other: "{{count}} pagina's",
   enjoying: "Gratis en open source. Bevalt brief je?",
