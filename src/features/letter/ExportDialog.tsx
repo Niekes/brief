@@ -51,7 +51,7 @@ function FirstPage({
           role={first && "img"}
           aria-label={first && t("firstPage")}
           ref={(el) => first && el?.replaceChildren(first)}
-          className={`h-56 overflow-hidden rounded-md border bg-white mask-b-from-40% [&>canvas]:w-full ${first || error ? "" : "paper-loading"}`}
+          className={`h-56 overflow-hidden rounded-md border bg-white text-black mask-b-from-40% [&>canvas]:w-full ${first || error ? "" : "paper-loading"}`}
         />
       </AppReveal>
       {bytes && (

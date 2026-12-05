@@ -7,6 +7,7 @@ export const en = {
   editor: "Editor",
   preview: "Preview",
   previewLoading: "Generating preview…",
+  letterLoading: "Loading the letter…",
   showGuides: "Show guides",
   savePdf: "Save as PDF…",
   newLetter: "New letter",

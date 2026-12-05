@@ -26,14 +26,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* White paper waiting for its drawing: a faint light sweeps slowly across it. Still with reduced
+/* Paper waiting for its drawing: a faint sweep in the text colour, so it shows on white and on dark
+   paper alike. Still with reduced
    motion, where words say that it is loading instead. */
 @utility paper-loading {
   @media (prefers-reduced-motion: no-preference) {
     background-image: linear-gradient(
       100deg,
       transparent 35%,
-      oklch(0 0 0 / 0.04) 50%,
+      color-mix(in oklch, currentColor 4%, transparent) 50%,
       transparent 65%
     );
     background-size: 300% 100%;

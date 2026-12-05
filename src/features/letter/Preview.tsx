@@ -32,7 +32,7 @@ export function Preview({ doc, page: { width, height } }: PreviewProps) {
             <div
               data-testid="preview-page"
               ref={(el) => pages && el?.replaceChildren(pages[i]!)}
-              className={`max-w-full border bg-white [&>canvas]:w-full ${pages ? "" : "paper-loading"}`}
+              className={`max-w-full border bg-white text-black [&>canvas]:w-full ${pages ? "" : "paper-loading"}`}
               style={{ width: `${width}mm`, aspectRatio: `${width} / ${height}` }}
             />
           </AppReveal>

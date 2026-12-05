@@ -8,6 +8,7 @@ export const de: Dictionary = {
   editor: "Editor",
   preview: "Vorschau",
   previewLoading: "Vorschau wird generiert…",
+  letterLoading: "Brief wird geladen…",
   showGuides: "Hilfslinien einblenden",
   savePdf: "Speichern als PDF…",
   newLetter: "Neuer Brief",
