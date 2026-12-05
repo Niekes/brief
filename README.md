@@ -96,14 +96,14 @@ npm install @niekes/brief
 import { renderLetter, listStandards, OverflowError } from "@niekes/brief";
 
 const pdf = await renderLetter({
-  standard: "din-5008-b", // or "din-5008-a", "us-10-window", or your own Standard object
+  standard: "din-5008-b", // or any id from listStandards(), or your own Standard object
   returnAddress: "Muster GmbH · Hauptstr. 1 · 12345 Berlin",
   address: "Herr Max Muster\nBeispielweg 2\n54321 Köln",
   infoBlock: "Ihr Zeichen: ab\n30.11.2026",
   subject: "Angebot",
   body: "Sehr geehrter Herr Muster,\n\n…",
   logo: pngBytes, // optional: bytes or a data URL
-  font: fontBytes, // optional: TTF, OTF or WOFF2; Inter is bundled and fills in
+  font: "Roboto", // optional: "Inter" (default), "Roboto", "Fraunces", or TTF, OTF or WOFF2 bytes
   pageNumber: "word", // optional: "total" (2/3), "word" (Seite 2) or "number" (2)
   pageWord: "Seite", // optional: the word "word" prints; "Page" when left out
 }); // Uint8Array
@@ -112,15 +112,17 @@ const pdf = await renderLetter({
 - Every field is optional plain text; `\n` starts a new line. The body flows onto later pages.
 - `pageNumber` prints a Page number in the bottom margin of every page, right-aligned with the body, once the letter runs to more than one page. `pageWord` is the word the `"word"` format prints; left out, it is "Page".
 - Text that does not fit a fixed zone throws an `OverflowError` whose `fields` name the fields that do not fit. Nothing is cut off silently.
-- `listStandards()` returns the built-in Standards. Pass your own `LetterStandard` (page size, margins and zones in millimetres) for any other one.
+- `listStandards()` returns the built-in Standards, each with the `id` to pass as `standard` and a `label`. Pass your own `LetterStandard` (page size, margins and zones in millimetres) for any other one.
 - `us-10-window` is derived from the USPS #10 window envelope, not from a published letter standard. Test-print it into a real envelope before relying on it.
 - `ctt-dl-window` is derived the same way from CTT's addressing rules and a common Portuguese DL window envelope, because Portugal's letter standard (NP 5) is no longer available. CTT allows only the recipient's address in the window, so this Standard has no Return address zone and leaves `returnAddress` out.
 - `ctt-110x230-two-windows` is for Portugal's 110 × 230 mm envelope with two windows, measured on a real one, since no public source gives where its windows sit. The Return address gets the sender window to itself, top left, at least 20 mm from the recipient's Address, as CTT asks.
+- `sn-010130-*` and `nen-1026-*` place the Address in a Swiss or Dutch window envelope. Both standards are paywalled, so their windows come from secondary sources (Swiss Post's ePost format spec, the `brief` LaTeX class). Test-print them too.
+- `font` takes a Built-in font's name, loaded from the package when first used, or a font file's bytes. Inter fills in characters the font lacks.
 - The library breaks lines itself, so its line breaks can differ from the app's Editor ([ADR 0004](docs/adr/0004-library-lays-out-without-a-browser.md)).
 
 ## How it works
 
-- The Editor is the page itself: each field is typed into its zone, the body flows over dotted page breaks, red guides outline every zone, and a red fill flags a zone whose text does not fit. Each `LetterStandard` is zone data in millimetres (DIN 5008 Form A and Form B, and US #10 Window, [ADR 0002](docs/adr/0002-standards-are-zone-data.md)). Terms are defined in [GLOSSARY.md](GLOSSARY.md).
+- The Editor is the page itself: each field is typed into its zone, the body flows over dotted page breaks, Guides outline every zone, and a red fill flags a zone whose text does not fit. Each `LetterStandard` is zone data in millimetres (DIN 5008, US #10 Window, CTT, SN 010130 and NEN 1026, [ADR 0002](docs/adr/0002-standards-are-zone-data.md)). Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 - **The browser decides where lines and pages break.** On export, the Editor measures every line it laid out and Takumi draws exactly those lines into the PDF, without wrapping anything itself ([ADR 0003](docs/adr/0003-browser-decides-the-layout.md)).
 - The letter is set in a Built-in font (Inter, Roboto or Fraunces), bundled with the app and the library; the library also takes a font file's bytes. Both the Editor and the PDF fall back to Inter.
 - The Preview tab paints the real PDF with pdf.js, page by page.
