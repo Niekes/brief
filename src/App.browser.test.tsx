@@ -150,7 +150,7 @@ describe("App", () => {
       "href",
       "https://github.com/sponsors/niekes",
     );
-    expect(within(dialog).getByText("1 KB")).toBeInTheDocument();
+    expect(await within(dialog).findByText("1 KB")).toBeInTheDocument();
   });
 
   it("hovers every control in the language dropdown's tone, keeping its text, in both themes", async () => {
