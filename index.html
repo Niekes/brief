@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Dark before the first paint, not once the app's JavaScript has loaded; src/lib/theme
+      // applies the same rule afterwards. The block keeps theme out of the global scope.
+      {
+        let theme;
+        try {
+          theme = localStorage.getItem("theme");
+        } catch {}
+        if (
+          theme === "dark" ||
+          (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+        )
+          document.documentElement.classList.add("dark");
+      }
+    </script>
     <title>brief: DIN 5008 business letters as PDF, free in the browser</title>
     <meta
       name="description"
@@ -40,13 +55,29 @@
     </script>
   </head>
   <body>
-    <!-- Crawlable text until React mounts and replaces it. -->
     <div id="root">
-      <h1>brief: DIN 5008 business letters as PDF, free in the browser</h1>
-      <p>
+      <!-- Until React mounts and replaces it: the app's empty frame, so the page does not jump, and
+           text for crawlers that run no JavaScript. shortcut: the sizes are fixed to App's bar
+           height and the default Standard's A4 page; change them with either. The bar wraps to two
+           rows below 476px in German; other languages wrap between 440px and 516px, so there the
+           paper still moves 32px when React mounts. -->
+      <h1 class="sr-only">brief: DIN 5008 business letters as PDF, free in the browser</h1>
+      <p class="sr-only">
         Write business letters that follow DIN 5008, US #10 Window and other letter standards. Type
         straight onto the page, add your logo, export a PDF. No account, no upload.
       </p>
+      <div class="flex min-h-screen flex-col bg-muted">
+        <div class="h-[144px] border-b bg-background min-[476px]:h-[112px]"></div>
+        <div class="flex flex-1 flex-col items-center p-6">
+          <div
+            class="flex h-[297mm] w-[210mm] max-w-full justify-center border bg-card p-6 paper-loading"
+          >
+            <output class="h-fit text-sm text-muted-foreground sr-only motion-reduce:not-sr-only">
+              Loading the letter…
+            </output>
+          </div>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

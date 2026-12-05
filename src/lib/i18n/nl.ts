@@ -8,6 +8,7 @@ export const nl: Dictionary = {
   editor: "Editor",
   preview: "Voorbeeld",
   previewLoading: "Voorbeeld wordt gemaakt…",
+  letterLoading: "Brief wordt geladen…",
   showGuides: "Hulplijnen tonen",
   savePdf: "Opslaan als pdf…",
   file: "Bestand",

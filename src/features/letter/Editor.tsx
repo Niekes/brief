@@ -373,6 +373,23 @@ function FixedZone({
   );
 }
 
+/** The same empty sheet index.html shows, so the paper does not vanish while the font loads. */
+export function LoadingPaper({ standard }: { standard: LetterStandard }) {
+  const { t } = useTranslation();
+  const page = pageDimensions(standard);
+  return (
+    <div
+      className="flex max-w-full justify-center border bg-card p-6 paper-loading"
+      style={{ width: mm(page.width), height: mm(page.height) }}
+    >
+      {/* Without motion there is no sheen, so the words show instead. */}
+      <output className="h-fit text-sm text-muted-foreground sr-only motion-reduce:not-sr-only">
+        {t("letterLoading")}
+      </output>
+    </div>
+  );
+}
+
 /** The page-true view of the letter: every Field is typed into its Zone (docs/adr/0003). */
 export function Editor({
   standard,

@@ -8,6 +8,7 @@ export const es: Dictionary = {
   editor: "Editor",
   preview: "Vista previa",
   previewLoading: "Generando vista previa…",
+  letterLoading: "Cargando la carta…",
   showGuides: "Mostrar guías",
   savePdf: "Guardar como PDF…",
   file: "Archivo",

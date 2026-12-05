@@ -4,7 +4,7 @@ import type { TextZoneId } from "@/lib/standards/types";
 import { useLetter } from "@/features/letter/useLetter";
 import { EditorBar } from "@/features/letter/EditorBar";
 import { ExportDialog } from "@/features/letter/ExportDialog";
-import { Editor } from "@/features/letter/Editor";
+import { Editor, LoadingPaper } from "@/features/letter/Editor";
 import { Preview } from "@/features/letter/Preview";
 import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
@@ -56,7 +56,9 @@ export default function App() {
         <main className="flex flex-1 flex-col items-center p-6">
           <AppTabPanel value="preview">{previewPanel}</AppTabPanel>
           <AppTabPanel value="editor">
-            {letter.font.ready && (
+            {!letter.font.ready ? (
+              <LoadingPaper standard={letter.standard} />
+            ) : (
               <Editor
                 standard={letter.standard}
                 content={letter.content}
