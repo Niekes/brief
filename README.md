@@ -112,7 +112,7 @@ const pdf = await renderLetter({
 - Every field is optional plain text; `\n` starts a new line. The body flows onto later pages.
 - `pageNumber` prints a Page number in the bottom margin of every page, right-aligned with the body, once the letter runs to more than one page. `pageWord` is the word the `"word"` format prints; left out, it is "Page".
 - Text that does not fit a fixed zone throws an `OverflowError` whose `fields` name the fields that do not fit. Nothing is cut off silently.
-- `listStandards()` returns the built-in Standards: `din-5008-a`, `din-5008-b`, `us-10-window`, `ctt-dl-window`, `ctt-110x230-two-windows`, `sn-010130-left`, `sn-010130-right`, `nen-1026-left` and `nen-1026-right`. Pass your own `LetterStandard` (page size, margins and zones in millimetres) for any other one.
+- `listStandards()` returns the built-in Standards, each with the `id` to pass as `standard` and a `label`. Pass your own `LetterStandard` (page size, margins and zones in millimetres) for any other one.
 - `us-10-window` is derived from the USPS #10 window envelope, not from a published letter standard. Test-print it into a real envelope before relying on it.
 - `ctt-dl-window` is derived the same way from CTT's addressing rules and a common Portuguese DL window envelope, because Portugal's letter standard (NP 5) is no longer available. CTT allows only the recipient's address in the window, so this Standard has no Return address zone and leaves `returnAddress` out.
 - `ctt-110x230-two-windows` is for Portugal's 110 × 230 mm envelope with two windows, measured on a real one, since no public source gives where its windows sit. The Return address gets the sender window to itself, top left, at least 20 mm from the recipient's Address, as CTT asks.

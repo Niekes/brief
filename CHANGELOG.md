@@ -29,8 +29,7 @@ The library has two breaking changes:
 
 ### Changed
 
-- The app starts sooner: the PDF engine loads only when the Preview or Export first needs it, which halves the code the app downloads before it shows the Editor.
-- `LetterStandard.zones.returnAddress` is optional: a Standard without one leaves the Return address out.
+- The app starts sooner: the PDF engine loads only when the Preview or the Export dialog first needs it, which halves the code the app downloads before it shows the Editor.
 - The Preview shows its pages at their real size, as large as the Editor's, and sharp on high-density screens. While they are drawn, white pages of that size hold their place under a soft, slow sheen, and the drawn pages decode into them through a character grid instead of popping in. The Export dialog's first page comes in the same way. With reduced motion, the pages simply appear and "Generating preview…" shows while they are drawn.
 - The Letter font has a menu of its own, Font, next to Letter. Each font is named in its own face.
 - The Editor's paper follows the app's theme and goes dark in dark mode. The Preview and the exported PDF stay black on white.
