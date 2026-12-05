@@ -340,6 +340,20 @@ describe("App", () => {
     expect(entry("File")).toHaveFocus();
   });
 
+  it("hides the Dictation button from the View menu, and over the Preview", async () => {
+    await renderApp();
+    const button = () => screen.queryByRole("button", { name: "Dictate" });
+    await waitFor(() => expect(button()).toBeInTheDocument());
+
+    await menu("View", "Show Dictation button");
+    expect(button()).not.toBeInTheDocument();
+    await menu("View", "Show Dictation button");
+    expect(button()).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Preview" }));
+    await waitFor(() => expect(button()).not.toBeInTheDocument());
+  });
+
   it("numbers the pages as picked under Letter, in the Editor and the export", async () => {
     await renderApp();
     await userEvent.click(field("Body"));

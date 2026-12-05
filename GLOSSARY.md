@@ -143,7 +143,7 @@ Speaking text into the letter instead of typing it. The words land once, when th
 _Avoid_: Speech input, voice input, transcription, Diktat
 
 **Dictation button**:
-The round microphone button floating at the bottom centre of the screen that starts a Dictation. While the writer speaks it becomes the Dictation pill.
+The round microphone button floating at the bottom centre of the screen that starts a Dictation. While the writer speaks it becomes the Dictation pill. The writer can hide it, which ends a running Dictation and keeps its words. Over the Preview it shows only while a Dictation runs or waits.
 _Avoid_: Mic, FAB, record button
 
 **Dictation pill**:

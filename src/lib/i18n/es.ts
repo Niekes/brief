@@ -10,6 +10,7 @@ export const es: Dictionary = {
   previewLoading: "Generando vista previa…",
   letterLoading: "Cargando la carta…",
   showGuides: "Mostrar guías",
+  showDictation: "Mostrar botón de dictado",
   savePdf: "Guardar como PDF…",
   newLetter: "Nueva carta",
   drafts: "Cartas",

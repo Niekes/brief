@@ -10,6 +10,7 @@ export const de: Dictionary = {
   previewLoading: "Vorschau wird generiert…",
   letterLoading: "Brief wird geladen…",
   showGuides: "Hilfslinien einblenden",
+  showDictation: "Diktiertaste einblenden",
   savePdf: "Speichern als PDF…",
   newLetter: "Neuer Brief",
   drafts: "Briefe",
