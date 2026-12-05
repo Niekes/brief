@@ -37,8 +37,8 @@ export function useLetterFont(name: BuiltInFont | undefined) {
 
   useEffect(() => {
     if (!name) return;
-    // shortcut: two choices loading at once can finish out of order; fonts are local chunks, so add
-    // a request counter if a slow font ever makes that visible.
+    // Only the newest font swaps its faces in, though an older one finishes loading after it.
+    let stale = false;
     const next = name === "Inter" ? null : { name };
     // A font that fails to load (offline, say) is set in Inter for now; the letter keeps its choice.
     void loadFaces(next)
@@ -47,11 +47,15 @@ export function useLetterFont(name: BuiltInFont | undefined) {
         async () => ({ font: null, loadedFaces: await loadFaces(null) }),
       )
       .then(({ font, loadedFaces }) => {
+        if (stale) return;
         for (const face of faces.current) document.fonts.delete(face);
         for (const face of loadedFaces) document.fonts.add(face);
         faces.current = loadedFaces;
         setLoaded({ font });
       });
+    return () => {
+      stale = true;
+    };
   }, [name]);
 
   return { font: loaded?.font ?? null, ready: loaded !== undefined };

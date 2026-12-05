@@ -411,12 +411,34 @@ describe("App", () => {
     );
   });
 
-  it("sets a Draft saved before Drafts held a font in the app's old Letter font", async () => {
+  it("sets a Draft saved before Drafts held a font in the app's old Letter font, for good", async () => {
     await set("letter-font", { name: "Fraunces" });
     await set("drafts", { ids: ["a"], active: "a" });
-    await set("draft:a", { fields: { subject: "Alt" }, logo: null, pageNumber: null });
+    const fields = { returnAddress: "", address: "", infoBlock: "", subject: "Alt", body: "" };
+    await set("draft:a", { fields, logo: null, pageNumber: null });
     await renderApp();
     await shownFont("Fraunces");
+    await vi.waitFor(async () => expect(await get("draft:a")).toMatchObject({ font: "Fraunces" }));
+  });
+
+  it("sets the letter in the newest font, though an older one finishes loading after it", async () => {
+    await renderApp();
+    let release!: () => void;
+    const slow = new Promise<void>((done) => (release = done));
+    const load = Object.getOwnPropertyDescriptor(FontFace.prototype, "load")!.value as (
+      this: FontFace,
+    ) => Promise<FontFace>;
+    vi.spyOn(FontFace.prototype, "load").mockImplementation(async function (this: FontFace) {
+      if (this.family.replaceAll('"', "") === "Letter font") await slow;
+      return load.call(this);
+    });
+    await menu("Font", "Fraunces");
+    await menu("Font", "Inter");
+    await shownFont("Inter");
+    release();
+    await new Promise((done) => setTimeout(done, 100));
+    await shownFont("Inter");
+    expect(screen.getByTestId("paper").style.fontFamily).not.toContain("Letter font");
   });
 
   it("falls back to Inter and forgets a stored font that is not a Built-in font", async () => {

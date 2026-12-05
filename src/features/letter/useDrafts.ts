@@ -102,11 +102,12 @@ function useRestore(
       .then(([saved, font]) => {
         const id = crypto.randomUUID();
         const { tabs, drafts } = saved ?? { tabs: { ids: [id], active: id }, drafts: [] };
-        // A Draft saved before Drafts held the Letter font is set in the app's old one.
-        onRestore({
-          tabs,
-          drafts: tabs.ids.map((_, i) => ({ font, ...(drafts[i] ?? NEW_LETTER) })),
+        // A Draft saved before Drafts held the Letter font is set in the app's old one, for good.
+        const filled = tabs.ids.map((_, i) => ({ font, ...(drafts[i] ?? NEW_LETTER) }));
+        tabs.ids.forEach((id, i) => {
+          if (drafts[i] && !drafts[i].font) void saveDraft(id, filled[i]).catch(ignore);
         });
+        onRestore({ tabs, drafts: filled });
       })
       .finally(() => onDone(true));
     // Once, on mount: a later apply would put the old Draft over the writer's text.

@@ -11,6 +11,6 @@ Templates first left the Letter font out: it was one setting for the whole app, 
 
 - A new letter starts in the Letter font of the Draft that showed, so the writer keeps their font without picking it again.
 - A missing font means "leave the current one": Templates saved before this, and the Built-in Template, which holds no font, keep the writer's. So a Template saved in Inter stores Inter.
-- Drafts saved before this open in the font kept under `letter-font`, which they were shown in. That key is no longer written and goes in a later release.
+- Drafts saved before this open in the font kept under `letter-font`, which they were shown in, and are saved with it at once. That key is no longer written and goes in a later release.
 - Picking a font is an edit to the Draft that shows: it saves it, and leaves the other tabs alone.
 - A Draft's font that fails to load is set in Inter for now; the Draft keeps its choice. The Font menu ticks the font the Editor is set in.
