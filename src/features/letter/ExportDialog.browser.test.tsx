@@ -29,12 +29,7 @@ describe("ExportDialog", () => {
     );
     await screen.findByRole("dialog");
     expect(document.querySelector("[aria-busy=true]")).not.toBeNull();
-    // The PDF engine loads on first use (#17), so the first page can take longer than the default 1 s.
-    const thumbnail = await screen.findByRole(
-      "img",
-      { name: "The first page of the letter" },
-      { timeout: 5000 },
-    );
+    const thumbnail = await screen.findByRole("img", { name: "The first page of the letter" });
     // A4 at one pixel per pt: a thumbnail needs no more, unlike the Preview's full-size pages.
     expect(thumbnail.querySelector("canvas")!.width).toBe(595);
     expect(thumbnail.closest("[aria-busy=true]")).toBeNull();
@@ -53,7 +48,7 @@ describe("ExportDialog", () => {
         onFileNameChange={() => {}}
       />,
     );
-    expect(await screen.findByRole("alert", {}, { timeout: 5000 })).toMatchTextContent(/Error/);
+    expect(await screen.findByRole("alert")).toMatchTextContent(/Error/);
     expect(document.querySelector("[aria-busy=true]")).toBeNull();
   });
 
@@ -69,7 +64,7 @@ describe("ExportDialog", () => {
         onFileNameChange={() => {}}
       />,
     );
-    await screen.findByRole("img", { name: "The first page of the letter" }, { timeout: 5000 });
+    await screen.findByRole("img", { name: "The first page of the letter" });
     await userEvent.click(screen.getByRole("button", { name: "Export PDF" }));
     const blob = saved.mock.lastCall![0] as Blob;
     expect(new TextDecoder().decode((await blob.arrayBuffer()).slice(0, 5))).toBe("%PDF-");
