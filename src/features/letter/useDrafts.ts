@@ -29,7 +29,8 @@ const describe = (id: string, draft: Template) => ({
  * reload or closing the app. Nothing saves until the Drafts are restored, so no save sees the empty
  * start.
  */
-function useDraftSaving(letter: Template, id: string, restored: boolean) {
+function useDraftSaving(letter: Template, tabs: DraftTabs, restored: boolean) {
+  const id = tabs.active;
   const [status, setStatus] = useState<{ id: string; state: SaveState } | null>(null);
   const [saver] = useState(() => debounced(500));
   // What storage holds, or is about to, for the Draft that shows: the letter differing is an edit.
@@ -40,15 +41,16 @@ function useDraftSaving(letter: Template, id: string, restored: boolean) {
     stored.current = letter;
     // A transition: an urgent update here, after every keystroke's own, could chain past React's limit.
     startTransition(() => setStatus({ id, state: "saving" }));
-    // A save that ends after a switch leaves the status alone: it is about another Draft now.
-    const end = (state: SaveState) => setStatus((now) => (now?.id === id ? { id, state } : now));
+    // Only the newest save speaks: an older one ending, or one ending after a switch, says nothing.
+    const end = (state: SaveState) => stored.current === letter && setStatus({ id, state });
+    // The tab list too, so Saved means a reload brings this Draft back.
     saver.schedule(() =>
-      saveDraft(id, letter).then(
+      Promise.all([saveDraft(id, letter), saveDraftTabs(tabs)]).then(
         () => end("saved"),
         () => end("failed"),
       ),
     );
-  }, [restored, letter, id, saver]);
+  }, [restored, letter, id, tabs, saver]);
 
   useEffect(() => {
     window.addEventListener("pagehide", saver.flush);
@@ -65,7 +67,8 @@ function useDraftSaving(letter: Template, id: string, restored: boolean) {
     cancel: saver.cancel,
     /** Takes this Draft, about to show, as what storage holds, with no status until it is changed. */
     markShown: (draft: Template) => {
-      stored.current = draft;
+      // One without a Standard keeps the current one, so it holds that.
+      stored.current = { ...draft, standardId: (draft.standardId ?? letter.standardId)! };
       setStatus(null);
     },
   };
@@ -102,7 +105,7 @@ export function useDrafts(letter: Template, apply: (draft: Template) => void) {
   const [tabs, setTabs] = useState<DraftTabs>({ ids: [first], active: first });
   const [waiting, setWaiting] = useState<Record<string, Template>>({});
   const [restored, setRestored] = useState(false);
-  const saving = useDraftSaving(letter, tabs.active, restored);
+  const saving = useDraftSaving(letter, tabs, restored);
   const show = (draft: Template) => {
     saving.markShown(draft);
     apply(draft);
@@ -136,9 +139,9 @@ export function useDrafts(letter: Template, apply: (draft: Template) => void) {
   /** Deletes a Draft for good; closing the last opens an empty one. */
   const close = (id: string) => {
     const ids = tabs.ids.filter((other) => other !== id);
-    // shortcut: a write already under way can still land after the delete and leave an unlisted
-    // key behind; harmless, as nothing reads it.
+    // A waiting save also writes the tab list, so it goes first, before the shorter list.
     if (id === tabs.active) saving.cancel();
+    else saving.flush();
     void deleteDraft(id).catch(() => {});
     if (id !== tabs.active) return setTabs({ ...tabs, ids });
     if (!ids.length) return add([]);

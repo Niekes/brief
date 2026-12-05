@@ -609,6 +609,36 @@ describe("App", () => {
     expect(field("Subject")).toHaveTextContent("Alt");
   });
 
+  it("says Not saved when the tab list cannot be kept, though the letter itself was", async () => {
+    // The real put, taken before the spy replaces it, for every key but the tab list.
+    const put = Object.getOwnPropertyDescriptor(IDBObjectStore.prototype, "put")!
+      .value as IDBObjectStore["put"];
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey,
+    ) {
+      if (key === "drafts")
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      return put.call(this, value, key);
+    });
+    await renderApp();
+    await type("Subject", "x");
+    expect(await screen.findByText("Not saved")).toBeInTheDocument();
+  });
+
+  it("keeps a tab closed while a save of another Draft still waits", async () => {
+    const { unmount } = await renderApp();
+    await userEvent.click(screen.getByRole("button", { name: "New letter" }));
+    await type("Subject", "Bleibt");
+    await userEvent.click(screen.getByRole("button", { name: "Close New letter" }));
+    await new Promise((done) => setTimeout(done, 700));
+    unmount();
+    await renderApp();
+    const tabs = within(screen.getByRole("tablist", { name: "Letters" })).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Bleibt"]);
+  });
+
   it("opens a Draft that was never written as an empty letter", async () => {
     await set("drafts", { ids: ["a", "b"], active: "b" });
     // Saved before it had a Subject at all, so it too is named a new letter.
@@ -617,6 +647,10 @@ describe("App", () => {
     const tabs = screen.getAllByRole("tab", { name: "New letter" });
     expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true"]);
     expect(field("Body")).toHaveTextContent("");
+
+    // Untouched, so no status, not even once the save delay has passed.
+    await new Promise((done) => setTimeout(done, 700));
+    expect(screen.queryByText(/Sav/)).not.toBeInTheDocument();
   });
 
   it("goes back to the Editor when the writer switches Drafts while the Preview shows", async () => {
