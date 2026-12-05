@@ -7,7 +7,7 @@ The app's labels come in several Interface languages, with English as the main o
 ## Interface
 
 **Interface language**:
-The language of the app's own labels, chosen by the writer. It changes two things in the letter: the word of a Page number, such as "Seite" in "Seite 2", and the language a Built-in Template's text is written in when the writer applies it. Switching it later never rewrites what is already in the letter.
+The language of the app's own labels, chosen by the writer. It changes three things in the letter: the word of a Page number, such as "Seite" in "Seite 2", the language a Built-in Template's text is written in when the writer applies it, and the Standard a new Draft starts with, such as DIN 5008 Form B for German. Switching it later never rewrites what is already in the letter; only an empty Draft that still has the previous language's Standard moves to the new one.
 _Avoid_: Locale, letter language, UI locale
 
 **Wordmark**:

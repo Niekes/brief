@@ -1,4 +1,12 @@
-import { startTransition, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import { useTranslation } from "react-i18next";
 import { debounced } from "@/lib/debounced";
 import {
   deleteDraft,
@@ -7,9 +15,13 @@ import {
   saveDraftTabs,
   type DraftTabs,
 } from "@/lib/storage/draft";
-import { NEW_LETTER, type Template } from "./templates";
+import { standardFor } from "@/lib/standards/registry";
+import { isEmpty, NEW_LETTER, type Template } from "./templates";
 
 type SaveState = "saving" | "saved" | "failed";
+
+// Storage that fails costs only what it would have kept: the writer goes on writing.
+const ignore = () => {};
 
 /** Whether two letters hold the same; the Logo, a long data URL, is compared by reference. */
 const same = (a: Template, b: Template) =>
@@ -21,7 +33,7 @@ const same = (a: Template, b: Template) =>
 const describe = (id: string, draft: Template) => ({
   id,
   subject: draft.fields.subject?.trim() ?? "",
-  empty: !draft.logo && Object.values(draft.fields).every((text) => !text?.trim()),
+  empty: isEmpty(draft),
 });
 
 /**
@@ -89,11 +101,45 @@ function useRestore(
           saved &&
           onRestore({ tabs: saved.tabs, drafts: saved.drafts.map((draft) => draft ?? NEW_LETTER) }),
       )
-      .catch(() => {})
+      .catch(ignore)
       .finally(() => onDone(true));
     // Once, on mount: a later apply would put the old Draft over the writer's text.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+}
+
+/**
+ * Gives the Interface language's Standard, for a new Draft. On a language switch every empty Draft
+ * still under the last language's Standard moves to the new one's; any other keeps its own.
+ */
+function useFollowLanguage(
+  letter: Template,
+  tabs: DraftTabs,
+  waiting: Record<string, Template>,
+  setWaiting: Dispatch<SetStateAction<Record<string, Template>>>,
+  apply: (draft: Template) => void,
+) {
+  const { i18n } = useTranslation();
+  const standardId = standardFor(i18n.language).id;
+  const last = useRef(standardId);
+  useEffect(() => {
+    const before = last.current;
+    last.current = standardId;
+    if (before === standardId) return;
+    const follows = (draft: Template) => isEmpty(draft) && draft.standardId === before;
+    if (follows(letter)) apply({ fields: {}, standardId });
+    // Only open tabs: waiting keeps closed Drafts, and the copy of the one that shows is stale.
+    for (const id of tabs.ids) {
+      const draft = waiting[id]!;
+      if (id === tabs.active || !follows(draft)) continue;
+      const moved = { ...draft, standardId };
+      void saveDraft(id, moved).catch(ignore);
+      setWaiting((all) => ({ ...all, [id]: moved }));
+    }
+    // Only on a switch: the Drafts changing is no reason to look again.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [standardId]);
+  return standardId;
 }
 
 /**
@@ -106,6 +152,7 @@ export function useDrafts(letter: Template, apply: (draft: Template) => void) {
   const [waiting, setWaiting] = useState<Record<string, Template>>({});
   const [restored, setRestored] = useState(false);
   const saving = useDraftSaving(letter, tabs, restored);
+  const languageStandard = useFollowLanguage(letter, tabs, waiting, setWaiting, apply);
   const show = (draft: Template) => {
     saving.markShown(draft);
     apply(draft);
@@ -117,7 +164,7 @@ export function useDrafts(letter: Template, apply: (draft: Template) => void) {
   }, setRestored);
 
   useEffect(() => {
-    if (restored) void saveDraftTabs(tabs).catch(() => {});
+    if (restored) void saveDraftTabs(tabs).catch(ignore);
   }, [restored, tabs]);
 
   /** Shows another Draft, keeping the one that showed until now. */
@@ -128,11 +175,11 @@ export function useDrafts(letter: Template, apply: (draft: Template) => void) {
     show(draft);
   };
 
-  /** Opens an empty Draft at the end, under the Standard of the one that showed. */
+  /** Opens an empty Draft at the end, under the Interface language's Standard. */
   const add = (ids = tabs.ids) => {
     const id = crypto.randomUUID();
-    const draft = { ...NEW_LETTER, standardId: letter.standardId! };
-    void saveDraft(id, draft).catch(() => {});
+    const draft = { ...NEW_LETTER, standardId: languageStandard };
+    void saveDraft(id, draft).catch(ignore);
     switchTo([...ids, id], id, draft);
   };
 
@@ -142,7 +189,7 @@ export function useDrafts(letter: Template, apply: (draft: Template) => void) {
     // A waiting save also writes the tab list, so it goes first, before the shorter list.
     if (id === tabs.active) saving.cancel();
     else saving.flush();
-    void deleteDraft(id).catch(() => {});
+    void deleteDraft(id).catch(ignore);
     if (id !== tabs.active) return setTabs({ ...tabs, ids });
     if (!ids.length) return add([]);
     const next = tabs.ids[tabs.ids.indexOf(id) + 1] ?? ids.at(-1)!;

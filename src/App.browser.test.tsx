@@ -7,7 +7,7 @@ vi.mock("@/features/letter/render", () => ({
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance } from "vitest";
-import { clear, set } from "idb-keyval";
+import { clear, keys, set } from "idb-keyval";
 import { loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
 import i18n from "i18next";
 import { renderLetterToBytes } from "@/features/letter/render";
@@ -242,7 +242,7 @@ describe("App", () => {
   it("changes the standard and names the file in the dialog, which keeps the name", async () => {
     await renderApp();
     await menu("Letter");
-    expect(entry("DIN 5008 Form B")).toHaveAttribute("aria-checked", "true");
+    expect(entry("US #10 Window")).toHaveAttribute("aria-checked", "true");
     await menu("DIN 5008 Form A");
     await menu("Letter");
     expect(entry("DIN 5008 Form A")).toHaveAttribute("aria-checked", "true");
@@ -512,7 +512,7 @@ describe("App", () => {
     expect(await screen.findByText("Saved")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Angebot" })).toHaveAttribute("aria-selected", "true");
 
-    // A new letter opens beside the first, empty but under the same Standard.
+    // A new letter opens beside the first, empty and under the Interface language's Standard.
     await userEvent.click(screen.getByRole("button", { name: "New letter" }));
     expect(screen.getByRole("tab", { name: "New letter" })).toHaveAttribute(
       "aria-selected",
@@ -529,13 +529,16 @@ describe("App", () => {
     expect(tabs.map((tab) => tab.textContent)).toEqual(["Angebot", "Mahnung"]);
     expect(field("Subject")).toHaveTextContent("Mahnung");
     await menu("Letter");
-    expect(entry("CTT 110×230 Two Windows")).toHaveAttribute("aria-checked", "true");
+    expect(entry("US #10 Window")).toHaveAttribute("aria-checked", "true");
     await userEvent.keyboard("{Escape}");
 
     await userEvent.click(screen.getByRole("tab", { name: "Angebot" }));
     await waitFor(() => expect(field("Subject")).toHaveTextContent("Angebot"));
     expect(screen.getByRole("img", { name: "Logo" })).toBeInTheDocument();
     expect(entry("Page number: 1/2")).toBeUndefined();
+    await menu("Letter");
+    expect(entry("CTT 110×230 Two Windows")).toHaveAttribute("aria-checked", "true");
+    await userEvent.keyboard("{Escape}");
 
     // Cancel and Escape both keep the Draft.
     await userEvent.click(screen.getByRole("button", { name: "Close Mahnung" }));
@@ -734,6 +737,54 @@ describe("App", () => {
     expect(field("Text")).toHaveTextContent("Hello");
     expect(document.documentElement.lang).toBe("de");
     expect(localStorage.getItem("language")).toBe("de");
+  });
+
+  it("starts a new letter under the Interface language's Standard, which only an empty one follows", async () => {
+    /** Checks that the Letter menu, under this name, ticks this Standard. */
+    const shownStandard = async (letterMenu: string, standard: string) => {
+      await menu(letterMenu);
+      await vi.waitFor(() => expect(entry(standard)).toHaveAttribute("aria-checked", "true"));
+      await userEvent.keyboard("{Escape}");
+    };
+    const switchTo = async (label: string, language: string) => {
+      await userEvent.click(screen.getByRole("combobox", { name: label }));
+      await userEvent.click(screen.getByRole("option", { name: language }));
+    };
+    const { unmount } = await renderApp();
+    await shownStandard("Letter", "US #10 Window");
+
+    await switchTo("Language", "Deutsch");
+    await shownStandard("Brief", "DIN 5008 Form B");
+
+    await type("Betreff", "Angebot");
+    await switchTo("Sprache", "Nederlands");
+    await shownStandard("Brief", "DIN 5008 Form B");
+
+    await userEvent.click(screen.getByRole("button", { name: "Nieuwe brief" }));
+    await shownStandard("Brief", "NEN 1026 Window Left");
+
+    // An empty Draft in another tab follows too, and a reload keeps it there.
+    await userEvent.click(screen.getByRole("tab", { name: "Angebot" }));
+    await switchTo("Taal", "English");
+    await shownStandard("Letter", "DIN 5008 Form B");
+    unmount();
+    await renderApp();
+    await userEvent.click(screen.getByRole("tab", { name: "New letter" }));
+    await shownStandard("Letter", "US #10 Window");
+  });
+
+  it("keeps a closed Draft deleted when the Interface language changes", async () => {
+    await renderApp();
+    await userEvent.click(screen.getByRole("button", { name: "New letter" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Close New letter" })[0]!);
+    await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
+    await userEvent.click(screen.getByRole("option", { name: "Deutsch" }));
+    await menu("Brief");
+    await vi.waitFor(() =>
+      expect(entry("DIN 5008 Form B")).toHaveAttribute("aria-checked", "true"),
+    );
+    const drafts = (await keys<string>()).filter((key) => key.startsWith("draft:"));
+    expect(drafts).toHaveLength(1);
   });
 
   it("switches the theme and remembers the choice", async () => {

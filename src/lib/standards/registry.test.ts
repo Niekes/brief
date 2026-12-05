@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultStandard, getStandard, listStandards } from "./registry";
+import { getStandard, listStandards, standardFor } from "./registry";
 
 describe("standards registry", () => {
   it("lists DIN 5008, SN 010130, NEN 1026, both CTT Standards and US #10 Window", () => {
@@ -19,8 +19,17 @@ describe("standards registry", () => {
     const sizes = listStandards().flatMap((s) => s.zones.returnAddress?.fontSize ?? []);
     expect(new Set(sizes)).toEqual(new Set([8]));
   });
-  it("returns Form B by default", () => {
-    expect(defaultStandard().id).toBe("din-5008-b");
+  it("starts a letter in each Interface language under that language's Standard", () => {
+    expect(["de", "en", "nl", "pt"].map((l) => standardFor(l).id)).toEqual([
+      "din-5008-b",
+      "us-10-window",
+      "nen-1026-left",
+      "ctt-110x230-two-windows",
+    ]);
+  });
+  it("falls back to Form B for a language without a Standard of its own", () => {
+    expect(standardFor("fr").id).toBe("din-5008-b");
+    expect(standardFor("es").id).toBe("din-5008-b");
   });
   it("getStandard throws for unknown id", () => {
     expect(() => getStandard("nope")).toThrow();

@@ -1,6 +1,6 @@
 import { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { defaultStandard, getStandard, listStandards } from "@/lib/standards/registry";
+import { getStandard, listStandards, standardFor } from "@/lib/standards/registry";
 import { pageDimensions } from "@/lib/standards/page";
 import type { PageNumberFormat } from "@/lib/standards/page-number";
 import type { TextZoneId } from "@/lib/standards/types";
@@ -13,8 +13,8 @@ import { useLetterFont } from "./useLetterFont";
 
 /** The letter being written: Standard, Page size, Fields, Logo, Letter font and Page number. */
 export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
-  const { t } = useTranslation();
-  const [standardId, setStandardId] = useState(defaultStandard().id);
+  const { t, i18n } = useTranslation();
+  const [standardId, setStandardId] = useState(() => standardFor(i18n.language).id);
   const [logo, setLogo] = useState<string | null>(null);
   const [pageNumber, setPageNumber] = useState<PageNumberFormat | null>(null);
   const [fields, setFields] = useState(EMPTY_FIELDS);
