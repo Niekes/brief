@@ -69,7 +69,7 @@ The number printed on every page of a letter that runs to more than one page, pa
 _Avoid_: Pagination, page counter, footer, Seitenzahl
 
 **Letter font**:
-The single typeface the whole letter is set in: a Built-in font, Inter by default.
+The single typeface the whole letter is set in: a Built-in font, Inter by default. Each letter has its own; a new letter starts in the one the writer was just using.
 _Avoid_: Custom font, typeface setting
 
 **Built-in font**:
@@ -121,11 +121,11 @@ _Avoid_: Guide
 ## Templates
 
 **Template**:
-A letter kept to start new letters from, applied as a whole rather than Field by Field: a Built-in Template, or one the writer saves from their own letter. A saved Template holds the whole letter except the Letter font: every Field, empty ones too, the Logo, the Standard and the Page number. Applying a Template sets every part it holds and leaves the rest; from then on it is the writer's letter.
+A letter kept to start new letters from, applied as a whole rather than Field by Field: a Built-in Template, or one the writer saves from their own letter. A saved Template holds the whole letter: every Field, empty ones too, the Logo, the Standard, the Page number and the Letter font. Applying a Template sets every part it holds and leaves the rest; from then on it is the writer's letter.
 _Avoid_: Snippet, sample letter, model letter, preset, boilerplate
 
 **Draft**:
-A letter the writer is working on, kept without asking so it outlasts closing or reloading the app. The writer can keep several, each in its own Draft tab. Unlike a Template it has no name. It holds what a saved Template holds; the Letter font and the Export's file name belong to the app, not to a Draft. Starting a new letter adds an empty Draft beside the others.
+A letter the writer is working on, kept without asking so it outlasts closing or reloading the app. The writer can keep several, each in its own Draft tab. Unlike a Template it has no name. It holds what a saved Template holds; the Export's file name belongs to the app, not to a Draft. Starting a new letter adds an empty Draft beside the others.
 _Avoid_: Autosave, session, document, Entwurf
 
 **Draft tab**:

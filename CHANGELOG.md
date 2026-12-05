@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Built-in fonts Arimo and Tinos, as wide as Arial and Times New Roman, so a letter keeps the line breaks it had in those fonts. The Font menu lists the sans-serifs first, then the serifs. The library takes them as `font: "Arimo"` or `font: "Tinos"`.
 
+### Changed
+
+- The Letter font belongs to the letter, not to the app. A saved Template brings back the font it was saved in, Inter too, and each Draft keeps its own. A new letter starts in the font that showed. Templates saved before keep the current font when applied, and Drafts saved before open in the font the app had.
+
 ## [0.2.0] - 2026-12-05
 
 ### Upgrading from 0.1
