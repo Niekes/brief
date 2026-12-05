@@ -12,8 +12,6 @@ export interface DraftTabsProps {
   openTab: (tab: "editor") => void;
 }
 
-const STATUS = { saving: "saving", saved: "saved", failed: "notSaved" } as const;
-
 /** A tab per Draft, named after its Subject; closing one that holds anything asks first. */
 export function DraftTabs({ drafts, openTab }: DraftTabsProps) {
   const { t } = useTranslation();
@@ -50,7 +48,6 @@ export function DraftTabs({ drafts, openTab }: DraftTabsProps) {
           openTab("editor");
           drafts.add();
         }}
-        status={drafts.status && t(STATUS[drafts.status])}
       />
       <AppDialog
         open={closing !== null}

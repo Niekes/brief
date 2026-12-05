@@ -18,7 +18,7 @@ const PageWide = ({ width, children }: { width: number; children: ReactNode }) =
   </div>
 );
 
-/** The sticky bar over the paper: the app's Header, then the Draft tabs and the Editor bar, as wide as the page. */
+/** The sticky bar over the paper: the app's Header, then the Editor bar and the Draft tabs, as wide as the page. */
 function AppBar({
   width,
   children,
@@ -27,20 +27,20 @@ function AppBar({
   return (
     <header className="sticky top-0 z-10 border-b bg-background">
       <Header />
-      <div className="border-t px-4">
+      <div className="border-t px-4 py-2">
+        <PageWide width={width}>{children}</PageWide>
+      </div>
+      {/* In the page's own colour, so the tabs read as part of the paper's surroundings. */}
+      <div className="border-t bg-muted px-4">
         <PageWide width={width}>
           <DraftTabs {...tabs} />
         </PageWide>
-      </div>
-      <div className="border-t px-4 py-2">
-        <PageWide width={width}>{children}</PageWide>
       </div>
     </header>
   );
 }
 
 export default function App() {
-  const [fileName, setFileName] = useState("brief");
   const [showGuides, setShowGuides] = useState(true);
   // The Preview shows the letter as it was when its tab was opened; null shows the Editor.
   const [preview, setPreview] = useState<LetterDocument | null>(null);
@@ -83,19 +83,14 @@ export default function App() {
                 pageNumber={letter.pageNumber}
                 paperRef={paperRef}
                 onOverflow={setOverflow}
+                saveStatus={letter.drafts.status}
               />
             )}
           </AppTabPanel>
         </main>
         <Footer width={letter.page.width} />
       </AppTabs>
-      <ExportDialog
-        doc={exporting}
-        onClose={() => setExporting(null)}
-        overflow={overflow}
-        fileName={fileName}
-        onFileNameChange={setFileName}
-      />
+      <ExportDialog doc={exporting} onClose={() => setExporting(null)} overflow={overflow} />
     </div>
   );
 }

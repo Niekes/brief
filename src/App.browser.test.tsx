@@ -311,7 +311,7 @@ describe("App", () => {
     // Closing a menu hands focus back to its own trigger.
     expect(entry("View")).toHaveFocus();
 
-    screen.getByRole("button", { name: "New letter" }).focus();
+    within(screen.getByRole("banner")).getByRole("link", { name: "brief on GitHub" }).focus();
     await userEvent.tab();
     expect(entry("File")).toHaveFocus();
 

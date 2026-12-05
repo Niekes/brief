@@ -39,7 +39,7 @@ export function AppTabList({ label, value, options }: AppTabListProps) {
       {/* As tall and as round as a menu's trigger, so the list fits in the menubar's box. */}
       <TabsList
         aria-label={label}
-        className="rounded-sm border bg-muted/40 group-data-[orientation=horizontal]/tabs:h-7"
+        className="rounded-sm bg-muted/40 group-data-[orientation=horizontal]/tabs:h-7"
       >
         {options.map((o) => (
           // Rounded to sit concentric in the list's 3px padding. The halo alone shows focus,
@@ -74,8 +74,6 @@ export interface AppDraftTabsProps {
   onClose: (value: string) => void;
   addLabel: string;
   onAdd: () => void;
-  /** A short note at the end of the row, in muted text; null shows none. */
-  status: string | null;
 }
 
 interface ClosableTabProps {
@@ -103,7 +101,7 @@ function ClosableTab({ tab, open, hovered, slideId, onHover, onClose }: Closable
       {/* The pill shows hover, so the trigger's own hover fill stays off. */}
       <TabsTrigger
         value={tab.value}
-        className="h-8 max-w-48 flex-none border-0 pr-1 pl-2.5 after:hidden hover:bg-transparent! focus-visible:outline-0"
+        className="h-8 max-w-32 flex-none border-0 pr-1 pl-2.5 after:hidden hover:bg-transparent! focus-visible:outline-0"
       >
         <span className="truncate">{tab.label}</span>
       </TabsTrigger>
@@ -125,8 +123,8 @@ function ClosableTab({ tab, open, hovered, slideId, onHover, onClose }: Closable
 }
 
 /**
- * A row of closable tabs, each underlined while open, with a button that adds one and a note at
- * the end. A pill follows the pointer from tab to tab.
+ * A row of closable tabs, each underlined while open, with a button that adds one. A pill follows
+ * the pointer from tab to tab.
  */
 export function AppDraftTabs(props: AppDraftTabsProps) {
   const slideId = useId();
@@ -137,14 +135,15 @@ export function AppDraftTabs(props: AppDraftTabsProps) {
         value={props.value}
         onValueChange={props.onValueChange}
         activationMode="manual"
-        className="flex-row items-center gap-1"
+        // One row: the primitive stacks a horizontal list over its panels.
+        className="items-center gap-1 data-[orientation=horizontal]:flex-row"
       >
         <TabsList
           variant="line"
           aria-label={props.label}
           onMouseLeave={() => setHovered(null)}
-          // Scrolls sideways once the tabs outgrow the page, with no scrollbar in the way.
-          className="h-auto! min-w-0 justify-start gap-0 overflow-x-auto p-0 [scrollbar-width:none]"
+          // Scrolls sideways once the tabs outgrow the page, fading out where there is more.
+          className="h-auto! min-w-0 justify-start gap-0 p-0 scroll-fade-x"
         >
           {props.tabs.map((tab) => (
             <ClosableTab
@@ -161,9 +160,6 @@ export function AppDraftTabs(props: AppDraftTabsProps) {
         <AppButton variant="icon" label={props.addLabel} onClick={props.onAdd}>
           <PlusIcon aria-hidden />
         </AppButton>
-        <span aria-live="polite" className="ml-auto shrink-0 text-xs text-muted-foreground">
-          {props.status}
-        </span>
       </Tabs>
     </MotionConfig>
   );
