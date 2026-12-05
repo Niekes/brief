@@ -284,6 +284,17 @@ describe("useSpeechToText", () => {
     expect(result.current.status).toBe("recording");
   });
 
+  it("stays quiet when the writer cancels and then refuses the microphone", async () => {
+    let refuse!: (error: Error) => void;
+    const stream = new Promise((_, reject) => (refuse = reject));
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => stream } });
+    const { result } = await ready();
+    act(() => result.current.cancel());
+    await act(async () => refuse(new Error("denied")));
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.status).toBe("ready");
+  });
+
   it("drops a dictation stopped before the microphone opened", async () => {
     let grant!: (stream: unknown) => void;
     const stream = new Promise((resolve) => (grant = resolve));

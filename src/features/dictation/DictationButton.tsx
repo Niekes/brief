@@ -58,6 +58,8 @@ type Speech = ReturnType<typeof useSpeechToText>;
 const HIDDEN = new Set<SpeechToTextStatus>(["checking", "unsupported", "browser-fallback"]);
 // The pill shows, but waits: for the download, the model or the last words.
 const WAITING = new Set<SpeechToTextStatus>(["downloading", "loading", "finishing"]);
+// A Dictation runs: a click or Esc ends it.
+const RUNNING = new Set<SpeechToTextStatus>(["opening", "recording"]);
 
 function useLabel({ status, progress }: Speech) {
   const { t, i18n } = useTranslation();
@@ -178,7 +180,7 @@ function useDictationEffects(speech: Speech, downloadingRef: RefObject<boolean>)
     toast.success(t("dictationModelReady"), { description: t("dictationModelReadyDescription") });
   }, [status, t, downloadingRef]);
   useEffect(() => {
-    if (status !== "recording" && status !== "opening") return;
+    if (!RUNNING.has(status)) return;
     const drop = (e: KeyboardEvent) => e.key === "Escape" && speech.cancel();
     addEventListener("keydown", drop);
     return () => removeEventListener("keydown", drop);
@@ -219,7 +221,7 @@ export function DictationButton() {
     speech.download();
   };
   const waiting = WAITING.has(status);
-  const expanded = waiting || status === "recording" || status === "opening";
+  const expanded = waiting || RUNNING.has(status);
   // Where passes are quick enough, the words heard so far show above the wave.
   const words = speech.live && (status === "recording" || status === "finishing");
 

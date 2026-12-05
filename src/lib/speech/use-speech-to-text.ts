@@ -194,6 +194,7 @@ async function begin(owner: string, callback: (text: string) => void) {
   samples = 0;
   frozenText = "";
   frozenAt = 0;
+  // Opening until the microphone runs, not recording (brief's own edit).
   update({ error: undefined, dictation: { owner, phase: "opening", liveText: "" } });
   try {
     const close = await openMic((chunk) => {
@@ -210,6 +211,8 @@ async function begin(owner: string, callback: (text: string) => void) {
     // dictation of many minutes on the CPU waits long for it: pass in windows if readers do that.
     if (shared.live && !waving) timer = setTimeout(transcribe, PASS_MS);
   } catch {
+    // A refusal after the writer dropped this Dictation is no news (brief's own edit).
+    if (shared.dictation?.owner !== owner || shared.dictation.phase !== "opening") return;
     end();
     update({ error: NO_MIC });
   }
@@ -363,6 +366,7 @@ function start(
 
 function stop(owner: string) {
   const dictation = shared.dictation;
+  // A stop while the microphone opens drops the Dictation (brief's own edit).
   if (dictation?.owner !== owner || dictation.phase === "finishing") return;
   // Nothing was recorded while the browser still asked for the microphone.
   if (!closeMic && !recognition) return end();
