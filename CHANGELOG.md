@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Built-in fonts Arimo and Tinos, as wide as Arial and Times New Roman, so a letter keeps the line breaks it had in those fonts. The Font menu lists the sans-serifs first, then the serifs. The library takes them as `font: "Arimo"` or `font: "Tinos"`.
+
 ## [0.2.0] - 2026-12-05
 
 ### Upgrading from 0.1
