@@ -1,9 +1,32 @@
 import path from "path";
 import { defineConfig } from "vite-plus";
 import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Offline app; src/features/shell/useUpdate.ts registers it and applies Updates (docs/adr/0006).
+    VitePWA({
+      registerType: "prompt",
+      injectRegister: false,
+      pwaAssets: { image: "public/favicon.svg" },
+      manifest: {
+        name: "brief",
+        short_name: "brief",
+        description: "Business letters as PDFs that follow a letter standard.",
+        theme_color: "#f8f7f2",
+        background_color: "#f8f7f2",
+      },
+      workbox: {
+        // Everything, the PDF engine and every Built-in font included, so all of it works offline.
+        globPatterns: ["**/*.{js,mjs,css,html,svg,png,ico,woff2,wasm}"],
+        globIgnores: ["og.png"],
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        clientsClaim: true,
+      },
+    }),
+  ],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
   server: { port: 3000 },
   fmt: { ignorePatterns: ["src/components/ui/**", ".github/badges/**"] },

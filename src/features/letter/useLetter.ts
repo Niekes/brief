@@ -6,17 +6,10 @@ import type { PageNumberFormat } from "@/lib/standards/page-number";
 import type { TextZoneId } from "@/lib/standards/types";
 import { measureLayout } from "./measure";
 import { readImage } from "./read-image";
-import type { Template } from "./templates";
+import { EMPTY_FIELDS, type Template } from "./templates";
 import type { LetterContent, LetterDocument } from "./types";
+import { useDraft } from "./useDraft";
 import { useLetterFont } from "./useLetterFont";
-
-const EMPTY_FIELDS: Record<TextZoneId, string> = {
-  returnAddress: "",
-  address: "",
-  infoBlock: "",
-  subject: "",
-  body: "",
-};
 
 /** The letter being written: Standard, Page size, Fields, Logo, Letter font and Page number. */
 export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
@@ -47,6 +40,7 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
 
   /** The whole letter as a Template, except the Letter font, which belongs to the app. */
   const template = (): Template => ({ fields, logo, standardId, pageNumber });
+  const restored = useDraft(template(), apply);
 
   const setLogoFile = (file: File) => readImage(file, setLogo);
 
@@ -59,6 +53,7 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
   };
 
   return {
+    restored,
     standard,
     page,
     standardId,
