@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpeechToTextStatus, UseSpeechToTextOptions } from "@/lib/speech/use-speech-to-text";
+import { AppToaster } from "@/components/app-toaster";
 import { DictationButton } from "./DictationButton";
 
 // The speech engine, stubbed: each test sets its status and speaks through onFinal.
@@ -59,7 +60,10 @@ describe("DictationButton", () => {
     render(
       <>
         <Field text="Dear Sir" />
-        <DictationButton />
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>
       </>,
     );
     placeCursor(4);
@@ -74,7 +78,10 @@ describe("DictationButton", () => {
     render(
       <>
         <Field text="Dear Sir" />
-        <DictationButton />
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>
       </>,
     );
     field().focus();
@@ -89,7 +96,10 @@ describe("DictationButton", () => {
     render(
       <>
         <Field text="Dear" />
-        <DictationButton />
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>
       </>,
     );
     placeCursor(4);
@@ -106,7 +116,10 @@ describe("DictationButton", () => {
     render(
       <>
         <Field text="Dear" />
-        <DictationButton />
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>
       </>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
@@ -122,7 +135,10 @@ describe("DictationButton", () => {
     const { rerender } = render(
       <>
         <Field text="Dear" />
-        <DictationButton />
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>
       </>,
     );
     placeCursor(4);
@@ -130,7 +146,10 @@ describe("DictationButton", () => {
     rerender(
       <>
         {null}
-        <DictationButton />
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>
       </>,
     );
     speech.onFinal("hello");
@@ -142,7 +161,10 @@ describe("DictationButton", () => {
     const { rerender } = render(
       <>
         <Field key="before" text="Dear" />
-        <DictationButton />
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>
       </>,
     );
     placeCursor(2);
@@ -150,7 +172,10 @@ describe("DictationButton", () => {
     rerender(
       <>
         <Field key="after" text="Dear" />
-        <DictationButton />
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>
       </>,
     );
 
@@ -163,7 +188,12 @@ describe("DictationButton", () => {
       .spyOn(navigator.clipboard, "writeText")
       .mockRejectedValueOnce(new DOMException("Document is not focused.", "NotAllowedError"))
       .mockResolvedValue();
-    render(<DictationButton />);
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
     speech.onFinal("hello");
 
@@ -176,7 +206,10 @@ describe("DictationButton", () => {
     render(
       <>
         <Field text="Dear" />
-        <DictationButton />
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>
       </>,
     );
     placeCursor(4);
@@ -189,7 +222,12 @@ describe("DictationButton", () => {
 
   it("stops on a click on the Dictation pill, and drops the words on Esc", async () => {
     speech.status = "recording";
-    render(<DictationButton />);
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     expect(screen.getByText(/^Listening\./)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Stop dictation" }));
@@ -199,9 +237,42 @@ describe("DictationButton", () => {
     expect(speech.cancel).toHaveBeenCalledOnce();
   });
 
+  it("fills the stop square's circle with the Dictation button's gold on hover and focus", async () => {
+    speech.status = "recording";
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
+    const pill = screen.getByRole("button", { name: "Stop dictation" });
+    const circle = pill.querySelector("svg")!.parentElement!;
+    const fill = () => getComputedStyle(circle).backgroundColor;
+    // The theme's gold, as the browser resolves it.
+    const probe = document.createElement("div");
+    probe.style.backgroundColor = "var(--primary)";
+    document.body.append(probe);
+    const gold = getComputedStyle(probe).backgroundColor;
+    expect(fill()).toBe("rgba(0, 0, 0, 0)");
+
+    await userEvent.hover(pill);
+    expect(fill()).toBe(gold);
+
+    await userEvent.unhover(pill);
+    expect(fill()).toBe("rgba(0, 0, 0, 0)");
+    await userEvent.keyboard("{Tab}");
+    expect(fill()).toBe(gold);
+    probe.remove();
+  });
+
   it("waits while the last words are written down", async () => {
     speech.status = "finishing";
-    render(<DictationButton />);
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     const pill = screen.getByRole("button", { name: "Writing it down…" });
     expect(pill).toHaveAttribute("aria-disabled", "true");
 
@@ -213,7 +284,12 @@ describe("DictationButton", () => {
 
   it("asks before the download, shows its progress, then says it is ready", async () => {
     speech.status = "not-downloaded";
-    const { rerender } = render(<DictationButton />);
+    const { rerender } = render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("0.6 GB, once, from Hugging Face");
 
@@ -224,17 +300,32 @@ describe("DictationButton", () => {
 
     speech.status = "downloading";
     speech.progress = 0.25;
-    rerender(<DictationButton />);
+    rerender(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     expect(
       screen.getByRole("button", { name: "Downloading speech recognition… 25%" }),
     ).toHaveAttribute("aria-disabled", "true");
 
     speech.status = "loading";
-    rerender(<DictationButton />);
+    rerender(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     expect(screen.getByRole("button", { name: "Loading speech recognition…" })).toBeVisible();
 
     speech.status = "ready";
-    rerender(<DictationButton />);
+    rerender(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     await toastShows("Dictation is ready");
     expect(speech.start).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Dictate" })).toBeVisible();
@@ -243,29 +334,54 @@ describe("DictationButton", () => {
   it("shows the words heard so far where the device is fast enough", () => {
     speech.status = "recording";
     speech.live = true;
-    const { rerender } = render(<DictationButton />);
+    const { rerender } = render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     expect(screen.getByText("Listening…")).toBeVisible();
 
     speech.liveText = "Dear Madam";
-    rerender(<DictationButton />);
+    rerender(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     expect(screen.getByText("Dear Madam")).toBeVisible();
     expect(screen.queryByText("Listening…")).not.toBeInTheDocument();
 
     // They stay while the last words are written down.
     speech.status = "finishing";
-    rerender(<DictationButton />);
+    rerender(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     expect(screen.getByText("Dear Madam")).toBeVisible();
   });
 
   it("shows no words while recording where the device is too slow for them", () => {
     speech.status = "recording";
-    render(<DictationButton />);
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     expect(screen.queryByText("Listening…")).not.toBeInTheDocument();
   });
 
   it("downloads nothing when the writer cancels", async () => {
     speech.status = "not-downloaded";
-    render(<DictationButton />);
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
@@ -275,24 +391,44 @@ describe("DictationButton", () => {
 
   it("tells what went wrong", async () => {
     speech.error = "No GPU memory.";
-    render(<DictationButton />);
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     await toastShows("Dictation failedNo GPU memory.");
   });
 
   it("says in the Interface language when the microphone is refused", async () => {
     speech.error = "The microphone is not available.";
-    render(<DictationButton />);
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     await toastShows("The microphone is not available");
   });
 
   it("tells when the download failed", async () => {
     speech.status = "not-downloaded";
-    const { rerender } = render(<DictationButton />);
+    const { rerender } = render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
     await userEvent.click(screen.getByRole("button", { name: "Download" }));
 
     speech.error = "Failed to fetch";
-    rerender(<DictationButton />);
+    rerender(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
     await toastShows("The download of speech recognition failed");
   });
 
@@ -300,8 +436,13 @@ describe("DictationButton", () => {
     "shows no Dictation button while the engine is %s",
     (status) => {
       speech.status = status;
-      render(<DictationButton />);
-      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      render(
+        <>
+          <DictationButton />
+          <AppToaster />
+        </>,
+      );
+      expect(screen.queryByRole("button", { name: "Dictate" })).not.toBeInTheDocument();
     },
   );
 });

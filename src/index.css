@@ -227,6 +227,12 @@
 [data-slot="floating-button"][data-expanded="true"]:not([aria-disabled="true"]):hover {
   background-color: color-mix(in oklab, var(--popover), var(--foreground) 8%);
 }
+/* The pill's stop square sits in a circle that takes the Dictation button's gold, so the target
+   shows; the whole pill still takes the click. */
+[data-slot="floating-button"]:is(:hover, :focus-visible) [data-slot="stop"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
 
 /* Keyboard focus only rings menu and list entries, with the halo every other control shows. The
    primitives fill on focus, so that fill is cleared. Radix also focuses the entry under the

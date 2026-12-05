@@ -7,11 +7,13 @@ vi.mock("@/features/letter/render", () => ({
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance } from "vitest";
-import { clear } from "idb-keyval";
+import { clear, del } from "idb-keyval";
 import { loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
 import i18n from "i18next";
 import { renderLetterToBytes } from "@/features/letter/render";
+import { toast } from "@yusufceng1z/ding-react";
 import App from "./App";
+import { AppToaster } from "@/components/app-toaster";
 
 /** A Menubar entry (menu, item, submenu, choice) by its exact text, while its menu is open. */
 const entry = (name: string) =>
@@ -62,7 +64,12 @@ async function hovered(el: Element) {
 
 /** Renders the app and waits for the Editor, which shows once its fonts have loaded. */
 async function renderApp() {
-  const result = render(<App />);
+  const result = render(
+    <>
+      <App />
+      <AppToaster />
+    </>,
+  );
   await screen.findByTestId("paper");
   return result;
 }
@@ -86,6 +93,18 @@ async function exportPdf() {
   await userEvent.click(button);
 }
 
+// Ding also repeats a toast in its live regions: look in the toasts themselves.
+const toasts = () => document.querySelector(".tst-viewport")!;
+const toastShows = (text: string) => waitFor(() => expect(toasts()).toHaveTextContent(text));
+
+/** Picks a saved Template in the Delete submenu, the last menu open. */
+async function deleteTemplate(name: string) {
+  await menu("Templates", "Delete");
+  // The name is also the entry that applies it: pick the one in the submenu.
+  const submenu = await vi.waitFor(() => [...screen.getAllByRole("menu")].at(-1)!);
+  await userEvent.click(await within(submenu).findByRole("menuitem", { name }));
+}
+
 /** Saves the letter as a Template under this name. */
 async function saveTemplate(name: string) {
   await menu("Templates", "Save as Template…");
@@ -101,6 +120,8 @@ describe("App", () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    // A held toast of the last test would cover the menus.
+    toast.dismiss(undefined, { immediate: true });
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:url");
     revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -537,6 +558,63 @@ describe("App", () => {
       "Error: The quota has been exceeded.",
     );
     expect(dialog).toBeInTheDocument();
+    await toastShows("Your letter can’t be kept in this browser");
+  });
+
+  it("warns once that the letter cannot be kept when the Draft fails to save", async () => {
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+    await renderApp();
+    await type("Subject", "One");
+    await toastShows("Your letter can’t be kept in this browser");
+    await type("Subject", " Two");
+    // A warning held until closed would stay: once the last test's has left, one is on screen.
+    const warnings = () =>
+      [...toasts().querySelectorAll(".tst")].filter((toast) =>
+        toast.textContent!.includes("can’t be kept"),
+      );
+    await waitFor(() => expect(warnings()).toHaveLength(1));
+  });
+
+  it("says a Template is saved, and brings a deleted one back on Undo", async () => {
+    await renderApp();
+    await type("Subject", "One");
+    await saveTemplate("Mine");
+    await toastShows("Template “Mine” saved");
+
+    await deleteTemplate("Mine");
+    await toastShows("Template “Mine” deleted");
+    await userEvent.click(within(toasts() as HTMLElement).getByRole("button", { name: "Undo" }));
+
+    await type("Subject", " Two");
+    await menu("Templates", "Mine");
+    await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
+    await waitFor(() => expect(field("Subject").textContent).toBe("One"));
+  });
+
+  it("says so when a Template cannot be deleted", async () => {
+    await renderApp();
+    await saveTemplate("Mine");
+    vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(() => {
+      throw new DOMException("The database is closed.", "InvalidStateError");
+    });
+
+    await deleteTemplate("Mine");
+    await toastShows("The Template couldn’t be deleted");
+  });
+
+  it("says so when a saved Template is gone, and drops it from the menu", async () => {
+    await renderApp();
+    await saveTemplate("Mine");
+    // Deleted in another tab.
+    await del("template:Mine");
+
+    await menu("Templates", "Mine");
+    await toastShows("This Template no longer exists");
+    await menu("Templates");
+    await vi.waitFor(() => expect(entry("Mine")).toBeUndefined());
+    await userEvent.keyboard("{Escape}");
   });
 
   it("deletes a saved Template, for good", async () => {
@@ -552,10 +630,7 @@ describe("App", () => {
     await type("Subject", "One");
     await saveTemplate("Mine");
 
-    await menu("Templates", "Delete");
-    // "Mine" is also the entry that applies it: pick the one in the submenu, the last menu open.
-    const submenu = await vi.waitFor(() => [...screen.getAllByRole("menu")].at(-1)!);
-    await userEvent.click(await within(submenu).findByRole("menuitem", { name: "Mine" }));
+    await deleteTemplate("Mine");
     await menu("Templates");
     await vi.waitFor(() => expect(entry("Mine")).toBeUndefined());
     await userEvent.keyboard("{Escape}");

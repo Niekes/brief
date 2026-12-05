@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { Download, Mic, Square } from "lucide-react";
-import { Toaster, toast } from "@yusufceng1z/ding-react";
+import { toast } from "@yusufceng1z/ding-react";
 import { AppButton } from "@/components/app-button";
 import { AppDialog } from "@/components/app-dialog";
 import { AppFloatingButton } from "@/components/app-floating-button";
@@ -102,7 +102,11 @@ function PillContent({
       {words && <Words text={speech.liveText} />}
       <div className="flex items-center gap-2">
         <Wave level={speech.level} />
-        {speech.status === "recording" && <Square />}
+        {speech.status === "recording" && (
+          <span data-slot="stop" className="flex size-8 items-center justify-center rounded-full">
+            <Square />
+          </span>
+        )}
       </div>
     </>
   );
@@ -224,10 +228,6 @@ export function DictationButton() {
         onOpenChange={setAsking}
         bytes={speech.downloadSize}
         onDownload={download}
-      />
-      <Toaster
-        position="top-center"
-        labels={{ region: t("notifications"), dismiss: t("dismiss") }}
       />
     </>
   );
