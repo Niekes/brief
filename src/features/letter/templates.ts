@@ -9,5 +9,17 @@ export interface Template {
   pageNumber?: PageNumberFormat | null;
 }
 
+/** Every text Field, empty. */
+export const EMPTY_FIELDS: Record<TextZoneId, string> = {
+  returnAddress: "",
+  address: "",
+  infoBlock: "",
+  subject: "",
+  body: "",
+};
+
+/** A new letter, applied through the Template flow though it is no Template: every Field and the Logo emptied, no Page number; Standard and Letter font stay. */
+export const NEW_LETTER: Template = { fields: EMPTY_FIELDS, logo: null, pageNumber: null };
+
 /** The Built-in Templates, each with its name, Subject and Body in every Interface language. */
 export const BUILT_IN_TEMPLATES = ["termination"] as const;

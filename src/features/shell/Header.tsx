@@ -7,6 +7,7 @@ import { AppThemeSwitcher } from "@/components/app-theme-switcher";
 import { chooseLanguage, LANGUAGES } from "@/lib/i18n";
 import { REPO_URL } from "@/lib/links";
 import { chooseTheme, savedTheme } from "@/lib/theme";
+import { useUpdate } from "./useUpdate";
 import { Wordmark } from "./Wordmark";
 
 /** GitHub's mark, from Simple Icons (CC0); lucide ships no brand icons. */
@@ -18,16 +19,18 @@ function GitHubIcon() {
   );
 }
 
-/** The app's name and the settings that apply to the whole app, not to the letter. */
+/** The app's name, a waiting Update, and the settings that apply to the whole app, not to the letter. */
 export function Header() {
   const { t, i18n } = useTranslation();
   const [theme, setTheme] = useState(savedTheme);
+  const update = useUpdate();
   return (
-    <div className="flex h-14 items-center justify-between px-4">
+    <div className="grid h-14 grid-cols-[1fr_auto_1fr] items-center px-4">
       <h1>
         <Wordmark />
       </h1>
-      <div className="flex items-center gap-2">
+      <div>{update && <AppButton onClick={update}>{t("update")}</AppButton>}</div>
+      <div className="flex items-center justify-self-end gap-2">
         <AppThemeSwitcher
           value={theme}
           onValueChange={(value) => {

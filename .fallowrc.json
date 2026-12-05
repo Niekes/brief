@@ -1,6 +1,7 @@
 {
   "$schema": "https://fallow.tools/schemas/fallowrc.json",
   "ignorePatterns": [".agents/**"],
+  "entry": ["og.html", "src/og.tsx", "scripts/og.ts"],
   "ignoreExports": [
     {
       "file": "src/components/ui/**",
@@ -77,6 +78,9 @@
         "src/main.tsx",
         "src/App.browser.test.tsx",
         "index.html",
+        "og.html",
+        "src/og.tsx",
+        "scripts/og.ts",
         "src/index.css",
         "vitest.setup.ts",
         "vitest.browser.setup.ts"

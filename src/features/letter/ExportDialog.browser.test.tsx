@@ -48,7 +48,7 @@ describe("ExportDialog", () => {
         onFileNameChange={() => {}}
       />,
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Error/);
+    expect(await screen.findByRole("alert")).toMatchTextContent(/Error/);
     expect(document.querySelector("[aria-busy=true]")).toBeNull();
   });
 

@@ -7,7 +7,18 @@ import {
 } from "@/lib/storage/templates";
 import type { TextZoneId } from "@/lib/standards/types";
 import type { Template } from "./templates";
+import type { LetterContent } from "./types";
 import type { useLetter } from "./useLetter";
+
+/** The Fields the Template would change that already hold text, or the Letterhead its Logo. */
+const replacedBy = (template: Template, content: LetterContent): (TextZoneId | "letterhead")[] => [
+  ...(Object.entries(template.fields) as [TextZoneId, string][])
+    .filter(([id, text]) => content[id].trim() && content[id] !== text)
+    .map(([id]) => id),
+  ...(template.logo !== undefined && content.logo && content.logo !== template.logo
+    ? (["letterhead"] as const)
+    : []),
+];
 
 /**
  * Saves the letter as a Template and applies Templates to it, asking first when one would replace
@@ -24,11 +35,7 @@ export function useTemplates(letter: ReturnType<typeof useLetter>) {
   // Blocked site data still lets the writer start from a Built-in Template.
   useEffect(() => void listTemplateNames().then(setNames, () => {}), []);
 
-  /** The Fields the Template would change that already hold text. */
-  const replaced = (template: Template) =>
-    (Object.entries(template.fields) as [TextZoneId, string][])
-      .filter(([id, text]) => letter.content[id].trim() && letter.content[id] !== text)
-      .map(([id]) => id);
+  const replaced = (template: Template) => replacedBy(template, letter.content);
 
   const choose = (template: Template) =>
     replaced(template).length ? setPending(template) : letter.apply(template);

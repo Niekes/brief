@@ -56,7 +56,7 @@ export default function App() {
         <main className="flex flex-1 flex-col items-center p-6">
           <AppTabPanel value="preview">{previewPanel}</AppTabPanel>
           <AppTabPanel value="editor">
-            {letter.font.ready && (
+            {letter.font.ready && letter.restored && (
               <Editor
                 standard={letter.standard}
                 content={letter.content}
