@@ -7,7 +7,7 @@ vi.mock("@/features/letter/render", () => ({
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance } from "vitest";
-import { clear } from "idb-keyval";
+import { clear, set } from "idb-keyval";
 import { loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
 import i18n from "i18next";
 import { renderLetterToBytes } from "@/features/letter/render";
@@ -311,7 +311,7 @@ describe("App", () => {
     // Closing a menu hands focus back to its own trigger.
     expect(entry("View")).toHaveFocus();
 
-    within(screen.getByRole("banner")).getByRole("link", { name: "brief on GitHub" }).focus();
+    screen.getByRole("button", { name: "New letter" }).focus();
     await userEvent.tab();
     expect(entry("File")).toHaveFocus();
 
@@ -465,6 +465,17 @@ describe("App", () => {
     await userEvent.keyboard("{Escape}");
   });
 
+  it("asks before a Template without a Logo takes the writer's Logo away", async () => {
+    await renderApp();
+    await saveTemplate("Leer");
+    nextFile(new File(["x"], "a.png", { type: "image/png" }));
+    await userEvent.click(screen.getByRole("button", { name: "Choose logo" }));
+    await screen.findByRole("img", { name: "Logo" });
+    await menu("Templates", "Leer");
+    const dialog = await screen.findByRole("dialog", { name: "Replace your text?" });
+    expect(dialog).toHaveTextContent("This replaces what you typed in: Letterhead");
+  });
+
   it("says so before saving over a Template of the same name", async () => {
     const { unmount } = await renderApp();
     await type("Subject", "One");
@@ -489,7 +500,7 @@ describe("App", () => {
     expect(field("Subject")).toHaveTextContent("One Two");
   });
 
-  it("keeps the letter as a Draft across a reload, until the writer starts a new letter", async () => {
+  it("keeps every Draft in its own tab across a reload, and deletes a closed one for good", async () => {
     nextFile(new File(["x"], "a.png", { type: "image/png" }));
     const { unmount } = await renderApp();
     await userEvent.click(screen.getByRole("button", { name: "Choose logo" }));
@@ -497,27 +508,130 @@ describe("App", () => {
     await menu("Letter", "CTT 110×230 Two Windows");
     await menu("Letter", "Page number: None", "1/2");
     await type("Subject", "Angebot");
+    expect(await screen.findByText("Saving…")).toBeInTheDocument();
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Angebot" })).toHaveAttribute("aria-selected", "true");
 
-    unmount();
-    await renderApp();
-    expect(field("Subject")).toHaveTextContent("Angebot");
-    expect(screen.getByRole("img", { name: "Logo" })).toBeInTheDocument();
-
-    await menu("File", "New letter");
-    const dialog = await screen.findByRole("dialog", { name: "Replace your text?" });
-    expect(dialog).toHaveTextContent("This replaces what you typed in: Subject, Letterhead");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
+    // A new letter opens beside the first, empty but under the same Standard.
+    await userEvent.click(screen.getByRole("button", { name: "New letter" }));
+    expect(screen.getByRole("tab", { name: "New letter" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await waitFor(() => expect(field("Subject")).toHaveTextContent(""));
     expect(screen.queryByRole("img", { name: "Logo" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+    await type("Subject", "Mahnung");
 
-    // The new letter is the Draft now; the Standard stays.
     unmount();
     await renderApp();
-    expect(field("Subject")).toHaveTextContent("");
+    const tabs = within(screen.getByRole("tablist", { name: "Letters" })).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Angebot", "Mahnung"]);
+    expect(field("Subject")).toHaveTextContent("Mahnung");
     await menu("Letter");
     expect(entry("CTT 110×230 Two Windows")).toHaveAttribute("aria-checked", "true");
-    expect(entry("Page number: None")).toBeDefined();
     await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("tab", { name: "Angebot" }));
+    await waitFor(() => expect(field("Subject")).toHaveTextContent("Angebot"));
+    expect(screen.getByRole("img", { name: "Logo" })).toBeInTheDocument();
+    expect(entry("Page number: 1/2")).toBeUndefined();
+
+    // Cancel and Escape both keep the Draft.
+    await userEvent.click(screen.getByRole("button", { name: "Close Mahnung" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: "Close Mahnung" }));
+    await screen.findByRole("dialog");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("tab", { name: "Mahnung" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Close Mahnung" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete this letter?" });
+    expect(dialog).toHaveTextContent("“Mahnung” and everything in it is deleted for good.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    expect(screen.queryByRole("tab", { name: "Mahnung" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    unmount();
+    await renderApp();
+    expect(screen.queryByRole("tab", { name: "Mahnung" })).not.toBeInTheDocument();
+    expect(field("Subject")).toHaveTextContent("Angebot");
+  });
+
+  it("closes an empty Draft without asking, shows a neighbour, and always keeps one open", async () => {
+    await renderApp();
+    const letters = () =>
+      within(screen.getByRole("tablist", { name: "Letters" })).getAllByRole("tab");
+    const closeButtons = () => screen.getAllByRole("button", { name: "Close New letter" });
+    await menu("File", "New letter");
+    await userEvent.click(screen.getByRole("button", { name: "New letter" }));
+    expect(letters()).toHaveLength(3);
+
+    // Closing the last tab, which shows, shows the one before it.
+    await userEvent.click(closeButtons()[2]!);
+    expect(letters()).toHaveLength(2);
+    expect(letters()[1]).toHaveAttribute("aria-selected", "true");
+
+    // Closing the first, which shows, shows the one after it.
+    await userEvent.click(letters()[0]!);
+    await userEvent.click(closeButtons()[0]!);
+    expect(letters()).toHaveLength(1);
+    expect(letters()[0]).toHaveAttribute("aria-selected", "true");
+
+    await type("Subject", "Kündigung");
+    await userEvent.click(screen.getByRole("button", { name: "Close Kündigung" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(field("Subject")).toHaveTextContent(""));
+    expect(letters().map((tab) => tab.textContent)).toEqual(["New letter"]);
+  });
+
+  it("opens the single Draft of brief 0.2 as the first tab", async () => {
+    const fields = { returnAddress: "", address: "", infoBlock: "", subject: "Alt", body: "" };
+    await set("draft", { fields, logo: null, standardId: "din-5008-b", pageNumber: null });
+    const { unmount } = await renderApp();
+    expect(screen.getByRole("tab", { name: "Alt" })).toHaveAttribute("aria-selected", "true");
+    expect(field("Subject")).toHaveTextContent("Alt");
+
+    // Still there on the next start, untouched in between.
+    unmount();
+    await renderApp();
+    expect(field("Subject")).toHaveTextContent("Alt");
+  });
+
+  it("still opens the single Draft of brief 0.2 when it cannot be written under its new key", async () => {
+    await set("draft", { fields: { subject: "Alt" }, logo: null, pageNumber: null });
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+    await renderApp();
+    expect(field("Subject")).toHaveTextContent("Alt");
+  });
+
+  it("opens a Draft that was never written as an empty letter", async () => {
+    await set("drafts", { ids: ["a", "b"], active: "b" });
+    // Saved before it had a Subject at all, so it too is named a new letter.
+    await set("draft:a", { fields: { body: "Da" }, logo: null, pageNumber: null });
+    await renderApp();
+    const tabs = screen.getAllByRole("tab", { name: "New letter" });
+    expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["false", "true"]);
+    expect(field("Body")).toHaveTextContent("");
+  });
+
+  it("goes back to the Editor when the writer switches Drafts while the Preview shows", async () => {
+    await renderApp();
+    // Switched away while the save still waits, so it ends after the switch.
+    await type("Subject", "Eins");
+    await screen.findByText("Saving…");
+    await userEvent.click(screen.getByRole("button", { name: "New letter" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Preview" }));
+    await screen.findAllByTestId("preview-page");
+    await userEvent.click(screen.getByRole("tab", { name: "Eins" }));
+    await waitFor(() => expect(field("Subject")).toHaveTextContent("Eins"));
+    expect(screen.getByRole("tab", { name: "Editor" })).toHaveAttribute("aria-selected", "true");
+    // No status until this Draft is changed again, though it was saved before.
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
   });
 
   it("starts empty and without saved Templates when storage fails, and says so when saving fails", async () => {
@@ -527,6 +641,7 @@ describe("App", () => {
     vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(blocked);
     vi.spyOn(IDBObjectStore.prototype, "getAllKeys").mockImplementation(blocked);
     vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(blocked);
+    vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementation(blocked);
     await renderApp();
 
     await menu("Templates", "Save as Template…");
@@ -537,6 +652,15 @@ describe("App", () => {
       "Error: The quota has been exceeded.",
     );
     expect(dialog).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await type("Subject", "x");
+    expect(await screen.findByText("Not saved")).toBeInTheDocument();
+
+    // Opening and closing Drafts still works, only nothing outlasts a reload.
+    await userEvent.click(screen.getByRole("button", { name: "New letter" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close New letter" }));
+    expect(screen.getByRole("tab", { name: "x" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("deletes a saved Template, for good", async () => {
