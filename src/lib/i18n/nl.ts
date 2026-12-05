@@ -70,6 +70,7 @@ export const nl: Dictionary = {
   dictationStop: "Dicteren stoppen",
   dictationListening:
     "Aan het luisteren. Klik nogmaals om het op te schrijven, Esc om het te verwerpen.",
+  dictationOpening: "Sta de microfoon toe om te dicteren",
   dictationFinishing: "Wordt opgeschreven…",
   dictationDownloading: "Spraakherkenning wordt gedownload…",
   dictationLoading: "Spraakherkenning wordt geladen…",

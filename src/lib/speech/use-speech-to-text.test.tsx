@@ -273,15 +273,29 @@ describe("useSpeechToText", () => {
     expect(other.result.current.status).toBe("ready");
   });
 
+  it("says it is opening the microphone until the browser answers", async () => {
+    let grant!: (stream: unknown) => void;
+    const stream = new Promise((resolve) => (grant = resolve));
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => stream } });
+    const { result } = await ready();
+    expect(result.current.status).toBe("opening");
+    expect(result.current.level()).toBe(0);
+    await act(async () => grant({ getTracks: () => [track] }));
+    expect(result.current.status).toBe("recording");
+  });
+
   it("drops a dictation stopped before the microphone opened", async () => {
     let grant!: (stream: unknown) => void;
     const stream = new Promise((resolve) => (grant = resolve));
     vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => stream } });
     const { result, worker, onFinal } = await ready();
+    expect(result.current.status).toBe("opening");
     act(() => result.current.stop());
+    expect(result.current.status).toBe("ready");
     await act(async () => grant({ getTracks: () => [track] }));
     expect(worker.sent.map((m) => m.type)).not.toContain("transcribe");
     expect(onFinal).not.toHaveBeenCalled();
+    expect(track.stop).toHaveBeenCalled();
     expect(result.current.status).toBe("ready");
   });
 

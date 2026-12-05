@@ -69,6 +69,7 @@ export const pt: Dictionary = {
   dictate: "Ditar",
   dictationStop: "Parar o ditado",
   dictationListening: "A ouvir. Clique de novo para escrever, Esc para descartar.",
+  dictationOpening: "Permita o microfone para ditar",
   dictationFinishing: "A escrever…",
   dictationDownloading: "A transferir o reconhecimento de voz…",
   dictationLoading: "A carregar o reconhecimento de voz…",

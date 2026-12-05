@@ -69,6 +69,7 @@ export const de: Dictionary = {
   dictate: "Diktieren",
   dictationStop: "Diktat beenden",
   dictationListening: "Ich höre zu. Nochmal klicken zum Einfügen, Esc zum Verwerfen.",
+  dictationOpening: "Erlaube das Mikrofon, um zu diktieren",
   dictationFinishing: "Wird aufgeschrieben…",
   dictationDownloading: "Spracherkennung wird geladen…",
   dictationLoading: "Spracherkennung wird gestartet…",

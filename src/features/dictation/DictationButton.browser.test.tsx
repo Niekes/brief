@@ -265,6 +265,41 @@ describe("DictationButton", () => {
     probe.remove();
   });
 
+  it.each([false, true])("centres the wave on the pill, live words %s", (live) => {
+    speech.status = "recording";
+    speech.live = live;
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
+    const pill = screen.getByRole("button", { name: "Stop dictation" });
+    const centre = (el: Element) => {
+      const { x, width } = el.getBoundingClientRect();
+      return x + width / 2;
+    };
+    expect(centre(pill.querySelector("canvas")!)).toBeCloseTo(centre(pill), 0);
+  });
+
+  it("asks to allow the microphone while the browser opens it, and drops the Dictation on a click", async () => {
+    speech.status = "opening";
+    render(
+      <>
+        <DictationButton />
+        <AppToaster />
+      </>,
+    );
+    const pill = screen.getByRole("button", { name: "Allow the microphone to dictate" });
+    expect(pill).toHaveTextContent("Allow the microphone to dictate");
+    expect(pill.querySelector("canvas")).toBeNull();
+
+    await userEvent.click(pill);
+    expect(speech.cancel).toHaveBeenCalledOnce();
+    await userEvent.keyboard("{Escape}");
+    expect(speech.cancel).toHaveBeenCalledTimes(2);
+  });
+
   it("waits while the last words are written down", async () => {
     speech.status = "finishing";
     render(

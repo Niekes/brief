@@ -68,6 +68,7 @@ export const en = {
   dictate: "Dictate",
   dictationStop: "Stop dictation",
   dictationListening: "Listening. Click again to write it down, Esc to drop it.",
+  dictationOpening: "Allow the microphone to dictate",
   dictationFinishing: "Writing it down…",
   dictationDownloading: "Downloading speech recognition…",
   dictationLoading: "Loading speech recognition…",

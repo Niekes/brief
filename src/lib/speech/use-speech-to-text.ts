@@ -18,18 +18,21 @@ export type SpeechToTextStatus =
   | "loading"
   | "ready"
   | "busy"
+  // The browser is still opening the microphone; it may be asking the writer for permission
+  // (brief's own edit).
+  | "opening"
   | "recording"
   | "finishing";
 
 // The engine of the page, shared by every input that dictates: one worker, one model.
 type EngineStatus = Exclude<
   SpeechToTextStatus,
-  "browser-fallback" | "busy" | "recording" | "finishing"
+  "browser-fallback" | "busy" | "opening" | "recording" | "finishing"
 >;
 
 type Dictation = {
   owner: string;
-  phase: "recording" | "finishing";
+  phase: "opening" | "recording" | "finishing";
   liveText: string;
 };
 
@@ -191,7 +194,7 @@ async function begin(owner: string, callback: (text: string) => void) {
   samples = 0;
   frozenText = "";
   frozenAt = 0;
-  update({ error: undefined, dictation: { owner, phase: "recording", liveText: "" } });
+  update({ error: undefined, dictation: { owner, phase: "opening", liveText: "" } });
   try {
     const close = await openMic((chunk) => {
       chunks.push(chunk);
@@ -199,8 +202,10 @@ async function begin(owner: string, callback: (text: string) => void) {
       measure(chunk);
     });
     // Stopped or cancelled while the browser asked for the microphone.
-    if (shared.dictation?.owner !== owner || shared.dictation.phase !== "recording") return close();
+    const dictation = shared.dictation;
+    if (dictation?.owner !== owner || dictation.phase !== "opening") return close();
     closeMic = close;
+    update({ dictation: { ...dictation, phase: "recording" } });
     // shortcut: without live text one pass at the stop covers the whole dictation, unfrozen; a
     // dictation of many minutes on the CPU waits long for it: pass in windows if readers do that.
     if (shared.live && !waving) timer = setTimeout(transcribe, PASS_MS);
@@ -358,7 +363,7 @@ function start(
 
 function stop(owner: string) {
   const dictation = shared.dictation;
-  if (dictation?.owner !== owner || dictation.phase !== "recording") return;
+  if (dictation?.owner !== owner || dictation.phase === "finishing") return;
   // Nothing was recorded while the browser still asked for the microphone.
   if (!closeMic && !recognition) return end();
   update({ dictation: { ...dictation, phase: "finishing" } });

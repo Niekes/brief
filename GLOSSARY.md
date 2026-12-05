@@ -143,5 +143,5 @@ The round microphone button floating at the bottom centre of the screen that sta
 _Avoid_: Mic, FAB, record button
 
 **Dictation pill**:
-The Dictation button widened while a Dictation runs: a pill with a wave that rises and falls with the writer's voice and lies flat in silence. Where the device is fast enough it also shows the words heard so far; they land in the letter only at the end. Clicking it ends the Dictation and keeps the words; Esc ends it and drops them. It also shows, and waits, while the speech model downloads or loads and while the last words are written down.
+The Dictation button widened while a Dictation runs: a pill with a wave that rises and falls with the writer's voice and lies flat in silence. Where the device is fast enough it also shows the words heard so far; they land in the letter only at the end. Clicking it ends the Dictation and keeps the words; Esc ends it and drops them. It also shows, and waits, while the speech model downloads or loads, while the browser asks for the microphone, and while the last words are written down.
 _Avoid_: Recorder, waveform, overlay

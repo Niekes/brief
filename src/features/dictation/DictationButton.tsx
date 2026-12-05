@@ -64,6 +64,8 @@ function useLabel({ status, progress }: Speech) {
   switch (status) {
     case "recording":
       return t("dictationStop");
+    case "opening":
+      return t("dictationOpening");
     case "finishing":
       return t("dictationFinishing");
     case "downloading": {
@@ -81,6 +83,7 @@ function useLabel({ status, progress }: Speech) {
 function useAnnouncement({ status }: Speech, label: string) {
   const { t } = useTranslation();
   if (status === "recording") return t("dictationListening");
+  if (status === "opening") return label;
   if (status === "downloading") return t("dictationDownloading");
   return WAITING.has(status) ? label : "";
 }
@@ -89,21 +92,29 @@ function PillContent({
   speech,
   expanded,
   words,
+  label,
 }: {
   speech: Speech;
   expanded: boolean;
   words: boolean;
+  label: string;
 }) {
   if (speech.status === "downloading") return <Progress value={speech.progress} />;
   if (!expanded) return <Mic />;
+  // Chrome asks at the address bar, far from the pill: the pill says what it waits for.
+  if (speech.status === "opening") return <span className="text-sm">{label}</span>;
   // The stop square only while a click stops something.
   return (
     <>
       {words && <Words text={speech.liveText} />}
-      <div className="flex items-center gap-2">
+      {/* The wave keeps the pill's centre; the stop circle floats at its right. */}
+      <div className="relative flex w-full items-center justify-center">
         <Wave level={speech.level} />
         {speech.status === "recording" && (
-          <span data-slot="stop" className="flex size-8 items-center justify-center rounded-full">
+          <span
+            data-slot="stop"
+            className="absolute right-0 flex size-8 items-center justify-center rounded-full"
+          >
             <Square />
           </span>
         )}
@@ -167,7 +178,7 @@ function useDictationEffects(speech: Speech, downloadingRef: RefObject<boolean>)
     toast.success(t("dictationModelReady"), { description: t("dictationModelReadyDescription") });
   }, [status, t, downloadingRef]);
   useEffect(() => {
-    if (status !== "recording") return;
+    if (status !== "recording" && status !== "opening") return;
     const drop = (e: KeyboardEvent) => e.key === "Escape" && speech.cancel();
     addEventListener("keydown", drop);
     return () => removeEventListener("keydown", drop);
@@ -197,6 +208,7 @@ export function DictationButton() {
 
   const click = () => {
     if (status === "recording") return speech.stop();
+    if (status === "opening") return speech.cancel();
     target.current = targetNow();
     if (status === "not-downloaded") return setAsking(true);
     speech.start();
@@ -207,7 +219,7 @@ export function DictationButton() {
     speech.download();
   };
   const waiting = WAITING.has(status);
-  const expanded = waiting || status === "recording";
+  const expanded = waiting || status === "recording" || status === "opening";
   // Where passes are quick enough, the words heard so far show above the wave.
   const words = speech.live && (status === "recording" || status === "finishing");
 
@@ -220,7 +232,7 @@ export function DictationButton() {
         waiting={waiting}
         onClick={click}
       >
-        <PillContent speech={speech} expanded={expanded} words={words} />
+        <PillContent speech={speech} expanded={expanded} words={words} label={label} />
       </AppFloatingButton>
       <output className="sr-only">{announcement}</output>
       <DownloadDialog
