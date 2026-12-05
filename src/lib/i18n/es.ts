@@ -70,6 +70,9 @@ export const es: Dictionary = {
   dictationCopied: "Copiado al portapapeles",
   dictationCopiedDescription:
     "Ningún campo tenía el cursor, así que tus palabras están en el portapapeles.",
+  dictationHeard: "Escuchando…",
+  dictationModelReady: "El dictado está listo",
+  dictationModelReadyDescription: "Haz clic en el micrófono y habla.",
   dictationReady: "Tus palabras están listas",
   dictationCopy: "Copiar",
   dictationNothing: "No se oyó nada",

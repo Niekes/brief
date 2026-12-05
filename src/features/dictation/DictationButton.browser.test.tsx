@@ -9,6 +9,8 @@ const speech = {
   status: "ready" as SpeechToTextStatus,
   progress: 0,
   error: undefined as string | undefined,
+  liveText: "",
+  live: false,
   onFinal: (_text: string) => {},
   start: vi.fn(),
   stop: vi.fn(),
@@ -19,7 +21,7 @@ vi.mock("@/lib/speech/use-speech-to-text", () => ({
   NO_MIC: "The microphone is not available.",
   useSpeechToText: ({ onFinal }: UseSpeechToTextOptions) => {
     speech.onFinal = onFinal;
-    return { ...speech, liveText: "", live: false, downloadSize: 649431593, level: () => 0 };
+    return { ...speech, downloadSize: 649431593, level: () => 0 };
   },
 }));
 
@@ -47,6 +49,8 @@ function placeCursor(offset: number) {
 beforeEach(() => {
   speech.status = "ready";
   speech.error = undefined;
+  speech.liveText = "";
+  speech.live = false;
   vi.clearAllMocks();
 });
 
@@ -207,7 +211,7 @@ describe("DictationButton", () => {
     expect(speech.stop).not.toHaveBeenCalled();
   });
 
-  it("asks before the download, shows its progress, then starts the Dictation", async () => {
+  it("asks before the download, shows its progress, then says it is ready", async () => {
     speech.status = "not-downloaded";
     const { rerender } = render(<DictationButton />);
     await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
@@ -231,7 +235,32 @@ describe("DictationButton", () => {
 
     speech.status = "ready";
     rerender(<DictationButton />);
-    expect(speech.start).toHaveBeenCalledOnce();
+    await toastShows("Dictation is ready");
+    expect(speech.start).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Dictate" })).toBeVisible();
+  });
+
+  it("shows the words heard so far where the device is fast enough", () => {
+    speech.status = "recording";
+    speech.live = true;
+    const { rerender } = render(<DictationButton />);
+    expect(screen.getByText("Listening…")).toBeVisible();
+
+    speech.liveText = "Dear Madam";
+    rerender(<DictationButton />);
+    expect(screen.getByText("Dear Madam")).toBeVisible();
+    expect(screen.queryByText("Listening…")).not.toBeInTheDocument();
+
+    // They stay while the last words are written down.
+    speech.status = "finishing";
+    rerender(<DictationButton />);
+    expect(screen.getByText("Dear Madam")).toBeVisible();
+  });
+
+  it("shows no words while recording where the device is too slow for them", () => {
+    speech.status = "recording";
+    render(<DictationButton />);
+    expect(screen.queryByText("Listening…")).not.toBeInTheDocument();
   });
 
   it("downloads nothing when the writer cancels", async () => {

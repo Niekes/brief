@@ -70,6 +70,9 @@ export const de: Dictionary = {
   dictationCopied: "In die Zwischenablage kopiert",
   dictationCopiedDescription:
     "Kein Feld hatte den Cursor, darum liegen deine Worte in der Zwischenablage.",
+  dictationHeard: "Ich höre zu …",
+  dictationModelReady: "Diktieren ist bereit",
+  dictationModelReadyDescription: "Klick aufs Mikrofon und sprich.",
   dictationReady: "Deine Worte sind bereit",
   dictationCopy: "Kopieren",
   dictationNothing: "Es war nichts zu hören",

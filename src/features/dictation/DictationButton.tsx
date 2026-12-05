@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "cn";
 import { Download, Mic, Square } from "lucide-react";
 import { Toaster, toast } from "@yusufceng1z/ding-react";
 import { AppButton } from "@/components/app-button";
@@ -26,6 +27,21 @@ function Progress({ value }: { value: number }) {
     <div aria-hidden className="h-1.5 w-52 overflow-hidden rounded-full bg-muted">
       <div className="h-full bg-primary" style={{ width: `${value * 100}%` }} />
     </div>
+  );
+}
+
+// The newest words win the line: it is cut at its start. The placeholder until the first words.
+function Words({ text }: { text: string }) {
+  const { t } = useTranslation();
+  return (
+    <p
+      className={cn(
+        "w-full truncate text-center text-sm [direction:rtl]",
+        !text && "text-muted-foreground",
+      )}
+    >
+      <bdi>{text || t("dictationHeard")}</bdi>
+    </p>
   );
 }
 
@@ -69,14 +85,25 @@ function useAnnouncement({ status }: Speech, label: string) {
   return WAITING.has(status) ? label : "";
 }
 
-function PillContent({ speech, expanded }: { speech: Speech; expanded: boolean }) {
+function PillContent({
+  speech,
+  expanded,
+  words,
+}: {
+  speech: Speech;
+  expanded: boolean;
+  words: boolean;
+}) {
   if (speech.status === "downloading") return <Progress value={speech.progress} />;
   if (!expanded) return <Mic />;
   // The stop square only while a click stops something.
   return (
     <>
-      <Wave level={speech.level} />
-      {speech.status === "recording" && <Square />}
+      {words && <Words text={speech.liveText} />}
+      <div className="flex items-center gap-2">
+        <Wave level={speech.level} />
+        {speech.status === "recording" && <Square />}
+      </div>
     </>
   );
 }
@@ -114,9 +141,8 @@ function DownloadDialog({
   );
 }
 
-// Errors become toasts, Esc drops a running Dictation, and one asked for before the download
-// starts by itself once the model is ready.
-function useDictationEffects(speech: Speech, startWhenReadyRef: RefObject<boolean>) {
+// Errors become toasts, Esc drops a running Dictation, and a download that ends says so.
+function useDictationEffects(speech: Speech, downloadingRef: RefObject<boolean>) {
   const { t } = useTranslation();
   const { status, error } = speech;
   // The engine's messages are English: the ones the writer can act on get their own title.
@@ -124,17 +150,18 @@ function useDictationEffects(speech: Speech, startWhenReadyRef: RefObject<boolea
     if (!error) return;
     if (error === NO_MIC) return void toast.error(t("dictationNoMic"));
     // An error while a download was asked for is the download's; the writer may ask again.
-    const downloading = startWhenReadyRef.current;
-    startWhenReadyRef.current = false;
+    const downloading = downloadingRef.current;
+    downloadingRef.current = false;
     toast.error(t(downloading ? "dictationDownloadFailed" : "dictationFailed"), {
       description: error,
     });
-  }, [error, t, startWhenReadyRef]);
+  }, [error, t, downloadingRef]);
+  // The writer starts the first Dictation when ready to speak, not when the download ends.
   useEffect(() => {
-    if (status !== "ready" || !startWhenReadyRef.current) return;
-    startWhenReadyRef.current = false;
-    speech.start();
-  });
+    if (status !== "ready" || !downloadingRef.current) return;
+    downloadingRef.current = false;
+    toast.success(t("dictationModelReady"), { description: t("dictationModelReadyDescription") });
+  }, [status, t, downloadingRef]);
   useEffect(() => {
     if (status !== "recording") return;
     const drop = (e: KeyboardEvent) => e.key === "Escape" && speech.cancel();
@@ -153,13 +180,13 @@ export function DictationButton() {
   // of it before the button is reached, so keyboard Dictation goes to the clipboard.
   const target = useRef<Target | null>(null);
   const [asking, setAsking] = useState(false);
-  const startWhenReady = useRef(false);
+  const downloading = useRef(false);
+  // No `wave`: it would turn off the live text, and the level follows the voice without it.
   const speech = useSpeechToText({
-    wave: true,
     onFinal: (text) => void deliver(target.current, text, t),
   });
   const { status } = speech;
-  useDictationEffects(speech, startWhenReady);
+  useDictationEffects(speech, downloading);
   const label = useLabel(speech);
   const announcement = useAnnouncement(speech, label);
   if (HIDDEN.has(status)) return null;
@@ -172,16 +199,24 @@ export function DictationButton() {
   };
   const download = () => {
     setAsking(false);
-    startWhenReady.current = true;
+    downloading.current = true;
     speech.download();
   };
   const waiting = WAITING.has(status);
   const expanded = waiting || status === "recording";
+  // Where passes are quick enough, the words heard so far show above the wave.
+  const words = speech.live && (status === "recording" || status === "finishing");
 
   return (
     <>
-      <AppFloatingButton label={label} expanded={expanded} waiting={waiting} onClick={click}>
-        <PillContent speech={speech} expanded={expanded} />
+      <AppFloatingButton
+        label={label}
+        expanded={expanded}
+        wide={words}
+        waiting={waiting}
+        onClick={click}
+      >
+        <PillContent speech={speech} expanded={expanded} words={words} />
       </AppFloatingButton>
       <output className="sr-only">{announcement}</output>
       <DownloadDialog

@@ -70,6 +70,9 @@ export const fr: Dictionary = {
   dictationCopied: "Copié dans le presse-papiers",
   dictationCopiedDescription:
     "Aucun champ n’avait le curseur : vos mots sont dans le presse-papiers.",
+  dictationHeard: "À l’écoute…",
+  dictationModelReady: "La dictée est prête",
+  dictationModelReadyDescription: "Cliquez sur le micro et parlez.",
   dictationReady: "Vos mots sont prêts",
   dictationCopy: "Copier",
   dictationNothing: "Rien n’a été entendu",

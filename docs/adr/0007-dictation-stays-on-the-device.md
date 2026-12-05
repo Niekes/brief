@@ -14,4 +14,4 @@ The speech engine's WebAssembly runtime (onnxruntime-web, 15–30 MB a file) is 
 - No Dictation on phones and tablets. Turning the fallback on later is one prop, but it would change what the app promises about the writer's data.
 - The first Dictation costs a large download; the confirm dialog names its size and source before anything is fetched. The app offers no way to remove the model; clearing the site's data in the browser does.
 - The runtime is fetched on the first Dictation, not with the precache; only the speech worker (about 0.5 MB) joins the first visit's download of ADR 0006.
-- The text comes when the writer stops, not while they speak: on the CPU the model is not fast enough for live text.
+- On the GPU the Dictation pill shows the words heard so far while the writer speaks; on the CPU the model is not fast enough for that, and the text shows only when the writer stops. Either way it lands in the letter once, at the stop.
