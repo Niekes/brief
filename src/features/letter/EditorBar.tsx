@@ -9,7 +9,7 @@ import {
   type PageNumberFormat,
 } from "@/lib/standards/page-number";
 import { listStandards } from "@/lib/standards/registry";
-import { BUILT_IN_TEMPLATES } from "./templates";
+import { BUILT_IN_TEMPLATES, NEW_LETTER } from "./templates";
 import { TemplateDialogs } from "./TemplateDialogs";
 import type { useLetter } from "./useLetter";
 import { useTemplates } from "./useTemplates";
@@ -150,7 +150,15 @@ export function EditorBar(props: EditorBarProps) {
         menus={[
           {
             label: t("file"),
-            entries: [{ kind: "item", label: t("savePdf"), onSelect: props.onExport }],
+            entries: [
+              {
+                kind: "item",
+                label: t("newLetter"),
+                disabled: props.previewing,
+                onSelect: () => templates.choose(NEW_LETTER),
+              },
+              { kind: "item", label: t("savePdf"), onSelect: props.onExport },
+            ],
           },
           { label: t("letter"), entries: letterMenu(props, t) },
           { label: t("font"), entries: fontMenu(props) },

@@ -352,7 +352,7 @@ describe("Editor", () => {
         position: { x: 2, y: box.height - 2 },
       });
       await userEvent.keyboard("X");
-      expect(screen.getByRole("textbox", { name: label })).toHaveTextContent(/^a\s?bX$/);
+      expect(screen.getByRole("textbox", { name: label })).toMatchTextContent(/^a\s?bX$/);
     },
   );
 
@@ -368,7 +368,7 @@ describe("Editor", () => {
     render(<Harness initial={{ body: "Hallo" }} />);
     await clickPaper(body.x + 100, PAGE_HEIGHT - standard.margins.bottom - 5);
     await userEvent.keyboard("X");
-    expect(screen.getByRole("textbox", { name: "Body" })).toHaveTextContent(/^HalloX$/);
+    expect(screen.getByRole("textbox", { name: "Body" })).toMatchTextContent(/^HalloX$/);
   });
 
   it("puts the caret at the end of the Body when the writer clicks just above the bottom margin", async () => {
@@ -377,7 +377,7 @@ describe("Editor", () => {
     const lastLineEnd = body.y + bodyGaps(standard, 1)[0]!.start;
     await clickPaper(body.x + 100, (lastLineEnd + PAGE_HEIGHT - standard.margins.bottom) / 2);
     await userEvent.keyboard("X");
-    expect(screen.getByRole("textbox", { name: "Body" })).toHaveTextContent(/^HalloX$/);
+    expect(screen.getByRole("textbox", { name: "Body" })).toMatchTextContent(/^HalloX$/);
   });
 
   it("puts the caret on the nearest Body line when the writer clicks into a Page break", async () => {

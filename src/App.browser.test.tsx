@@ -414,7 +414,7 @@ describe("App", () => {
 
     await menu("Vorlagen", "Kündigung");
     expect(field("Betreff")).toHaveTextContent("Kündigung meines Vertrags Nr. [Vertragsnummer]");
-    expect(field("Text")).toHaveTextContent(/^Sehr geehrte Damen und Herren,/);
+    expect(field("Text")).toMatchTextContent(/^Sehr geehrte Damen und Herren,/);
     expect(field("Anschrift")).toHaveTextContent("Herr Muster");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -433,7 +433,7 @@ describe("App", () => {
     await menu("Templates", "Termination of contract");
     await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(field("Body")).toHaveTextContent(/^Dear Sir or Madam,/);
+    expect(field("Body")).toMatchTextContent(/^Dear Sir or Madam,/);
   });
 
   it("saves the whole letter as a Template, keeps it, and applies it to a new letter", async () => {
@@ -489,10 +489,42 @@ describe("App", () => {
     expect(field("Subject")).toHaveTextContent("One Two");
   });
 
-  it("starts without saved Templates when storage fails, and says so when saving fails", async () => {
+  it("keeps the letter as a Draft across a reload, until the writer starts a new letter", async () => {
+    nextFile(new File(["x"], "a.png", { type: "image/png" }));
+    const { unmount } = await renderApp();
+    await userEvent.click(screen.getByRole("button", { name: "Choose logo" }));
+    await screen.findByRole("img", { name: "Logo" });
+    await menu("Letter", "CTT 110×230 Two Windows");
+    await menu("Letter", "Page number: None", "1/2");
+    await type("Subject", "Angebot");
+
+    unmount();
+    await renderApp();
+    expect(field("Subject")).toHaveTextContent("Angebot");
+    expect(screen.getByRole("img", { name: "Logo" })).toBeInTheDocument();
+
+    await menu("File", "New letter");
+    const dialog = await screen.findByRole("dialog", { name: "Replace your text?" });
+    expect(dialog).toHaveTextContent("This replaces what you typed in: Subject, Letterhead");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
+    await waitFor(() => expect(field("Subject")).toHaveTextContent(""));
+    expect(screen.queryByRole("img", { name: "Logo" })).not.toBeInTheDocument();
+
+    // The new letter is the Draft now; the Standard stays.
+    unmount();
+    await renderApp();
+    expect(field("Subject")).toHaveTextContent("");
+    await menu("Letter");
+    expect(entry("CTT 110×230 Two Windows")).toHaveAttribute("aria-checked", "true");
+    expect(entry("Page number: None")).toBeDefined();
+    await userEvent.keyboard("{Escape}");
+  });
+
+  it("starts empty and without saved Templates when storage fails, and says so when saving fails", async () => {
     const blocked = () => {
       throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
     };
+    vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(blocked);
     vi.spyOn(IDBObjectStore.prototype, "getAllKeys").mockImplementation(blocked);
     vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(blocked);
     await renderApp();

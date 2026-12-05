@@ -14,6 +14,10 @@ _Avoid_: Locale, letter language, UI locale
 The app's name, "brief", drawn as a fixed shape in the app bar and the footer. It belongs to the app and never appears in a letter, unlike the sender's **Logo**.
 _Avoid_: Logo, app logo, brand mark
 
+**Update**:
+A newer version of the app that is ready to take over from the one running. It replaces the running app without asking whenever that interrupts no one; only while the writer keeps working does the app offer it with a button instead.
+_Avoid_: Refresh, upgrade, release, new version
+
 **Editor bar**:
 The bar over the paper, as wide as the page. It holds the menus that work on the letter and the tabs that switch between the Editor and the Preview.
 _Avoid_: Toolbar, menubar, Menüleiste
@@ -119,6 +123,10 @@ _Avoid_: Guide
 **Template**:
 A letter kept to start new letters from, applied as a whole rather than Field by Field: a Built-in Template, or one the writer saves from their own letter. A saved Template holds the whole letter except the Letter font: every Field, empty ones too, the Logo, the Standard and the Page number. Applying a Template sets every part it holds and leaves the rest; from then on it is the writer's letter.
 _Avoid_: Snippet, sample letter, model letter, preset, boilerplate
+
+**Draft**:
+The letter as the writer last left it, kept without asking so it outlasts closing or reloading the app. Unlike a Template it has no name, and there is only one. It holds what a saved Template holds; starting a new letter empties its Fields and Logo.
+_Avoid_: Autosave, session, Entwurf
 
 **Built-in Template**:
 A Template brief ships, such as the termination of a contract, with its Subject and Body written in every Interface language and blanks in brackets for the writer to fill in.
