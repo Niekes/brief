@@ -34,6 +34,7 @@
     "dev": "vp dev",
     "build": "tsc -b && vp build",
     "preview": "vp preview",
+    "og": "node scripts/og.ts",
     "typecheck": "tsc --noEmit",
     "lint": "vp check",
     "test": "vitest run",

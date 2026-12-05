@@ -10,7 +10,7 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json-summary", "json"],
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["**/*.test.*", "**/*.d.ts", "src/components/ui/**", "src/main.tsx"],
+      exclude: ["**/*.test.*", "**/*.d.ts", "src/components/ui/**", "src/main.tsx", "src/og.tsx"],
       thresholds: { 100: true },
     },
     projects: [
