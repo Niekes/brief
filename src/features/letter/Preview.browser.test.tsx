@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import type { BuiltInFont } from "@/lib/fonts";
 import { DIN_5008_B } from "@/lib/standards/din5008";
 import { Preview } from "./Preview";
 import type { LetterDocument, Line } from "./types";
@@ -59,7 +60,8 @@ describe("Preview", () => {
   });
 
   it("shows why a letter could not be rendered", async () => {
-    const font = { name: "kaputt.ttf", data: new ArrayBuffer(16) };
+    // No Built-in font has this name, so the render fails.
+    const font = { name: "Kaputt" as BuiltInFont };
     render(<Preview doc={{ ...doc(1), font }} page={A4} />);
     expect(await screen.findByText(/Error/)).toBeInTheDocument();
   });
@@ -75,7 +77,7 @@ describe("Preview", () => {
   });
 
   it("ignores a failed render the writer no longer waits for", async () => {
-    const broken = { ...doc(1), font: { name: "kaputt.ttf", data: new ArrayBuffer(16) } };
+    const broken = { ...doc(1), font: { name: "Kaputt" as BuiltInFont } };
     const { rerender } = render(<Preview doc={broken} page={A4} />);
     rerender(<Preview doc={doc(1)} page={A4} />);
 

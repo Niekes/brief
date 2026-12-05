@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { DIN_5008_B } from "@/lib/standards/din5008";
@@ -31,15 +30,6 @@ describe("renderLetterToBytes", () => {
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
     // The logo adds drawing to the page, so the file grows.
     expect(bytes.length).toBeGreaterThan(plain.length);
-  });
-
-  it("sets the letter in a supplied Letter font", async () => {
-    const file = await readFile(
-      "node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf",
-    );
-    const font = { name: "Liberation", data: new Uint8Array(file).buffer };
-    const bytes = await renderLetterToBytes({ ...doc, font });
-    expect(new TextDecoder("latin1").decode(bytes)).toContain("LiberationSans");
   });
 
   it("prints the Page number in each page's bottom margin, but not on a one-page letter", async () => {

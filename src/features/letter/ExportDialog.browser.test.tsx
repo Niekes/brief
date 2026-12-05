@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import type { BuiltInFont } from "@/lib/fonts";
 import { userEvent } from "vitest/browser";
 import { describe, expect, it, vi } from "vitest";
 import { DIN_5008_B } from "@/lib/standards/din5008";
@@ -36,7 +37,8 @@ describe("ExportDialog", () => {
   });
 
   it("stops waiting for the first page when the PDF cannot be made", async () => {
-    const font = { name: "kaputt.ttf", data: new ArrayBuffer(16) };
+    // No Built-in font has this name, so the PDF cannot be made.
+    const font = { name: "Kaputt" as BuiltInFont };
     render(
       <ExportDialog
         doc={{ ...doc(1), font }}

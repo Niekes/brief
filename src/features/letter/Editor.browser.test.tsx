@@ -320,6 +320,18 @@ describe("Editor", () => {
     click.mockRestore();
   });
 
+  it("sizes the logo to the image it draws, so dark paper can plate exactly that", async () => {
+    const logo =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    render(<Harness initial={{ logo }} />);
+    const image = screen.getByRole("img", { name: "Logo" });
+    // A square logo fills the Letterhead's height, as the PDF's contain fit does.
+    const side = DIN_5008_B.letterhead.height * PX_PER_MM;
+    // Before it loads it fills the whole Letterhead, so wait on the width, which then shrinks.
+    await waitFor(() => expect(image.getBoundingClientRect().width).toBeCloseTo(side, 0));
+    expect(image.getBoundingClientRect().height).toBeCloseTo(side, 0);
+  });
+
   it.each([
     ["returnAddress", "Return address"],
     ["address", "Address"],

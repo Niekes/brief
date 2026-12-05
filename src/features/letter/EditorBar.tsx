@@ -2,15 +2,13 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { AppMenubar, type AppMenuEntry } from "@/components/app-menubar";
 import { AppTabList } from "@/components/app-tabs";
-import { pickFile } from "@/lib/files/pick-file";
-import { BUILT_IN_FONTS, fontStack, type BuiltInFont } from "@/lib/fonts";
+import { BUILT_IN_FONTS, type BuiltInFont } from "@/lib/fonts";
 import {
   PAGE_NUMBER_FORMATS,
   pageNumberParts,
   type PageNumberFormat,
 } from "@/lib/standards/page-number";
 import { listStandards } from "@/lib/standards/registry";
-import { LETTER_FONT_FORMATS } from "./font";
 import { BUILT_IN_TEMPLATES } from "./templates";
 import { TemplateDialogs } from "./TemplateDialogs";
 import type { useLetter } from "./useLetter";
@@ -67,28 +65,16 @@ function letterMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
   ];
 }
 
-/** The Built-in fonts and an uploaded one, each named in its own face, and uploading another. */
-function fontMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
+/** The Built-in fonts, each named in its own face. */
+function fontMenu(p: EditorBarProps): AppMenuEntry[] {
   const { font } = p.letter;
-  const uploaded = font.font?.data !== undefined ? font.font.name : null;
-  const options = BUILT_IN_FONTS.map((name) => ({ value: name, label: name, font: `"${name}"` }));
   return [
     {
       kind: "radio",
       value: font.font?.name ?? "Inter",
-      options: uploaded
-        ? [...options, { value: uploaded, label: uploaded, font: fontStack(true) }]
-        : options,
-      // Picking the uploaded font again keeps it.
-      onChange: (name) => name !== uploaded && void font.choose(name as BuiltInFont),
+      options: BUILT_IN_FONTS.map((name) => ({ value: name, label: name, font: `"${name}"` })),
+      onChange: (name) => void font.choose(name as BuiltInFont),
       disabled: p.previewing,
-    },
-    { kind: "separator" },
-    {
-      kind: "item",
-      label: t("uploadFont"),
-      disabled: p.previewing,
-      onSelect: () => pickFile(LETTER_FONT_FORMATS.join(","), (file) => void font.upload(file)),
     },
   ];
 }
@@ -157,7 +143,6 @@ function viewMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
  */
 export function EditorBar(props: EditorBarProps) {
   const { t } = useTranslation();
-  const { font } = props.letter;
   const templates = useTemplates(props.letter);
   return (
     <div className="flex flex-col gap-1">
@@ -168,7 +153,7 @@ export function EditorBar(props: EditorBarProps) {
             entries: [{ kind: "item", label: t("savePdf"), onSelect: props.onExport }],
           },
           { label: t("letter"), entries: letterMenu(props, t) },
-          { label: t("font"), entries: fontMenu(props, t) },
+          { label: t("font"), entries: fontMenu(props) },
           { label: t("templates"), entries: templatesMenu(props, templates, t) },
           { label: t("view"), entries: viewMenu(props, t) },
         ]}
@@ -182,7 +167,6 @@ export function EditorBar(props: EditorBarProps) {
           />
         }
       />
-      {font.error && <p className="text-sm text-destructive">{font.error}</p>}
       <TemplateDialogs templates={templates} />
     </div>
   );

@@ -45,7 +45,7 @@ function FirstPage({
   const first = pages?.[0];
   return (
     <figure className="grid gap-1">
-      {/* The paper stays white whatever the theme; the fade hides where the page goes on. */}
+      {/* The PDF is white whatever the theme; the fade hides where the page goes on. */}
       <AppReveal loading={!first && !error}>
         <div
           role={first && "img"}
@@ -60,6 +60,10 @@ function FirstPage({
           {fileSize(bytes.length)}
         </figcaption>
       )}
+      {/* Dark mode only darkens the Editor; say so where the white page shows. */}
+      <p className="hidden text-center text-xs text-muted-foreground dark:block">
+        {t("darkPaperNote")}
+      </p>
     </figure>
   );
 }

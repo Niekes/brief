@@ -104,7 +104,7 @@ function Guides({ standard }: { standard: LetterStandard }) {
       style={{ ...placed(zone), height: mm(zone.height) }}
     >
       {/* Top-right, where left-aligned field text rarely reaches. */}
-      <span className="absolute top-0 right-0 bg-white/70 px-0.5">{t(`field.${id}`)}</span>
+      <span className="absolute top-0 right-0 bg-card/70 px-0.5">{t(`field.${id}`)}</span>
     </div>
   ));
 }
@@ -175,6 +175,11 @@ function Letterhead({
 }) {
   const { t } = useTranslation();
   const pick = () => pickFile("image/jpeg,image/png,image/svg+xml", onLogo);
+  // The Logo's own size, so dark paper can put a white plate behind exactly the drawn image.
+  const [logoSize, setLogoSize] = useState<{ src: string; width: number; height: number }>();
+  const sized = logoSize?.src === logo && logoSize.width && logoSize.height ? logoSize : null;
+  // The PDF's contain fit: the largest scale at which the whole Logo fits the Letterhead.
+  const scale = sized ? Math.min(zone.width / sized.width, zone.height / sized.height) : 0;
   return (
     // Keyboard users reach the same action through the centred button.
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
@@ -184,7 +189,23 @@ function Letterhead({
       onClick={(e) => (e.target as Element).closest("button") || pick()}
     >
       {logo ? (
-        <img alt={t("logo")} src={logo} className="size-full object-contain object-right-top" />
+        <img
+          alt={t("logo")}
+          src={logo}
+          onLoad={(e) =>
+            setLogoSize({
+              src: logo,
+              width: e.currentTarget.naturalWidth,
+              height: e.currentTarget.naturalHeight,
+            })
+          }
+          // shortcut: until its size is known (or an SVG has none) the plate covers the whole
+          // Letterhead; read an SVG's viewBox if those Logos turn out common.
+          className={`dark:bg-white ${sized ? "absolute top-0 right-0" : "size-full object-contain object-right-top"}`}
+          style={
+            sized ? { width: mm(sized.width * scale), height: mm(sized.height * scale) } : undefined
+          }
+        />
       ) : null}
       <div
         className={`absolute inset-0 flex items-center justify-center ${logo ? "opacity-0 group-hover:opacity-100 focus-within:opacity-100" : ""}`}
@@ -239,14 +260,14 @@ function PaperMarks({ standard, pages }: { standard: LetterStandard; pages: numb
         <div
           key={i}
           data-testid="page-break"
-          className="absolute inset-x-0 border-t border-dotted border-gray-400"
+          className="absolute inset-x-0 border-t border-dotted border-gray-400 dark:border-muted-foreground"
           style={{ top: mm(page.height * (i + 1)) }}
         />
       ))}
       {standard.marks.map((mark) => (
         <div
           key={mark.y}
-          className="absolute bg-[#999]"
+          className="absolute bg-[#999] dark:bg-muted-foreground"
           style={{
             ...placed({ x: mark.x, y: mark.y, width: mark.length, height: 0 }),
             height: "0.2mm",
@@ -283,7 +304,7 @@ function PageNumbers({
   ));
 }
 
-/** The white sheet, as tall as its pages, with the Page breaks and marks drawn on it. */
+/** The sheet, as tall as its pages, with the Page breaks and marks drawn on it. */
 function Paper({
   standard,
   pages,
@@ -307,10 +328,10 @@ function Paper({
       <div
         ref={paperRef}
         // clip, not hidden: a hidden box can still be scrolled to the caret, which shifts every
-        // line against the page and breaks the measurement. White with black text in every theme,
-        // so the hover tone on it steps toward black.
+        // line against the page and breaks the measurement. Dark with the theme, otherwise black on
+        // white like the Preview and the PDF.
         data-testid="paper"
-        className="relative overflow-clip border bg-white text-black [--hover:rgb(0_0_0/0.08)]"
+        className="relative overflow-clip border bg-card text-black dark:text-card-foreground"
         onMouseDown={onMouseDown}
         style={{
           width: mm(page.width),

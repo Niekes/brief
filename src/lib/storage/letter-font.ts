@@ -1,9 +1,8 @@
 import { del, get, set } from "idb-keyval";
 
-/** A Built-in font kept by its name, or a supplied file by its name and raw bytes. */
+/** A Built-in font kept by its name. Older entries may still hold an uploaded file's bytes. */
 export interface StoredFont {
   name: string;
-  data?: ArrayBuffer;
 }
 
 const KEY = "letter-font";
