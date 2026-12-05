@@ -125,8 +125,12 @@ A letter kept to start new letters from, applied as a whole rather than Field by
 _Avoid_: Snippet, sample letter, model letter, preset, boilerplate
 
 **Draft**:
-The letter as the writer last left it, kept without asking so it outlasts closing or reloading the app. Unlike a Template it has no name, and there is only one. It holds what a saved Template holds; starting a new letter empties its Fields and Logo.
-_Avoid_: Autosave, session, Entwurf
+A letter the writer is working on, kept without asking so it outlasts closing or reloading the app. The writer can keep several, each in its own Draft tab. Unlike a Template it has no name. It holds what a saved Template holds; the Letter font and the Export's file name belong to the app, not to a Draft. Starting a new letter adds an empty Draft beside the others.
+_Avoid_: Autosave, session, document, Entwurf
+
+**Draft tab**:
+The tab that stands for one Draft, named after its Subject, or "New letter" while it has none. Closing it deletes that Draft; there is always at least one. It is not one of the tabs that switch between the Editor and the Preview.
+_Avoid_: Letter tab, document tab, file
 
 **Built-in Template**:
 A Template brief ships, such as the termination of a contract, with its Subject and Body written in every Interface language and blanks in brackets for the writer to fill in.

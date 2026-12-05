@@ -26,6 +26,51 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* A row that scrolls sideways without a scrollbar: its content fades out at an edge while there
+   is more to scroll to that way, and not at all once everything fits. The fades follow the row's own
+   scroll position. A browser without scroll-driven animations shows a thin scrollbar instead. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@utility scroll-fade-x {
+  --fade-size: 2rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  /* A tab reached with the keyboard stops clear of the fade. */
+  scroll-padding-inline: var(--fade-size);
+  @supports (animation-timeline: scroll()) {
+    scrollbar-width: none;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation:
+      scroll-fade-start linear both,
+      scroll-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+  }
+}
+@keyframes scroll-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+@keyframes scroll-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
 /* Paper waiting for its drawing: a faint sweep in the text colour, so it shows on white and on dark
    paper alike. Still with reduced
    motion, where words say that it is loading instead. */

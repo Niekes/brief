@@ -8,7 +8,7 @@ import { measureLayout } from "./measure";
 import { readImage } from "./read-image";
 import { EMPTY_FIELDS, type Template } from "./templates";
 import type { LetterContent, LetterDocument } from "./types";
-import { useDraft } from "./useDraft";
+import { useDrafts } from "./useDrafts";
 import { useLetterFont } from "./useLetterFont";
 
 /** The letter being written: Standard, Page size, Fields, Logo, Letter font and Page number. */
@@ -40,7 +40,7 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
 
   /** The whole letter as a Template, except the Letter font, which belongs to the app. */
   const template = (): Template => ({ fields, logo, standardId, pageNumber });
-  const restored = useDraft(template(), apply);
+  const drafts = useDrafts(template(), apply);
 
   const setLogoFile = (file: File) => readImage(file, setLogo);
 
@@ -53,7 +53,7 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
   };
 
   return {
-    restored,
+    drafts,
     standard,
     page,
     standardId,

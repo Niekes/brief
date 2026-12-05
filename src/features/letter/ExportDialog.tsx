@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DownloadIcon, Loader2Icon } from "lucide-react";
 import { AppButton } from "@/components/app-button";
@@ -14,8 +15,6 @@ export interface ExportDialogProps {
   doc: LetterDocument | null;
   onClose: () => void;
   overflow: TextZoneId[];
-  fileName: string;
-  onFileNameChange: (name: string) => void;
 }
 
 // shortcut: KB only, so a PDF with a large logo reads e.g. "4200 KB"; add MB once such letters are common.
@@ -143,14 +142,10 @@ function Problems({ overflow, error }: { overflow: TextZoneId[]; error: string |
 }
 
 /** The Export: renders the letter once, shows its first page and saves it under the chosen name. */
-export function ExportDialog({
-  doc,
-  onClose,
-  overflow,
-  fileName,
-  onFileNameChange,
-}: ExportDialogProps) {
+export function ExportDialog({ doc, onClose, overflow }: ExportDialogProps) {
   const { t } = useTranslation();
+  // Kept between exports: the dialog stays mounted while closed.
+  const [fileName, setFileName] = useState("brief");
   // One pixel per pt: a thumbnail needs no more, and every page is drawn only for the count.
   const { bytes, pages, error } = useLetterPdf(doc, 1);
   const name = fileName
@@ -186,7 +181,7 @@ export function ExportDialog({
     >
       <FirstPage bytes={bytes} pages={pages} error={error} />
 
-      <FileNameForm fileName={fileName} onChange={onFileNameChange} onSubmit={save} />
+      <FileNameForm fileName={fileName} onChange={setFileName} onSubmit={save} />
 
       {/* Only a PDF that could not be made matters here; a missing thumbnail does not. */}
       <Problems overflow={overflow} error={bytes ? undefined : error} />

@@ -9,7 +9,7 @@ import {
   type PageNumberFormat,
 } from "@/lib/standards/page-number";
 import { listStandards } from "@/lib/standards/registry";
-import { BUILT_IN_TEMPLATES, NEW_LETTER } from "./templates";
+import { BUILT_IN_TEMPLATES } from "./templates";
 import { TemplateDialogs } from "./TemplateDialogs";
 import type { useLetter } from "./useLetter";
 import { useTemplates } from "./useTemplates";
@@ -113,7 +113,7 @@ function templatesMenu(
     },
     {
       kind: "sub",
-      label: t("deleteTemplate"),
+      label: t("delete"),
       disabled: disabled || !saved.length,
       entries: templates.names.map((name) => ({
         kind: "item",
@@ -155,7 +155,7 @@ export function EditorBar(props: EditorBarProps) {
                 kind: "item",
                 label: t("newLetter"),
                 disabled: props.previewing,
-                onSelect: () => templates.choose(NEW_LETTER),
+                onSelect: props.letter.drafts.add,
               },
               { kind: "item", label: t("savePdf"), onSelect: props.onExport },
             ],
@@ -168,6 +168,7 @@ export function EditorBar(props: EditorBarProps) {
         end={
           <AppTabList
             label={t("view")}
+            value={props.previewing ? "preview" : "editor"}
             options={[
               { value: "editor", label: t("editor") },
               { value: "preview", label: t("preview") },
