@@ -77,6 +77,7 @@
         "postcss.config.js",
         "src/main.tsx",
         "src/App.browser.test.tsx",
+        "src/draft-warning.browser.test.tsx",
         "index.html",
         "og.html",
         "src/og.tsx",

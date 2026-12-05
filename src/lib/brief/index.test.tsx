@@ -153,7 +153,7 @@ describe("renderLetter", () => {
   });
 
   it("sets the letter in a Built-in font by its name", async () => {
-    for (const font of ["Inter", "Roboto", "Fraunces"] as const) {
+    for (const font of ["Inter", "Roboto", "Arimo", "Fraunces", "Tinos"] as const) {
       const pdf = await renderLetter({ standard: "din-5008-b", body: "Hallo", font });
       expect(new TextDecoder("latin1").decode(pdf)).toContain(font);
     }

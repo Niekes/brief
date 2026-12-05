@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import type { LetterDocument } from "@/features/letter/types";
 import type { TextZoneId } from "@/lib/standards/types";
 import { useLetter } from "@/features/letter/useLetter";
+import { DraftTabs, type DraftTabsProps } from "@/features/letter/DraftTabs";
 import { EditorBar } from "@/features/letter/EditorBar";
 import { ExportDialog } from "@/features/letter/ExportDialog";
 import { Editor, LoadingPaper } from "@/features/letter/Editor";
@@ -10,23 +11,36 @@ import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
 import { AppTabs, AppTabPanel } from "@/components/app-tabs";
 
-/** The sticky bar over the paper: the app's Header and, as wide as the page, the Editor bar. */
-function AppBar({ width, children }: { width: number; children: ReactNode }) {
+/** As wide as the page, so what it holds lines up with the paper's edges. */
+const PageWide = ({ width, children }: { width: number; children: ReactNode }) => (
+  <div className="mx-auto max-w-full" style={{ width: `${width}mm` }}>
+    {children}
+  </div>
+);
+
+/** The sticky bar over the paper: the app's Header, then the Editor bar and the Draft tabs, as wide as the page. */
+function AppBar({
+  width,
+  children,
+  ...tabs
+}: { width: number; children: ReactNode } & DraftTabsProps) {
   return (
     <header className="sticky top-0 z-10 border-b bg-background">
       <Header />
       <div className="border-t px-4 py-2">
-        {/* As wide as the page, so the bar lines up with the paper's edges. */}
-        <div className="mx-auto max-w-full" style={{ width: `${width}mm` }}>
-          {children}
-        </div>
+        <PageWide width={width}>{children}</PageWide>
+      </div>
+      {/* In the page's own colour, so the tabs read as part of the paper's surroundings. */}
+      <div className="border-t bg-muted px-4">
+        <PageWide width={width}>
+          <DraftTabs {...tabs} />
+        </PageWide>
       </div>
     </header>
   );
 }
 
 export default function App() {
-  const [fileName, setFileName] = useState("brief");
   const [showGuides, setShowGuides] = useState(true);
   // The Preview shows the letter as it was when its tab was opened; null shows the Editor.
   const [preview, setPreview] = useState<LetterDocument | null>(null);
@@ -44,7 +58,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col bg-muted">
       <AppTabs value={preview ? "preview" : "editor"} onValueChange={openTab}>
-        <AppBar width={letter.page.width}>
+        <AppBar width={letter.page.width} drafts={letter.drafts} openTab={openTab}>
           <EditorBar
             previewing={preview !== null}
             showGuides={showGuides}
@@ -56,7 +70,7 @@ export default function App() {
         <main className="flex flex-1 flex-col items-center p-6">
           <AppTabPanel value="preview">{previewPanel}</AppTabPanel>
           <AppTabPanel value="editor">
-            {!letter.font.ready || !letter.restored ? (
+            {!letter.font.ready || !letter.drafts.restored ? (
               <LoadingPaper standard={letter.standard} />
             ) : (
               <Editor
@@ -69,19 +83,14 @@ export default function App() {
                 pageNumber={letter.pageNumber}
                 paperRef={paperRef}
                 onOverflow={setOverflow}
+                saveStatus={letter.drafts.status}
               />
             )}
           </AppTabPanel>
         </main>
         <Footer width={letter.page.width} />
       </AppTabs>
-      <ExportDialog
-        doc={exporting}
-        onClose={() => setExporting(null)}
-        overflow={overflow}
-        fileName={fileName}
-        onFileNameChange={setFileName}
-      />
+      <ExportDialog doc={exporting} onClose={() => setExporting(null)} overflow={overflow} />
     </div>
   );
 }

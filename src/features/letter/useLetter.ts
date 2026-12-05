@@ -1,6 +1,6 @@
 import { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { defaultStandard, getStandard, listStandards } from "@/lib/standards/registry";
+import { getStandard, listStandards, standardFor } from "@/lib/standards/registry";
 import { pageDimensions } from "@/lib/standards/page";
 import type { PageNumberFormat } from "@/lib/standards/page-number";
 import type { TextZoneId } from "@/lib/standards/types";
@@ -8,13 +8,13 @@ import { measureLayout } from "./measure";
 import { readImage } from "./read-image";
 import { EMPTY_FIELDS, type Template } from "./templates";
 import type { LetterContent, LetterDocument } from "./types";
-import { useDraft } from "./useDraft";
+import { useDrafts } from "./useDrafts";
 import { useLetterFont } from "./useLetterFont";
 
 /** The letter being written: Standard, Page size, Fields, Logo, Letter font and Page number. */
 export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
-  const { t } = useTranslation();
-  const [standardId, setStandardId] = useState(defaultStandard().id);
+  const { t, i18n } = useTranslation();
+  const [standardId, setStandardId] = useState(() => standardFor(i18n.language).id);
   const [logo, setLogo] = useState<string | null>(null);
   const [pageNumber, setPageNumber] = useState<PageNumberFormat | null>(null);
   const [fields, setFields] = useState(EMPTY_FIELDS);
@@ -40,7 +40,7 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
 
   /** The whole letter as a Template, except the Letter font, which belongs to the app. */
   const template = (): Template => ({ fields, logo, standardId, pageNumber });
-  const restored = useDraft(template(), apply);
+  const drafts = useDrafts(template(), apply);
 
   const setLogoFile = (file: File) => readImage(file, setLogo);
 
@@ -53,7 +53,7 @@ export function useLetter(paperRef: RefObject<HTMLDivElement | null>) {
   };
 
   return {
-    restored,
+    drafts,
     standard,
     page,
     standardId,

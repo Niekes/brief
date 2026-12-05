@@ -26,6 +26,13 @@ export function getStandard(id: string): LetterStandard {
   return found;
 }
 
-export function defaultStandard(): LetterStandard {
-  return DIN_5008_B;
+const BY_LANGUAGE: Record<string, LetterStandard> = {
+  en: US_10_WINDOW,
+  nl: NEN_1026_LEFT,
+  pt: CTT_110X230_TWO_WINDOWS,
+};
+
+/** The Standard a new Draft starts with in this Interface language; Form B where it has none. */
+export function standardFor(language: string): LetterStandard {
+  return BY_LANGUAGE[language] ?? DIN_5008_B;
 }

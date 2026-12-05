@@ -42,6 +42,8 @@ export interface EditorProps {
   paperRef: Ref<HTMLDivElement>;
   /** Hears which fixed Fields are in Overflow, whenever that changes. */
   onOverflow?: (fields: TextZoneId[]) => void;
+  /** How saving the Draft went, shown small above the paper; null shows nothing. */
+  saveStatus?: keyof typeof SAVE_STATUS | null;
 }
 
 interface EditableProps {
@@ -391,6 +393,29 @@ export function LoadingPaper({ standard }: { standard: LetterStandard }) {
 }
 
 /** The page-true view of the letter: every Field is typed into its Zone (docs/adr/0003). */
+const SAVE_STATUS = { saving: "saving", saved: "saved", failed: "notSaved" } as const;
+
+/** How saving the Draft went, small in the page's top margin, right above the paper's edge. */
+function SaveStatus({
+  standard,
+  status,
+}: {
+  standard: LetterStandard;
+  status: keyof typeof SAVE_STATUS | null;
+}) {
+  const { t } = useTranslation();
+  return (
+    // As tall when empty, so the paper does not jump when a status shows.
+    <p
+      aria-live="polite"
+      className="-mt-5 mb-1 h-4 max-w-full text-right text-xs text-muted-foreground"
+      style={{ width: mm(pageDimensions(standard).width) }}
+    >
+      {status && t(SAVE_STATUS[status])}
+    </p>
+  );
+}
+
 export function Editor({
   standard,
   content,
@@ -401,6 +426,7 @@ export function Editor({
   pageNumber,
   paperRef,
   onOverflow,
+  saveStatus,
 }: EditorProps) {
   const { t } = useTranslation();
   const { pages, gaps, overflow, zoneRefs, zoneRef } = useZones(standard);
@@ -419,6 +445,7 @@ export function Editor({
 
   return (
     <>
+      <SaveStatus standard={standard} status={saveStatus ?? null} />
       {overflow.length ? (
         <p role="alert" className="mb-2 text-sm text-destructive">
           {t("overflow", { fields: overflow.map((id) => t(`field.${id}`)).join(", ") })}

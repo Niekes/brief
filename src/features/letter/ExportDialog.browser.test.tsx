@@ -18,15 +18,7 @@ const doc = (pages: number): LetterDocument => ({
 
 describe("ExportDialog", () => {
   it("shows the first page of the PDF it will save, and how many pages it has", async () => {
-    render(
-      <ExportDialog
-        doc={doc(2)}
-        onClose={() => {}}
-        overflow={[]}
-        fileName="brief"
-        onFileNameChange={() => {}}
-      />,
-    );
+    render(<ExportDialog doc={doc(2)} onClose={() => {}} overflow={[]} />);
     await screen.findByRole("dialog");
     expect(document.querySelector("[aria-busy=true]")).not.toBeNull();
     const thumbnail = await screen.findByRole("img", { name: "The first page of the letter" });
@@ -39,15 +31,7 @@ describe("ExportDialog", () => {
   it("stops waiting for the first page when the PDF cannot be made", async () => {
     // No Built-in font has this name, so the PDF cannot be made.
     const font = { name: "Kaputt" as BuiltInFont };
-    render(
-      <ExportDialog
-        doc={{ ...doc(1), font }}
-        onClose={() => {}}
-        overflow={[]}
-        fileName="brief"
-        onFileNameChange={() => {}}
-      />,
-    );
+    render(<ExportDialog doc={{ ...doc(1), font }} onClose={() => {}} overflow={[]} />);
     expect(await screen.findByRole("alert")).toMatchTextContent(/Error/);
     expect(document.querySelector("[aria-busy=true]")).toBeNull();
   });
@@ -55,15 +39,7 @@ describe("ExportDialog", () => {
   it("saves the whole PDF even after pdf.js drew the thumbnail from it", async () => {
     const saved = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:url");
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    render(
-      <ExportDialog
-        doc={doc(1)}
-        onClose={() => {}}
-        overflow={[]}
-        fileName="brief"
-        onFileNameChange={() => {}}
-      />,
-    );
+    render(<ExportDialog doc={doc(1)} onClose={() => {}} overflow={[]} />);
     await screen.findByRole("img", { name: "The first page of the letter" });
     await userEvent.click(screen.getByRole("button", { name: "Export PDF" }));
     const blob = saved.mock.lastCall![0] as Blob;
@@ -73,15 +49,7 @@ describe("ExportDialog", () => {
 
   it("closes on Escape", async () => {
     const onClose = vi.fn();
-    render(
-      <ExportDialog
-        doc={doc(1)}
-        onClose={onClose}
-        overflow={[]}
-        fileName="brief"
-        onFileNameChange={() => {}}
-      />,
-    );
+    render(<ExportDialog doc={doc(1)} onClose={onClose} overflow={[]} />);
     await screen.findByRole("dialog");
     await userEvent.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalled();

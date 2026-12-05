@@ -7,7 +7,7 @@ The app's labels come in several Interface languages, with English as the main o
 ## Interface
 
 **Interface language**:
-The language of the app's own labels, chosen by the writer. It changes two things in the letter: the word of a Page number, such as "Seite" in "Seite 2", and the language a Built-in Template's text is written in when the writer applies it. Switching it later never rewrites what is already in the letter.
+The language of the app's own labels, chosen by the writer. It changes three things in the letter: the word of a Page number, such as "Seite" in "Seite 2", the language a Built-in Template's text is written in when the writer applies it, and the Standard a new Draft starts with, such as DIN 5008 Form B for German. Switching it later never rewrites what is already in the letter; only an empty Draft that still has the previous language's Standard moves to the new one.
 _Avoid_: Locale, letter language, UI locale
 
 **Wordmark**:
@@ -73,7 +73,7 @@ The single typeface the whole letter is set in: a Built-in font, Inter by defaul
 _Avoid_: Custom font, typeface setting
 
 **Built-in font**:
-A typeface brief ships for the writer to pick as the Letter font: Inter, Roboto or Fraunces. Inter is the default and also fills in characters any Letter font lacks.
+A typeface brief ships for the writer to pick as the Letter font: Inter, Roboto, Arimo, Fraunces or Tinos. Arimo and Tinos set text as wide as Arial and Times New Roman. Inter is the default and also fills in characters any Letter font lacks.
 _Avoid_: Bundled font, preset font, font library
 
 ## Letter fields
@@ -125,8 +125,12 @@ A letter kept to start new letters from, applied as a whole rather than Field by
 _Avoid_: Snippet, sample letter, model letter, preset, boilerplate
 
 **Draft**:
-The letter as the writer last left it, kept without asking so it outlasts closing or reloading the app. Unlike a Template it has no name, and there is only one. It holds what a saved Template holds; starting a new letter empties its Fields and Logo.
-_Avoid_: Autosave, session, Entwurf
+A letter the writer is working on, kept without asking so it outlasts closing or reloading the app. The writer can keep several, each in its own Draft tab. Unlike a Template it has no name. It holds what a saved Template holds; the Letter font and the Export's file name belong to the app, not to a Draft. Starting a new letter adds an empty Draft beside the others.
+_Avoid_: Autosave, session, document, Entwurf
+
+**Draft tab**:
+The tab that stands for one Draft, named after its Subject, or "New letter" while it has none. Closing it deletes that Draft; there is always at least one. It is not one of the tabs that switch between the Editor and the Preview.
+_Avoid_: Letter tab, document tab, file
 
 **Built-in Template**:
 A Template brief ships, such as the termination of a contract, with its Subject and Body written in every Interface language and blanks in brackets for the writer to fill in.

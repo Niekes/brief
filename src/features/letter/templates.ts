@@ -18,8 +18,12 @@ export const EMPTY_FIELDS: Record<TextZoneId, string> = {
   body: "",
 };
 
-/** A new letter, applied through the Template flow though it is no Template: every Field and the Logo emptied, no Page number; Standard and Letter font stay. */
+/** A new Draft, applied like a Template though it is none: every Field and the Logo empty, no Page number; the Letter font stays, and the Standard too unless one is given. */
 export const NEW_LETTER: Template = { fields: EMPTY_FIELDS, logo: null, pageNumber: null };
+
+/** Whether a letter holds nothing the writer wrote: no Logo and every Field blank. */
+export const isEmpty = (letter: Template) =>
+  !letter.logo && Object.values(letter.fields).every((text) => !text?.trim());
 
 /** The Built-in Templates, each with its name, Subject and Body in every Interface language. */
 export const BUILT_IN_TEMPLATES = ["termination"] as const;
