@@ -1,3 +1,6 @@
 # vite-plus ships its own Vite build; one copy keeps plugin types comparable.
 overrides:
   vite: "npm:@voidzero-dev/vite-plus-core@8.4.0"
+# protobufjs (via onnxruntime-web) runs a postinstall nothing here needs.
+allowBuilds:
+  protobufjs: false

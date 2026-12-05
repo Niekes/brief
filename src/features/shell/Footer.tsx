@@ -19,7 +19,8 @@ const COLUMNS = [
 export function Footer({ width }: { width: number }) {
   const { t } = useTranslation();
   return (
-    <footer className="border-t bg-background px-4 py-10">
+    // Room at the bottom for the Dictation button, which floats over the page.
+    <footer className="border-t bg-background px-4 pt-10 pb-24">
       {/* As wide as the page, so the footer lines up with the paper's edges. */}
       <div className="mx-auto flex max-w-full flex-col gap-10" style={{ width: `${width}mm` }}>
         <div className="flex flex-col gap-8 sm:flex-row">
