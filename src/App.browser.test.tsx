@@ -384,7 +384,7 @@ describe("App", () => {
   it("lists every Built-in font in its own face, under a menu of its own", async () => {
     await renderApp();
     await menu("Font");
-    for (const name of ["Inter", "Roboto", "Fraunces"]) {
+    for (const name of ["Inter", "Roboto", "Arimo", "Fraunces", "Tinos"]) {
       expect(getComputedStyle(entry(name)!).fontFamily).toMatch(new RegExp(`^"?${name}"?,`));
       await vi.waitFor(() => expect(loaded(name)).toBe(true));
     }

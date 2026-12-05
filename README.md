@@ -103,7 +103,7 @@ const pdf = await renderLetter({
   subject: "Angebot",
   body: "Sehr geehrter Herr Muster,\n\n…",
   logo: pngBytes, // optional: bytes or a data URL
-  font: "Roboto", // optional: "Inter" (default), "Roboto", "Fraunces", or TTF, OTF or WOFF2 bytes
+  font: "Roboto", // optional: "Inter" (default), "Roboto", "Arimo", "Fraunces", "Tinos", or TTF, OTF or WOFF2 bytes
   pageNumber: "word", // optional: "total" (2/3), "word" (Seite 2) or "number" (2)
   pageWord: "Seite", // optional: the word "word" prints; "Page" when left out
 }); // Uint8Array
@@ -124,7 +124,7 @@ const pdf = await renderLetter({
 
 - The Editor is the page itself: each field is typed into its zone, the body flows over dotted page breaks, Guides outline every zone, and a red fill flags a zone whose text does not fit. Each `LetterStandard` is zone data in millimetres (DIN 5008, US #10 Window, CTT, SN 010130 and NEN 1026, [ADR 0002](docs/adr/0002-standards-are-zone-data.md)). Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 - **The browser decides where lines and pages break.** On export, the Editor measures every line it laid out and Takumi draws exactly those lines into the PDF, without wrapping anything itself ([ADR 0003](docs/adr/0003-browser-decides-the-layout.md)).
-- The letter is set in a Built-in font (Inter, Roboto or Fraunces), bundled with the app and the library; the library also takes a font file's bytes. Both the Editor and the PDF fall back to Inter.
+- The letter is set in a Built-in font (Inter, Roboto, Arimo, Fraunces or Tinos), bundled with the app and the library; the library also takes a font file's bytes. Both the Editor and the PDF fall back to Inter.
 - The Preview tab paints the real PDF with pdf.js, page by page.
 - A saved Template is the whole letter (Fields, Logo, Standard, Page number) in IndexedDB via `idb-keyval`. A Built-in Template's Subject and Body are i18n strings, so each Interface language has its own.
 - The UI uses untouched [shadcn](https://ui.shadcn.com/) primitives in `src/components/ui/`, and they are only reachable through the `App*` components in `src/components/app-*.tsx` ([ADR 0001](docs/adr/0001-shadcn-primitives-behind-app-components.md)). The UI font, Outfit, is bundled with the app instead of loaded from a font CDN.

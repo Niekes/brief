@@ -19,9 +19,19 @@
   src: url("./lib/fonts/Roboto-Regular.woff2") format("woff2");
 }
 @font-face {
+  font-family: Arimo;
+  font-display: swap;
+  src: url("./lib/fonts/Arimo-Regular.woff2") format("woff2");
+}
+@font-face {
   font-family: Fraunces;
   font-display: swap;
   src: url("./lib/fonts/Fraunces-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: Tinos;
+  font-display: swap;
+  src: url("./lib/fonts/Tinos-Regular.woff2") format("woff2");
 }
 
 @custom-variant dark (&:is(.dark *));
