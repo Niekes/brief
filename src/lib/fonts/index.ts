@@ -5,18 +5,22 @@ const LETTER_FONT_FAMILY = "Letter font";
 export const fontStack = (hasLetterFont: boolean): string =>
   hasLetterFont ? `"${LETTER_FONT_FAMILY}", Inter` : "Inter";
 
-// One chunk per file, so only the fonts a letter uses are ever loaded (docs/adr/0005).
+// Menu order: sans-serifs, then serifs. One chunk per file, so only the fonts a letter uses are ever loaded (docs/adr/0005).
 // Inlined rather than fetched, so a PDF never needs the network.
 const BUILT_IN = {
   Inter: () =>
     Promise.all([import("./Inter-Regular.woff2?inline"), import("./Inter-Bold.woff2?inline")]),
   Roboto: () =>
     Promise.all([import("./Roboto-Regular.woff2?inline"), import("./Roboto-Bold.woff2?inline")]),
+  Arimo: () =>
+    Promise.all([import("./Arimo-Regular.woff2?inline"), import("./Arimo-Bold.woff2?inline")]),
   Fraunces: () =>
     Promise.all([
       import("./Fraunces-Regular.woff2?inline"),
       import("./Fraunces-Bold.woff2?inline"),
     ]),
+  Tinos: () =>
+    Promise.all([import("./Tinos-Regular.woff2?inline"), import("./Tinos-Bold.woff2?inline")]),
 };
 
 /** A typeface brief ships; Inter is the default. */

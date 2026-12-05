@@ -73,7 +73,7 @@ The single typeface the whole letter is set in: a Built-in font, Inter by defaul
 _Avoid_: Custom font, typeface setting
 
 **Built-in font**:
-A typeface brief ships for the writer to pick as the Letter font: Inter, Roboto or Fraunces. Inter is the default and also fills in characters any Letter font lacks.
+A typeface brief ships for the writer to pick as the Letter font: Inter, Roboto, Arimo, Fraunces or Tinos. Arimo and Tinos set text as wide as Arial and Times New Roman. Inter is the default and also fills in characters any Letter font lacks.
 _Avoid_: Bundled font, preset font, font library
 
 ## Letter fields
