@@ -7,8 +7,7 @@ vi.mock("@/features/letter/render", () => ({
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance } from "vitest";
-import { clear, del, keys, set } from "idb-keyval";
-import { loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
+import { clear, del, get, keys, set } from "idb-keyval";
 import i18n from "i18next";
 import { renderLetterToBytes } from "@/features/letter/render";
 import { toast } from "@yusufceng1z/ding-react";
@@ -399,7 +398,17 @@ describe("App", () => {
     await menu("Font", "Inter");
     await shownFont("Inter");
     expect(screen.getByTestId("paper").style.fontFamily).not.toContain("Letter font");
-    expect(await loadLetterFont()).toBeUndefined();
+  });
+
+  it("keeps a Letter font for each Draft, and starts a new letter in the one that showed", async () => {
+    await renderApp();
+    await type("Subject", "Eins");
+    await menu("Font", "Fraunces");
+    await userEvent.click(screen.getByRole("button", { name: "New letter" }));
+    await shownFont("Fraunces");
+    await menu("Font", "Tinos");
+    await userEvent.click(screen.getByRole("tab", { name: "Eins" }));
+    await shownFont("Fraunces");
   });
 
   it("lists every Built-in font in its own face, under a menu of its own", async () => {
@@ -411,20 +420,54 @@ describe("App", () => {
     }
   });
 
-  it("keeps a stored Built-in font that fails to load just this once", async () => {
-    await saveLetterFont({ name: "Fraunces" });
+  it("keeps a Draft's Letter font that fails to load just this once", async () => {
+    await set("drafts", { ids: ["a"], active: "a" });
+    await set("draft:a", { fields: {}, logo: null, pageNumber: null, font: "Fraunces" });
     vi.spyOn(FontFace.prototype, "load").mockRejectedValueOnce(new Error("offline"));
     await renderApp();
     await shownFont("Inter");
-    expect(await loadLetterFont()).toEqual({ name: "Fraunces" });
+    await type("Subject", "x");
+    await vi.waitFor(async () =>
+      expect(await get("draft:a")).toMatchObject({ fields: { subject: "x" }, font: "Fraunces" }),
+    );
+  });
+
+  it("sets a Draft saved before Drafts held a font in the app's old Letter font, for good", async () => {
+    await set("letter-font", { name: "Fraunces" });
+    await set("drafts", { ids: ["a"], active: "a" });
+    const fields = { returnAddress: "", address: "", infoBlock: "", subject: "Alt", body: "" };
+    await set("draft:a", { fields, logo: null, pageNumber: null });
+    await renderApp();
+    await shownFont("Fraunces");
+    await vi.waitFor(async () => expect(await get("draft:a")).toMatchObject({ font: "Fraunces" }));
+  });
+
+  it("sets the letter in the newest font, though an older one finishes loading after it", async () => {
+    await renderApp();
+    let release!: () => void;
+    const slow = new Promise<void>((done) => (release = done));
+    const load = Object.getOwnPropertyDescriptor(FontFace.prototype, "load")!.value as (
+      this: FontFace,
+    ) => Promise<FontFace>;
+    vi.spyOn(FontFace.prototype, "load").mockImplementation(async function (this: FontFace) {
+      if (this.family.replaceAll('"', "") === "Letter font") await slow;
+      return load.call(this);
+    });
+    await menu("Font", "Fraunces");
+    await menu("Font", "Inter");
+    await shownFont("Inter");
+    release();
+    await new Promise((done) => setTimeout(done, 100));
+    await shownFont("Inter");
+    expect(screen.getByTestId("paper").style.fontFamily).not.toContain("Letter font");
   });
 
   it("falls back to Inter and forgets a stored font that is not a Built-in font", async () => {
-    await saveLetterFont({ name: "Gone" });
+    await set("letter-font", { name: "Gone" });
     await renderApp();
     await shownFont("Inter");
     // Forgotten too, so an old uploaded font's bytes do not stay in the browser.
-    await vi.waitFor(async () => expect(await loadLetterFont()).toBeUndefined());
+    await vi.waitFor(async () => expect(await get("letter-font")).toBeUndefined());
   });
 
   it("applies the Built-in Template in the Interface language, keeping the Address", async () => {
@@ -484,6 +527,21 @@ describe("App", () => {
     expect(entry("CTT 110×230 Two Windows")).toHaveAttribute("aria-checked", "true");
     expect(entry("Page number: 1/2")).toBeDefined();
     await userEvent.keyboard("{Escape}");
+  });
+
+  it("brings back a Template's Letter font, Inter too, and leaves it for one saved without", async () => {
+    await set("template:Old", { fields: { subject: "Alt" } });
+    await renderApp();
+    await saveTemplate("Plain");
+    await menu("Font", "Fraunces");
+    await saveTemplate("Serif");
+
+    await menu("Templates", "Plain");
+    await shownFont("Inter");
+    await menu("Templates", "Serif");
+    await shownFont("Fraunces");
+    await menu("Templates", "Old");
+    await shownFont("Fraunces");
   });
 
   it("asks before a Template without a Logo takes the writer's Logo away", async () => {

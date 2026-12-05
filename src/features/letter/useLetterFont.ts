@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { clearLetterFont, loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
+import { clearLetterFont, loadLetterFont } from "@/lib/storage/letter-font";
 import { BUILT_IN_FONTS, letterFonts, type BuiltInFont } from "@/lib/fonts";
 import type { LetterFont } from "./types";
 
@@ -15,48 +15,48 @@ async function loadFaces(next: LetterFont | null): Promise<FontFace[]> {
 }
 
 /**
- * The Letter font: one for the whole app, kept in the browser across sessions. `ready` stays false
- * until Inter and the Letter font are loaded, so nothing measures the Editor in a fallback font.
+ * The Letter font brief 0.2 kept for the whole app, which its Drafts were set in; Inter when there
+ * is none. One that is no Built-in font, such as a file uploaded before uploads were dropped, is
+ * forgotten, so its bytes do not stay in the browser.
  */
-export function useLetterFont() {
-  const [font, setFont] = useState<LetterFont | null>(null);
-  const [ready, setReady] = useState(false);
+export async function legacyFont(): Promise<BuiltInFont> {
+  const stored = await loadLetterFont();
+  const name = BUILT_IN_FONTS.find((font) => font === stored?.name);
+  if (stored && !name) await clearLetterFont();
+  return name ?? "Inter";
+}
+
+/**
+ * Loads the letter's Letter font, undefined until a Draft shows. `ready` stays false until Inter
+ * and the Letter font are loaded, so nothing measures the Editor in a fallback font.
+ */
+export function useLetterFont(name: BuiltInFont | undefined) {
+  // The font the Editor is set in, once its faces are loaded.
+  const [loaded, setLoaded] = useState<{ font: LetterFont | null }>();
   const faces = useRef<FontFace[]>([]);
 
-  // shortcut: two choices loading at once can finish out of order; fonts are local chunks, so add a
-  // request counter if a slow font ever makes that visible.
-  /** Loads every face first and swaps them in only then; throws if the browser cannot read one. */
-  const apply = async (next: LetterFont | null) => {
-    const loaded = await loadFaces(next);
-    for (const face of faces.current) document.fonts.delete(face);
-    for (const face of loaded) document.fonts.add(face);
-    faces.current = loaded;
-    setFont(next);
-    setReady(true);
-  };
-
   useEffect(() => {
-    // A font that fails to load falls back to Inter rather than leaving the Editor blank. Only a
-    // name that is no Built-in font, such as a file uploaded before uploads were dropped, is
-    // forgotten; a Built-in font that fails once (offline, say) stays the writer's choice.
-    void loadLetterFont()
-      .then(async (stored) => {
-        const name = BUILT_IN_FONTS.find((font) => font === stored?.name);
-        if (!name) await clearLetterFont();
-        await apply(name ? { name } : null);
-      })
-      .catch(() => apply(null));
-  }, []);
+    if (!name) return;
+    // Only the newest font swaps its faces in, though an older one finishes loading after it.
+    let stale = false;
+    const next = name === "Inter" ? null : { name };
+    // A font that fails to load (offline, say) is set in Inter for now; the letter keeps its choice.
+    void loadFaces(next)
+      .then(
+        (loadedFaces) => ({ font: next, loadedFaces }),
+        async () => ({ font: null, loadedFaces: await loadFaces(null) }),
+      )
+      .then(({ font, loadedFaces }) => {
+        if (stale) return;
+        for (const face of faces.current) document.fonts.delete(face);
+        for (const face of loadedFaces) document.fonts.add(face);
+        faces.current = loadedFaces;
+        setLoaded({ font });
+      });
+    return () => {
+      stale = true;
+    };
+  }, [name]);
 
-  const choose = async (name: BuiltInFont) => {
-    if (name === "Inter") {
-      await apply(null);
-      await clearLetterFont();
-    } else {
-      await apply({ name });
-      await saveLetterFont({ name });
-    }
-  };
-
-  return { font, ready, choose };
+  return { font: loaded?.font ?? null, ready: loaded !== undefined };
 }
