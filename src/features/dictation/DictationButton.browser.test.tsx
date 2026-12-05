@@ -237,6 +237,45 @@ describe("DictationButton", () => {
     expect(speech.cancel).toHaveBeenCalledOnce();
   });
 
+  it("hides when asked, ending a running Dictation but keeping its words", async () => {
+    speech.status = "recording";
+    const { rerender } = render(<DictationButton />);
+    rerender(<DictationButton hidden />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(speech.stop).toHaveBeenCalledOnce();
+    expect(speech.cancel).not.toHaveBeenCalled();
+  });
+
+  it.each<SpeechToTextStatus>(["opening", "loading"])(
+    "drops a Dictation not listening yet when hidden (%s)",
+    (status) => {
+      speech.status = status;
+      const { rerender } = render(<DictationButton />);
+      rerender(<DictationButton hidden />);
+      expect(speech.cancel).toHaveBeenCalledOnce();
+      expect(speech.stop).not.toHaveBeenCalled();
+    },
+  );
+
+  it("shows over the Preview only while a Dictation runs, and lets it go on", () => {
+    const { rerender } = render(<DictationButton previewing />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    speech.status = "recording";
+    rerender(<DictationButton previewing />);
+    expect(screen.getByRole("button", { name: "Stop dictation" })).toBeInTheDocument();
+    expect(speech.stop).not.toHaveBeenCalled();
+  });
+
+  it("says whether Dictation can run on the device", () => {
+    const onAvailable = vi.fn();
+    speech.status = "unsupported";
+    const { rerender } = render(<DictationButton onAvailable={onAvailable} />);
+    expect(onAvailable).toHaveBeenLastCalledWith(false);
+    speech.status = "ready";
+    rerender(<DictationButton onAvailable={onAvailable} />);
+    expect(onAvailable).toHaveBeenLastCalledWith(true);
+  });
+
   it("fills the stop square's circle with the Dictation button's gold on hover and focus", async () => {
     speech.status = "recording";
     render(

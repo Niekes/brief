@@ -18,6 +18,9 @@ export interface EditorBarProps {
   previewing: boolean;
   showGuides: boolean;
   onToggleGuides: () => void;
+  /** Whether the Dictation button shows; undefined where Dictation cannot run, so no switch. */
+  showDictation: boolean | undefined;
+  onToggleDictation: () => void;
   /** The letter the menus work on: its Standard, Letter font, Page number and Templates. */
   letter: ReturnType<typeof useLetter>;
   onExport: () => void;
@@ -124,14 +127,23 @@ function templatesMenu(
   ];
 }
 
-/** Shows or hides the Guides. */
+/** Shows or hides the Guides and the Dictation button. */
 function viewMenu(p: EditorBarProps, t: TFunction): AppMenuEntry[] {
+  const guides: AppMenuEntry = {
+    kind: "check",
+    label: t("showGuides"),
+    checked: p.showGuides,
+    onChange: p.onToggleGuides,
+    disabled: p.previewing,
+  };
+  if (p.showDictation === undefined) return [guides];
   return [
+    guides,
     {
       kind: "check",
-      label: t("showGuides"),
-      checked: p.showGuides,
-      onChange: p.onToggleGuides,
+      label: t("showDictation"),
+      checked: p.showDictation,
+      onChange: p.onToggleDictation,
       disabled: p.previewing,
     },
   ];

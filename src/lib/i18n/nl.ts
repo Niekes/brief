@@ -10,6 +10,7 @@ export const nl: Dictionary = {
   previewLoading: "Voorbeeld wordt gemaakt…",
   letterLoading: "Brief wordt geladen…",
   showGuides: "Hulplijnen tonen",
+  showDictation: "Dicteerknop tonen",
   savePdf: "Opslaan als pdf…",
   newLetter: "Nieuwe brief",
   drafts: "Brieven",

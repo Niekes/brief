@@ -7,6 +7,7 @@ import { EditorBar } from "@/features/letter/EditorBar";
 import { ExportDialog } from "@/features/letter/ExportDialog";
 import { Editor, LoadingPaper } from "@/features/letter/Editor";
 import { Preview } from "@/features/letter/Preview";
+import { DictationButton } from "@/features/dictation/DictationButton";
 import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
 import { AppTabs, AppTabPanel } from "@/components/app-tabs";
@@ -40,6 +41,18 @@ function AppBar({
   );
 }
 
+/** The View menu's switch for the Dictation button, left out where Dictation cannot run. */
+function useDictationSwitch(previewing: boolean) {
+  const [shown, setShown] = useState(true);
+  const [available, setAvailable] = useState(false);
+  return {
+    shown: available ? shown : undefined,
+    toggle: () => setShown((on) => !on),
+    // The Preview has no Field to dictate into.
+    button: { hidden: !shown, previewing, onAvailable: setAvailable },
+  };
+}
+
 export default function App() {
   const [showGuides, setShowGuides] = useState(true);
   // The Preview shows the letter as it was when its tab was opened; null shows the Editor.
@@ -50,6 +63,7 @@ export default function App() {
   const [overflow, setOverflow] = useState<TextZoneId[]>([]);
   const paperRef = useRef<HTMLDivElement>(null);
   const letter = useLetter(paperRef);
+  const dictation = useDictationSwitch(preview !== null);
   // The Preview measures the letter first, so its tab opens once the measuring is done.
   const openTab = (tab: string) =>
     tab === "preview" ? void letter.measure().then(setPreview) : setPreview(null);
@@ -63,6 +77,8 @@ export default function App() {
             previewing={preview !== null}
             showGuides={showGuides}
             onToggleGuides={() => setShowGuides((on) => !on)}
+            showDictation={dictation.shown}
+            onToggleDictation={dictation.toggle}
             letter={letter}
             onExport={() => void (async () => setExporting(preview ?? (await letter.measure())))()}
           />
@@ -91,6 +107,8 @@ export default function App() {
         <Footer width={letter.page.width} />
       </AppTabs>
       <ExportDialog doc={exporting} onClose={() => setExporting(null)} overflow={overflow} />
+      {/* Floats over the page, outside its layout. */}
+      <DictationButton {...dictation.button} />
     </div>
   );
 }

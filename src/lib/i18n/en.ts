@@ -9,6 +9,7 @@ export const en = {
   previewLoading: "Generating preview…",
   letterLoading: "Loading the letter…",
   showGuides: "Show guides",
+  showDictation: "Show Dictation button",
   savePdf: "Save as PDF…",
   newLetter: "New letter",
   drafts: "Letters",

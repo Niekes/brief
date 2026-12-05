@@ -187,11 +187,40 @@ function useDictationEffects(speech: Speech, downloadingRef: RefObject<boolean>)
   });
 }
 
+// Where passes are quick enough, the words heard so far show above the wave.
+const showsWords = ({ live, status }: Speech) =>
+  live && (status === "recording" || status === "finishing");
+
+type DictationButtonProps = {
+  hidden?: boolean;
+  previewing?: boolean;
+  onAvailable?: (available: boolean) => void;
+};
+// A Dictation that is not listening yet: the model loads, or the browser opens the microphone.
+const STARTING = new Set<SpeechToTextStatus>(["loading", "opening"]);
+
+// Tells whether Dictation can run here, and whether the button shows.
+function useHidden(speech: Speech, { hidden, previewing, onAvailable }: DictationButtonProps) {
+  const { status } = speech;
+  const available = !HIDDEN.has(status);
+  useEffect(() => onAvailable?.(available), [available, onAvailable]);
+  // Hidden, a running Dictation ends and keeps its words; one not listening yet is dropped.
+  useEffect(() => {
+    if (hidden && status === "recording") speech.stop();
+    if (hidden && STARTING.has(status)) speech.cancel();
+  });
+  // Over the Preview only a running or waiting pill shows, so the writer can still end it.
+  const idle = !WAITING.has(status) && !RUNNING.has(status);
+  return hidden || !available || (previewing && idle);
+}
+
 /**
  * The Dictation button, floating at the bottom centre; while a Dictation runs, the Dictation pill.
- * Recognition runs on the device only (docs/adr/0007), so where it cannot run there is no button.
+ * Recognition runs on the device only (docs/adr/0007), so where it cannot run there is no button,
+ * and `onAvailable` hears so. Hidden, it ends a running Dictation and keeps its words; over the
+ * Preview it shows only while a Dictation runs or waits.
  */
-export function DictationButton() {
+export function DictationButton(props: DictationButtonProps) {
   const { t } = useTranslation();
   // shortcut: only a Field holding the cursor at the click is a Target; Tab moves the cursor out
   // of it before the button is reached, so keyboard Dictation goes to the clipboard.
@@ -206,7 +235,8 @@ export function DictationButton() {
   useDictationEffects(speech, downloading);
   const label = useLabel(speech);
   const announcement = useAnnouncement(speech, label);
-  if (HIDDEN.has(status)) return null;
+  const hidden = useHidden(speech, props);
+  if (hidden) return null;
 
   const click = () => {
     if (status === "recording") return speech.stop();
@@ -222,8 +252,7 @@ export function DictationButton() {
   };
   const waiting = WAITING.has(status);
   const expanded = waiting || RUNNING.has(status);
-  // Where passes are quick enough, the words heard so far show above the wave.
-  const words = speech.live && (status === "recording" || status === "finishing");
+  const words = showsWords(speech);
 
   return (
     <>
