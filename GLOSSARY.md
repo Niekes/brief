@@ -65,7 +65,7 @@ The number printed on every page of a letter that runs to more than one page, pa
 _Avoid_: Pagination, page counter, footer, Seitenzahl
 
 **Letter font**:
-The single typeface the whole letter is set in: a Built-in font (Inter by default) or one the writer supplies.
+The single typeface the whole letter is set in: a Built-in font, Inter by default.
 _Avoid_: Custom font, typeface setting
 
 **Built-in font**:

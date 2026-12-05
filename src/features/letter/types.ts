@@ -1,3 +1,4 @@
+import type { BuiltInFont } from "@/lib/fonts";
 import type { PageNumberFormat } from "@/lib/standards/page-number";
 import type { LetterStandard, TextZoneId } from "@/lib/standards/types";
 
@@ -21,10 +22,9 @@ export interface Line {
 /** Every line of the letter, one array per page (docs/adr/0003). */
 export type LetterLayout = Line[][];
 
-/** The Letter font when it is not Inter: a Built-in font by its name, or a file the writer supplied. */
+/** The Letter font when it is not Inter: a Built-in font by its name. */
 export interface LetterFont {
-  name: string;
-  data?: ArrayBuffer;
+  name: BuiltInFont;
 }
 
 export interface LetterDocument {

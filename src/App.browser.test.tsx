@@ -8,9 +8,8 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance } from "vitest";
 import { clear } from "idb-keyval";
-import { saveLetterFont } from "@/lib/storage/letter-font";
+import { loadLetterFont, saveLetterFont } from "@/lib/storage/letter-font";
 import i18n from "i18next";
-import fontUrl from "pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf?url";
 import { renderLetterToBytes } from "@/features/letter/render";
 import App from "./App";
 
@@ -40,12 +39,6 @@ function nextFile(file: File) {
     this.files = files.files;
     this.dispatchEvent(new Event("change"));
   });
-  return accepted;
-}
-
-async function uploadFont(file: File) {
-  const accepted = nextFile(file);
-  await menu("Font", "Upload…");
   return accepted;
 }
 
@@ -101,9 +94,6 @@ async function saveTemplate(name: string) {
   await userEvent.keyboard("{Enter}");
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 }
-
-const fontFile = async () =>
-  new File([await (await fetch(fontUrl)).arrayBuffer()], "Liberation.ttf", { type: "font/ttf" });
 
 describe("App", () => {
   let revoke: MockInstance;
@@ -373,32 +363,7 @@ describe("App", () => {
     );
   });
 
-  it("sets the letter in an uploaded font, keeps it, and goes back to Inter", async () => {
-    const { unmount } = await renderApp();
-    expect(await uploadFont(await fontFile())).toEqual([".ttf,.otf,.woff2"]);
-
-    await shownFont("Liberation.ttf");
-    expect(screen.getByTestId("paper").style.fontFamily).toContain("Letter font");
-    await exportPdf();
-    expect(lastDoc().font?.name).toBe("Liberation.ttf");
-
-    // Still there after a reload, listed in its own face; picking it again keeps it.
-    unmount();
-    await renderApp();
-    await menu("Font", "Liberation.ttf");
-    await shownFont("Liberation.ttf");
-    await menu("Font");
-    expect(getComputedStyle(entry("Liberation.ttf")!).fontFamily).toMatch(/^"Letter font"/);
-    await userEvent.keyboard("{Escape}");
-
-    await menu("Font", "Inter");
-    await shownFont("Inter");
-    expect(screen.getByTestId("paper").style.fontFamily).not.toContain("Letter font");
-    await menu("Font");
-    expect(entry("Liberation.ttf")).toBeUndefined();
-  });
-
-  it("sets the letter in a Built-in font and keeps it", async () => {
+  it("sets the letter in a Built-in font, keeps it, and goes back to Inter", async () => {
     const { unmount } = await renderApp();
     await menu("Font", "Fraunces");
     await shownFont("Fraunces");
@@ -409,6 +374,11 @@ describe("App", () => {
     unmount();
     await renderApp();
     await shownFont("Fraunces");
+
+    await menu("Font", "Inter");
+    await shownFont("Inter");
+    expect(screen.getByTestId("paper").style.fontFamily).not.toContain("Letter font");
+    expect(await loadLetterFont()).toBeUndefined();
   });
 
   it("lists every Built-in font in its own face, under a menu of its own", async () => {
@@ -420,42 +390,20 @@ describe("App", () => {
     }
   });
 
-  it("falls back to Inter when the stored font no longer loads", async () => {
+  it("keeps a stored Built-in font that fails to load just this once", async () => {
+    await saveLetterFont({ name: "Fraunces" });
+    vi.spyOn(FontFace.prototype, "load").mockRejectedValueOnce(new Error("offline"));
+    await renderApp();
+    await shownFont("Inter");
+    expect(await loadLetterFont()).toEqual({ name: "Fraunces" });
+  });
+
+  it("falls back to Inter and forgets a stored font that is not a Built-in font", async () => {
     await saveLetterFont({ name: "Gone" });
     await renderApp();
     await shownFont("Inter");
-  });
-
-  it("refuses a file that is not a font", async () => {
-    await renderApp();
-    await uploadFont(new File(["kein font"], "notiz.ttf", { type: "font/ttf" }));
-    expect(await screen.findByText("notiz.ttf is not a readable font file.")).toBeInTheDocument();
-    await shownFont("Inter");
-  });
-
-  it("clears an upload error when the writer goes back to Inter", async () => {
-    await renderApp();
-    await uploadFont(await fontFile());
-    await shownFont("Liberation.ttf");
-    nextFile(new File(["kein font"], "notiz.ttf", { type: "font/ttf" }));
-    await menu("Font", "Upload…");
-    expect(await screen.findByText("notiz.ttf is not a readable font file.")).toBeInTheDocument();
-
-    await menu("Font", "Inter");
-    await waitFor(() =>
-      expect(screen.queryByText("notiz.ttf is not a readable font file.")).not.toBeInTheDocument(),
-    );
-  });
-
-  it("refuses a font format the PDF renderer cannot read, even when picked via All files", async () => {
-    await renderApp();
-    const woff = new File([await (await fontFile()).arrayBuffer()], "Liberation.woff");
-    await uploadFont(woff);
-
-    expect(
-      await screen.findByText("Liberation.woff: only .ttf, .otf or .woff2 allowed."),
-    ).toBeInTheDocument();
-    await shownFont("Inter");
+    // Forgotten too, so an old uploaded font's bytes do not stay in the browser.
+    await vi.waitFor(async () => expect(await loadLetterFont()).toBeUndefined());
   });
 
   it("applies the Built-in Template in the Interface language, keeping the Address", async () => {

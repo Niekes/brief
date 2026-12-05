@@ -94,7 +94,7 @@ export async function renderLetterToBytes(doc: LetterDocument): Promise<Uint8Arr
   return render(letterElement(doc), {
     size: { width: width * PX_PER_MM, height: height * PX_PER_MM },
     margin: 0,
-    fonts: await letterFonts(doc.font ? (doc.font.data ?? doc.font.name) : undefined),
+    fonts: await letterFonts(doc.font?.name),
     lang: "de",
   });
 }

@@ -14,7 +14,7 @@ The library takes `font: "<name>" | bytes`. A name loads that chunk inside `rend
 
 - The npm tarball still grows with each font (WOFF2 keeps it to roughly 100–150 KB per weight); only what a caller uses is loaded.
 - The Editor stays blank until Inter and the Letter font are loaded, so it never measures lines in a fallback font (ADR 0003 needs the same bytes on both sides). A new choice swaps in only once its files are loaded.
-- The app keeps a Built-in font by its name and a supplied font by its bytes.
+- The app keeps a Built-in font by its name. Only the library still takes a font file's bytes; the app dropped font uploads.
 - Fraunces is cut from its variable font as static instances at text optical size (opsz 9), not soft, not wonky.
 - Weights other than 400 and 700 are not available until formatting needs them.
 - The Font menu names each Built-in font in its own regular face. Those come from plain `@font-face` rules the browser fetches the first time the menu shows them, so a font's regular face can be downloaded twice: once for the menu, once inlined for the letter.
