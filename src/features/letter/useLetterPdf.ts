@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { renderPdfPages } from "@/lib/pdf/preview";
-import { renderLetterToBytes } from "./render";
 import type { LetterDocument } from "./types";
 
 interface LetterPdf {
@@ -23,14 +21,19 @@ export function useLetterPdf(doc: LetterDocument | null, scale?: number): Letter
     let current = true;
     const fail = (bytes?: Uint8Array) => (error: unknown) =>
       current && setResult({ doc, bytes, error: String(error) });
-    void renderLetterToBytes(doc).then((bytes) => {
-      if (!current) return;
-      setResult({ doc, bytes });
-      void renderPdfPages(bytes, scale).then(
-        (pages) => current && setResult({ doc, bytes, pages }),
-        fail(bytes),
-      );
-    }, fail());
+    // The PDF engine loads when a letter first needs it, so it stays out of the app's start (#17).
+    void Promise.all([import("./render"), import("@/lib/pdf/preview")]).then(
+      ([{ renderLetterToBytes }, { renderPdfPages }]) =>
+        renderLetterToBytes(doc).then((bytes) => {
+          if (!current) return;
+          setResult({ doc, bytes });
+          void renderPdfPages(bytes, scale).then(
+            (pages) => current && setResult({ doc, bytes, pages }),
+            fail(bytes),
+          );
+        }, fail()),
+      fail(),
+    );
     return () => {
       current = false;
     };
