@@ -30,6 +30,7 @@ export const nl: Dictionary = {
   templateDeleted: "Sjabloon ‘{{name}}’ verwijderd",
   undo: "Ongedaan maken",
   templateDeleteFailed: "Het sjabloon kon niet worden verwijderd",
+  templateRestoreFailed: "Het sjabloon kon niet worden teruggezet",
   templateGone: "Dit sjabloon bestaat niet meer",
   draftNotKept: "Je brief kan niet in deze browser worden bewaard",
   draftNotKeptDescription:

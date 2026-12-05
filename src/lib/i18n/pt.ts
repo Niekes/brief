@@ -30,8 +30,9 @@ export const pt: Dictionary = {
   templateDeleted: "Modelo “{{name}}” excluído",
   undo: "Desfazer",
   templateDeleteFailed: "Não foi possível excluir o modelo",
-  templateGone: "Este modelo já não existe",
-  draftNotKept: "A sua carta não pode ser guardada neste navegador",
+  templateRestoreFailed: "Não foi possível recuperar o modelo",
+  templateGone: "Este modelo não existe mais",
+  draftNotKept: "Sua carta não pode ser mantida neste navegador",
   draftNotKeptDescription:
     "Ela se perde ao fechar ou recarregar a página. Salve-a como PDF ou permita que este site guarde dados.",
   view: "Exibir",

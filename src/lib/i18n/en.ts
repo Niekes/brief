@@ -29,6 +29,7 @@ export const en = {
   templateDeleted: "Template “{{name}}” deleted",
   undo: "Undo",
   templateDeleteFailed: "The Template couldn’t be deleted",
+  templateRestoreFailed: "The Template couldn’t be brought back",
   templateGone: "This Template no longer exists",
   draftNotKept: "Your letter can’t be kept in this browser",
   draftNotKeptDescription:

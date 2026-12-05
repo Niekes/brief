@@ -30,6 +30,7 @@ export const es: Dictionary = {
   templateDeleted: "Plantilla «{{name}}» eliminada",
   undo: "Deshacer",
   templateDeleteFailed: "No se pudo eliminar la plantilla",
+  templateRestoreFailed: "No se pudo recuperar la plantilla",
   templateGone: "Esta plantilla ya no existe",
   draftNotKept: "Tu carta no se puede guardar en este navegador",
   draftNotKeptDescription:

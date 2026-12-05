@@ -593,6 +593,29 @@ describe("App", () => {
     await waitFor(() => expect(field("Subject").textContent).toBe("One"));
   });
 
+  it("says so when Undo cannot bring a deleted Template back", async () => {
+    await renderApp();
+    await saveTemplate("Mine");
+    await deleteTemplate("Mine");
+    await toastShows("Template “Mine” deleted");
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+
+    await userEvent.click(within(toasts() as HTMLElement).getByRole("button", { name: "Undo" }));
+    await toastShows("The Template couldn’t be brought back");
+  });
+
+  it("offers no Undo for a Template another tab deleted first", async () => {
+    await renderApp();
+    await saveTemplate("Mine");
+    await del("template:Mine");
+
+    await deleteTemplate("Mine");
+    await toastShows("This Template no longer exists");
+    expect(within(toasts() as HTMLElement).queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
   it("says so when a Template cannot be deleted", async () => {
     await renderApp();
     await saveTemplate("Mine");

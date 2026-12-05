@@ -30,6 +30,7 @@ export const fr: Dictionary = {
   templateDeleted: "Modèle « {{name}} » supprimé",
   undo: "Annuler",
   templateDeleteFailed: "Le modèle n’a pas pu être supprimé",
+  templateRestoreFailed: "Le modèle n’a pas pu être restauré",
   templateGone: "Ce modèle n’existe plus",
   draftNotKept: "Votre lettre ne peut pas être gardée dans ce navigateur",
   draftNotKeptDescription:

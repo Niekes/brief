@@ -29,12 +29,17 @@ async function removeTemplate(name: string, t: TFunction, relist: () => Promise<
     const template = await loadTemplate(name);
     await deleteTemplate(name);
     await relist();
+    // Another tab deleted it first: there is nothing to bring back.
+    if (template === undefined) return void toast.error(t("templateGone"));
     toast.success(t("templateDeleted", { name }), {
       action: {
         label: t("undo"),
         // shortcut: puts it back even over a Template saved under its name since; check first if
         // writers ever do that.
-        onClick: () => void saveTemplate(name, template).then(relist),
+        onClick: () =>
+          void saveTemplate(name, template).then(relist, (e: Error) =>
+            toast.error(t("templateRestoreFailed"), { description: e.message }),
+          ),
       },
     });
   } catch (e) {

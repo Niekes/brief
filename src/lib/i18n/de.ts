@@ -30,6 +30,7 @@ export const de: Dictionary = {
   templateDeleted: "Vorlage „{{name}}“ gelöscht",
   undo: "Rückgängig",
   templateDeleteFailed: "Die Vorlage konnte nicht gelöscht werden",
+  templateRestoreFailed: "Die Vorlage konnte nicht wiederhergestellt werden",
   templateGone: "Diese Vorlage gibt es nicht mehr",
   draftNotKept: "Dein Brief kann in diesem Browser nicht behalten werden",
   draftNotKeptDescription:
