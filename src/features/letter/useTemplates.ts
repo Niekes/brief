@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import { toast } from "@yusufceng1z/ding-react";
 import {
   deleteTemplate,
   listTemplateNames,
@@ -20,11 +23,36 @@ const replacedBy = (template: Template, content: LetterContent): (TextZoneId | "
     : []),
 ];
 
+/** Deletes a saved Template without asking: the toast's Undo makes a slip harmless. */
+async function removeTemplate(name: string, t: TFunction, relist: () => Promise<void>) {
+  try {
+    const template = await loadTemplate(name);
+    await deleteTemplate(name);
+    await relist();
+    // Another tab deleted it first: there is nothing to bring back.
+    if (template === undefined) return void toast.error(t("templateGone"));
+    toast.success(t("templateDeleted", { name }), {
+      action: {
+        label: t("undo"),
+        // shortcut: puts it back even over a Template saved under its name since; check first if
+        // writers ever do that.
+        onClick: () =>
+          void saveTemplate(name, template).then(relist, (e: Error) =>
+            toast.error(t("templateRestoreFailed"), { description: e.message }),
+          ),
+      },
+    });
+  } catch (e) {
+    toast.error(t("templateDeleteFailed"), { description: (e as Error).message });
+  }
+}
+
 /**
  * Saves the letter as a Template and applies Templates to it, asking first when one would replace
  * the writer's text.
  */
 export function useTemplates(letter: ReturnType<typeof useLetter>) {
+  const { t } = useTranslation();
   const [names, setNames] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   // Why the last save failed, shown in the save dialog; null when it did not.
@@ -32,6 +60,7 @@ export function useTemplates(letter: ReturnType<typeof useLetter>) {
   // The Template waiting for the writer to confirm; null asks nothing.
   const [pending, setPending] = useState<Template | null>(null);
 
+  const relist = async () => setNames(await listTemplateNames());
   // Blocked site data still lets the writer start from a Built-in Template.
   useEffect(() => void listTemplateNames().then(setNames, () => {}), []);
 
@@ -40,25 +69,27 @@ export function useTemplates(letter: ReturnType<typeof useLetter>) {
   const choose = (template: Template) =>
     replaced(template).length ? setPending(template) : letter.apply(template);
 
-  // shortcut: a Template another tab deleted since the menu listed it throws here and applies
-  // nothing; re-list the names on focus if several tabs ever matter.
-  const chooseSaved = async (name: string) => choose((await loadTemplate<Template>(name))!);
+  // Another tab may have deleted it since the menu listed it.
+  const chooseSaved = async (name: string) => {
+    const template = await loadTemplate<Template>(name);
+    if (template) return choose(template);
+    toast.error(t("templateGone"));
+    await relist();
+  };
 
   const save = async (name: string) => {
     try {
       await saveTemplate(name, letter.template());
-      setNames(await listTemplateNames());
+      await relist();
       setError(null);
       setSaving(false);
+      toast.success(t("templateSaved", { name }));
     } catch (e) {
       setError((e as Error).message);
     }
   };
 
-  const remove = async (name: string) => {
-    await deleteTemplate(name);
-    setNames(await listTemplateNames());
-  };
+  const remove = (name: string) => removeTemplate(name, t, relist);
 
   const confirm = () => {
     letter.apply(pending!);

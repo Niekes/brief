@@ -7,6 +7,7 @@ import {
   type SetStateAction,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "@yusufceng1z/ding-react";
 import { debounced } from "@/lib/debounced";
 import {
   deleteDraft,
@@ -48,6 +49,9 @@ function useDraftSaving(letter: Template, tabs: DraftTabs, restored: boolean) {
   const [saver] = useState(() => debounced(500));
   // What storage holds, or is about to, for the Draft that shows: the letter differing is an edit.
   const stored = useRef(letter);
+  const { t } = useTranslation();
+  // The warning that the letter will not outlast a reload: once a session, not at every save.
+  const warned = useRef(false);
 
   useEffect(() => {
     if (!restored || same(letter, stored.current)) return;
@@ -56,14 +60,21 @@ function useDraftSaving(letter: Template, tabs: DraftTabs, restored: boolean) {
     startTransition(() => setStatus({ id, state: "saving" }));
     // Only the newest save speaks: an older one ending, or one ending after a switch, says nothing.
     const end = (state: SaveState) => stored.current === letter && setStatus({ id, state });
+    const failed = () => {
+      end("failed");
+      // It stays until closed: the letter is at stake.
+      if (!warned.current)
+        toast.warning(t("draftNotKept"), {
+          description: t("draftNotKeptDescription"),
+          duration: 0,
+        });
+      warned.current = true;
+    };
     // The tab list too, so Saved means a reload brings this Draft back.
     saver.schedule(() =>
-      Promise.all([saveDraft(id, letter), saveDraftTabs(tabs)]).then(
-        () => end("saved"),
-        () => end("failed"),
-      ),
+      Promise.all([saveDraft(id, letter), saveDraftTabs(tabs)]).then(() => end("saved"), failed),
     );
-  }, [restored, letter, id, tabs, saver]);
+  }, [restored, letter, id, tabs, saver, t]);
 
   useEffect(() => {
     window.addEventListener("pagehide", saver.flush);

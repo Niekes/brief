@@ -21,14 +21,25 @@ export default defineConfig({
       workbox: {
         // Everything, the PDF engine and every Built-in font included, so all of it works offline.
         globPatterns: ["**/*.{js,mjs,css,html,svg,png,ico,woff2,wasm}"],
-        globIgnores: ["og.png"],
+        // The speech engine's WebAssembly (15–30 MB) is cached on the first Dictation instead (docs/adr/0007).
+        globIgnores: ["og.png", "**/ort-wasm-*.wasm"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: /\/ort-wasm-[^/]*\.wasm$/,
+            handler: "CacheFirst",
+            // One file only: an update of the engine replaces its 25 MB instead of adding to it.
+            options: { cacheName: "speech-engine", expiration: { maxEntries: 1 } },
+          },
+        ],
         clientsClaim: true,
       },
     }),
   ],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
   server: { port: 3000 },
+  // Found only once the speech worker starts; listed so Vite does not reload the page then.
+  optimizeDeps: { include: ["onnxruntime-web", "parakeet.js"] },
   fmt: { ignorePatterns: ["src/components/ui/**", ".github/badges/**"] },
   lint: {
     plugins: ["oxc", "typescript", "unicorn", "react", "import", "jsx-a11y"],

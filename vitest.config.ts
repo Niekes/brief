@@ -4,6 +4,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
+  // Found only once the speech worker starts; listed so Vite does not reload the page then.
+  optimizeDeps: { include: ["onnxruntime-web", "parakeet.js"] },
   test: {
     globals: true,
     coverage: {

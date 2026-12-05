@@ -271,8 +271,22 @@
   color: inherit;
 }
 /* Gold sits close to the text colour in dark mode, so it takes a bigger step to show. */
-[data-slot="button"][data-variant="default"]:not(:disabled):hover {
+:is(
+    [data-slot="button"][data-variant="default"],
+    [data-slot="floating-button"][data-expanded="false"]
+  ):not(:disabled):hover {
   background-color: color-mix(in oklab, var(--primary), var(--foreground) 15%);
+}
+/* The Dictation pill floats over the page, so its tone mixes into its own surface, not into
+   transparency like the --hover tone. */
+[data-slot="floating-button"][data-expanded="true"]:not([aria-disabled="true"]):hover {
+  background-color: color-mix(in oklab, var(--popover), var(--foreground) 8%);
+}
+/* The pill's stop square sits in a circle that takes the Dictation button's gold, so the target
+   shows; the whole pill still takes the click. */
+[data-slot="floating-button"]:is(:hover, :focus-visible) [data-slot="stop"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* Keyboard focus only rings menu and list entries, with the halo every other control shows. The
@@ -300,6 +314,20 @@
 }
 [data-slot="button"][data-variant="default"]:disabled {
   background-color: var(--primary);
+}
+
+/* Ding's toasts in the theme's colours and font. Ding follows the system's dark mode, brief its own
+   .dark class: color-scheme decides Ding's light-dark() colours, so it follows the class here. */
+:root .tst-viewport {
+  color-scheme: light;
+  font-family: var(--font-sans);
+  --tst-bg: var(--popover);
+  --tst-fg: var(--popover-foreground);
+  --tst-success: var(--primary);
+  --tst-error: var(--destructive);
+}
+:root.dark .tst-viewport {
+  color-scheme: dark;
 }
 
 .dark {
