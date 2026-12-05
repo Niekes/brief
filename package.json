@@ -1,6 +1,6 @@
 {
   "name": "@niekes/brief",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Write business letters as PDFs that follow a letter standard (DIN 5008, US #10 Window), in Node and the browser.",
   "keywords": [
     "business-letter",
