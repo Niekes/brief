@@ -121,7 +121,7 @@ _Avoid_: Guide
 ## Templates
 
 **Template**:
-A letter kept to start new letters from, applied as a whole rather than Field by Field: a Built-in Template, or one the writer saves from their own letter. A saved Template holds the whole letter: every Field, empty ones too, the Logo, the Standard, the Page number and the Letter font. Applying a Template sets every part it holds and leaves the rest; from then on it is the writer's letter.
+A letter kept to start new letters from, applied as a whole rather than Field by Field: a Built-in Template, or one the writer saves from their own letter. A saved Template holds the whole letter: every Field, empty ones too, the Logo, the Standard, the Page number and the Letter font. Applying a Template sets every part it holds and leaves the rest; from then on it is the writer's letter. A saved Template is known by its name, whatever its capitals: saving under a name that is already taken replaces that Template, and only after the writer says yes.
 _Avoid_: Snippet, sample letter, model letter, preset, boilerplate
 
 **Draft**:

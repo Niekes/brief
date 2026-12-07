@@ -569,28 +569,83 @@ describe("App", () => {
     expect(dialog).toHaveTextContent("This replaces what you typed in: Letterhead");
   });
 
-  it("says so before saving over a Template of the same name", async () => {
+  it("asks before saving over a Template of the same name, whatever its capitals", async () => {
     const { unmount } = await renderApp();
     await type("Subject", "One");
     await saveTemplate("Mine");
     await type("Subject", " Two");
 
     await menu("Templates", "Save as Template…");
-    const dialog = await screen.findByRole("dialog", { name: "Save as Template" });
-    await userEvent.fill(within(dialog).getByLabelText("Name"), " Mine ");
-    expect(dialog).toHaveTextContent("A Template of this name exists and will be replaced.");
+    let dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+    // A blank name saves nothing.
+    await userEvent.fill(within(dialog).getByLabelText("Name"), " ");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.fill(within(dialog).getByLabelText("Name"), " mine ");
+    await userEvent.keyboard("{Enter}");
+    dialog = await screen.findByRole("dialog", { name: "Replace “Mine”?" });
+    // The focus stays put: a screen reader hears the question all the same.
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Replace “Mine”?");
+    // Cancel and Escape go back to the name, which the dialog keeps.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+    expect(within(dialog).getByLabelText("Name")).toHaveValue(" mine ");
+    expect(await get("template:Mine")).toMatchObject({ fields: { subject: "One" } });
+    await userEvent.click(within(dialog).getByLabelText("Name"));
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("dialog", { name: "Replace “Mine”?" });
+    await userEvent.keyboard("{Escape}");
+    dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+    // Cancel at the name closes the dialog.
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-
-    // The dialog keeps the name, like the Export dialog keeps the file name.
     await menu("Templates", "Save as Template…");
-    await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
+    dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+
+    // A second Enter replaces: the focus stays on the button, now Replace.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await screen.findByRole("dialog", { name: "Replace “Mine”?" });
+    await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await toastShows("Template “mine” replaced");
 
     unmount();
     await renderApp();
-    await menu("Templates", "Mine");
+    await menu("Templates");
+    await vi.waitFor(() => expect(entry("Mine")).toBeUndefined());
+    await menu("mine");
     expect(field("Subject")).toHaveTextContent("One Two");
+
+    // The next save starts at the name again.
+    await menu("Templates", "Save as Template…");
+    await screen.findByRole("dialog", { name: "Save as Template" });
+  });
+
+  it("says so when a Template cannot be saved, and keeps the dialog open", async () => {
+    await renderApp();
+    vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+
+    await menu("Templates", "Save as Template…");
+    const dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+    await userEvent.fill(within(dialog).getByLabelText("Name"), "Mine");
+    await userEvent.keyboard("{Enter}");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Error: The quota has been exceeded.",
+    );
+  });
+
+  it("asks before saving over a Template another tab saved", async () => {
+    await renderApp();
+    await set("template:Mine", { fields: {} });
+    // Saved before names ignored capitals, and listed first.
+    await set("template:MINE", { fields: {} });
+
+    await menu("Templates", "Save as Template…");
+    const dialog = await screen.findByRole("dialog", { name: "Save as Template" });
+    await userEvent.fill(within(dialog).getByLabelText("Name"), "Mine");
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("dialog", { name: "Replace “Mine”?" });
   });
 
   it("keeps every Draft in its own tab across a reload, and deletes a closed one for good", async () => {

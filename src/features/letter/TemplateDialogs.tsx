@@ -33,27 +33,41 @@ function ReplaceDialog({ templates }: { templates: Templates }) {
   );
 }
 
-/** Names the letter and keeps it as a Template. */
+/** Names the letter and keeps it as a Template, asking first when that name is taken. */
 function SaveDialog({ templates }: { templates: Templates }) {
   const { t } = useTranslation();
   const [name, setName] = useState("");
+  // The question asked for a name: the saved Template it would replace.
+  const [asked, setAsked] = useState<{ name: string; taken: string } | null>(null);
   const trimmed = name.trim();
-  const exists = templates.names.includes(trimmed);
-  const save = () => trimmed && void templates.save(trimmed);
+  // Asking holds only while the name is the one asked about: a new name asks afresh.
+  const taken = asked?.name === trimmed ? asked.taken : null;
+  // Both steps keep the same field and buttons, so the focus stays put and a second Enter replaces.
+  const submit = async () => {
+    if (!trimmed) return;
+    const existing = taken ?? (await templates.taken(trimmed));
+    if (existing === null) return;
+    if (existing !== undefined && taken === null)
+      return setAsked({ name: trimmed, taken: existing });
+    setAsked(null);
+    void templates.save(trimmed, existing);
+  };
+  // Escape too: while asking it goes back to the name.
+  const cancel = () => (taken === null ? templates.setSaving(false) : setAsked(null));
   return (
     <AppDialog
       open={templates.saving}
-      onOpenChange={templates.setSaving}
+      onOpenChange={cancel}
       icon={<FileTextIcon aria-hidden />}
-      title={t("saveTemplateTitle")}
-      description={t("saveTemplateDescription")}
+      title={taken === null ? t("saveTemplateTitle") : t("replaceTemplateTitle", { name: taken })}
+      description={taken === null ? t("saveTemplateDescription") : t("replaceTemplateDescription")}
       actions={
         <>
-          <AppButton variant="secondary" onClick={() => templates.setSaving(false)}>
+          <AppButton variant="secondary" onClick={cancel}>
             {t("cancel")}
           </AppButton>
-          <AppButton disabled={!trimmed} onClick={save}>
-            {exists ? t("replace") : t("save")}
+          <AppButton disabled={!trimmed} onClick={() => void submit()}>
+            {taken === null ? t("save") : t("replace")}
           </AppButton>
         </>
       }
@@ -61,12 +75,17 @@ function SaveDialog({ templates }: { templates: Templates }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          save();
+          void submit();
         }}
       >
         <AppInput label={t("templateName")} value={name} onChange={setName} />
       </form>
-      {exists && <p className="text-sm text-muted-foreground">{t("templateExists")}</p>}
+      {/* The focus stays put, so a screen reader would not hear the new title. */}
+      {taken !== null && (
+        <p role="alert" className="sr-only">
+          {t("replaceTemplateTitle", { name: taken })} {t("replaceTemplateDescription")}
+        </p>
+      )}
       {templates.error && (
         <p role="alert" className="text-sm text-destructive">
           {t("exportError", { message: templates.error })}
