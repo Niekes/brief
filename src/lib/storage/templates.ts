@@ -2,8 +2,12 @@ import { del, get, keys, set } from "idb-keyval";
 
 const PREFIX = "template:";
 
-export const saveTemplate = (name: string, template: unknown): Promise<void> =>
-  set(PREFIX + name, template);
+/** Saves a Template under this name, in place of the one named `replacing` when that is given. */
+export async function saveTemplate(name: string, template: unknown, replacing?: string) {
+  await set(PREFIX + name, template);
+  // Saved first, so a failure here still leaves the letter kept under one of the two names.
+  if (replacing !== undefined && replacing !== name) await del(PREFIX + replacing);
+}
 
 export const deleteTemplate = (name: string): Promise<void> => del(PREFIX + name);
 

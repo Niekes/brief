@@ -47,6 +47,19 @@ async function removeTemplate(name: string, t: TFunction, relist: () => Promise<
   }
 }
 
+/** The saved Template this name would replace, whatever its capitals; read afresh, as another tab may have saved one. */
+const taken = (name: string, onError: (message: string) => void) =>
+  listTemplateNames().then(
+    // The exact name first: older saves may hold "Foo" and "foo" side by side.
+    (names) =>
+      names.find((n) => n === name) ?? names.find((n) => n.toLowerCase() === name.toLowerCase()),
+    // Unread names could hide a Template a save would overwrite: say so and save nothing.
+    (e: Error) => {
+      onError(e.message);
+      return null;
+    },
+  );
+
 /**
  * Saves the letter as a Template and applies Templates to it, asking first when one would replace
  * the writer's text.
@@ -77,19 +90,17 @@ export function useTemplates(letter: ReturnType<typeof useLetter>) {
     await relist();
   };
 
-  const save = async (name: string) => {
+  const save = async (name: string, replacing?: string) => {
     try {
-      await saveTemplate(name, letter.template());
+      await saveTemplate(name, letter.template(), replacing);
       await relist();
       setError(null);
       setSaving(false);
-      toast.success(t("templateSaved", { name }));
+      toast.success(t(replacing === undefined ? "templateSaved" : "templateReplaced", { name }));
     } catch (e) {
       setError((e as Error).message);
     }
   };
-
-  const remove = (name: string) => removeTemplate(name, t, relist);
 
   const confirm = () => {
     letter.apply(pending!);
@@ -107,7 +118,9 @@ export function useTemplates(letter: ReturnType<typeof useLetter>) {
     saving,
     setSaving,
     error,
+    /** The saved Template this name would replace; null when the names cannot be read. */
+    taken: (name: string) => taken(name, setError),
     save,
-    remove,
+    remove: (name: string) => removeTemplate(name, t, relist),
   };
 }
