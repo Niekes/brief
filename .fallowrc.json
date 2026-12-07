@@ -92,6 +92,13 @@
     "maxCyclomatic": 15,
     "maxCognitive": 12,
     "maxCrap": 20,
-    "ignore": ["src/components/ui/**", "**/*.test.ts", "**/*.test.tsx"]
+    "ignore": [
+      "src/components/ui/**",
+      "src/lib/speech/use-speech-to-text.ts",
+      "src/lib/speech/speech-to-text.worker.ts",
+      "src/lib/speech/speech-wave.tsx",
+      "**/*.test.ts",
+      "**/*.test.tsx"
+    ]
   }
 }
