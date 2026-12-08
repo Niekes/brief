@@ -58,7 +58,7 @@ export default defineConfig({
       typeAware: true,
       typeCheck: true,
     },
-    ignorePatterns: ["src/components/ui/**", ...AICN],
+    ignorePatterns: ["src/components/ui/**"],
     rules: {
       "no-var": "error",
       "prefer-const": "error",
