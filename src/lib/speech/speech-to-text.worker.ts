@@ -61,7 +61,7 @@ async function engine(mobile: boolean) {
 // shortcut: reads the private cache layout of parakeet.js 1.4.4, see cached().
 function withStore(
   mode: IDBTransactionMode,
-  use: (store: IDBObjectStore) => void,
+  apply: (store: IDBObjectStore) => void,
   failed = () => {}
 ) {
   const request = indexedDB.open("parakeet-cache-db", 1)
@@ -69,7 +69,7 @@ function withStore(
   request.onupgradeneeded = () => request.result.createObjectStore("file-store")
   request.onerror = failed
   request.onsuccess = () => {
-    use(request.result.transaction("file-store", mode).objectStore("file-store"))
+    apply(request.result.transaction("file-store", mode).objectStore("file-store"))
     // Closes once the transaction ends, so a newer parakeet.js can upgrade the database.
     request.result.close()
   }
