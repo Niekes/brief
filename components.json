@@ -18,6 +18,7 @@
     "hooks": "@/hooks"
   },
   "registries": {
-    "@pdfcn": "https://pdfcn.dev/r/{name}.json"
+    "@pdfcn": "https://pdfcn.dev/r/{name}.json",
+    "@aicn": "https://aicn.niekes.com/r/{name}.json"
   }
 }

@@ -3,6 +3,14 @@ import { defineConfig } from "vite-plus";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
+// aicn's files as its registry ships them (@aicn/use-speech-to-text and @aicn/speech-wave), so a
+// reinstall shows only brief's own edits.
+const AICN = [
+  "src/lib/speech/use-speech-to-text.ts",
+  "src/lib/speech/speech-to-text.worker.ts",
+  "src/lib/speech/speech-wave.tsx",
+];
+
 export default defineConfig({
   plugins: [
     react(),
@@ -40,7 +48,7 @@ export default defineConfig({
   server: { port: 3000 },
   // Found only once the speech worker starts; listed so Vite does not reload the page then.
   optimizeDeps: { include: ["onnxruntime-web", "parakeet.js"] },
-  fmt: { ignorePatterns: ["src/components/ui/**", ".github/badges/**"] },
+  fmt: { ignorePatterns: ["src/components/ui/**", ...AICN, ".github/badges/**"] },
   lint: {
     plugins: ["oxc", "typescript", "unicorn", "react", "import", "jsx-a11y"],
     categories: { correctness: "error" },
@@ -50,7 +58,7 @@ export default defineConfig({
       typeAware: true,
       typeCheck: true,
     },
-    ignorePatterns: ["src/components/ui/**"],
+    ignorePatterns: ["src/components/ui/**", ...AICN],
     rules: {
       "no-var": "error",
       "prefer-const": "error",

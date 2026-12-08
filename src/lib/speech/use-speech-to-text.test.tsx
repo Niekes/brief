@@ -213,7 +213,7 @@ describe("useSpeechToText", () => {
     const { result } = await ready();
     expect(result.current).toMatchObject({
       status: "ready",
-      error: "The microphone is not available.",
+      error: { code: "no-mic", message: "The microphone is not available." },
     });
   });
 
@@ -223,14 +223,21 @@ describe("useSpeechToText", () => {
     FakeWorker.last.reply({ type: "probe", supported: true, cached: false, live: true });
     act(() => result.current.download());
     FakeWorker.last.reply({ type: "error", message: "No GPU memory." });
-    expect(result.current).toMatchObject({ status: "not-downloaded", error: "No GPU memory." });
+    expect(result.current).toMatchObject({
+      status: "not-downloaded",
+      error: { code: "engine-failed", message: "No GPU memory." },
+    });
   });
 
   it("ends a dictation whose transcription failed", async () => {
     const { result, worker } = await ready();
     act(() => result.current.stop());
     worker.reply({ type: "error", message: "Device lost." });
-    expect(result.current).toMatchObject({ status: "ready", error: "Device lost.", liveText: "" });
+    expect(result.current).toMatchObject({
+      status: "ready",
+      error: { code: "engine-failed", message: "Device lost." },
+      liveText: "",
+    });
     expect(track.stop).toHaveBeenCalled();
   });
 
@@ -316,7 +323,10 @@ describe("useSpeechToText", () => {
     FakeWorker.last.reply({ type: "probe", supported: true, cached: false, live: true });
     act(() => result.current.download());
     FakeWorker.last.reply({ type: "error", message: "Network error." });
-    expect(result.current).toMatchObject({ status: "not-downloaded", error: "Network error." });
+    expect(result.current).toMatchObject({
+      status: "not-downloaded",
+      error: { code: "engine-failed", message: "Network error." },
+    });
 
     act(() => result.current.download());
     expect(result.current).toMatchObject({ status: "downloading", error: undefined });
@@ -395,7 +405,10 @@ describe("useSpeechToText with the browser fallback", () => {
     act(() => result.current.start());
     expect(result.current).toMatchObject({
       status: "browser-fallback",
-      error: "The browser's speech recognition failed (InvalidStateError).",
+      error: {
+        code: "recognition-failed",
+        message: "The browser's speech recognition failed (InvalidStateError).",
+      },
     });
   });
 
@@ -413,17 +426,21 @@ describe("useSpeechToText with the browser fallback", () => {
   });
 
   it.each([
-    ["not-allowed", "The microphone is not available."],
-    ["audio-capture", "The microphone is not available."],
-    ["service-not-allowed", "The browser's speech recognition is turned off on this device."],
-    ["network", "The browser's speech recognition failed (network)."],
-  ])("reports %s and drops the dictation", async (error, message) => {
+    ["not-allowed", "no-mic", "The microphone is not available."],
+    ["audio-capture", "no-mic", "The microphone is not available."],
+    [
+      "service-not-allowed",
+      "recognition-off",
+      "The browser's speech recognition is turned off on this device.",
+    ],
+    ["network", "recognition-failed", "The browser's speech recognition failed (network)."],
+  ])("reports %s and drops the dictation", async (error, code, message) => {
     const { result, onFinal } = await fallback();
     act(() => result.current.start());
     FakeRecognition.last.fail(error);
     FakeRecognition.last.end();
     expect(onFinal).not.toHaveBeenCalled();
-    expect(result.current).toMatchObject({ status: "browser-fallback", error: message });
+    expect(result.current).toMatchObject({ status: "browser-fallback", error: { code, message } });
   });
 
   it("lets go of the browser's recognition when the dictating input goes away", async () => {

@@ -1,7 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SpeechToTextStatus, UseSpeechToTextOptions } from "@/lib/speech/use-speech-to-text";
+import type {
+  SpeechToTextError,
+  SpeechToTextStatus,
+  UseSpeechToTextOptions,
+} from "@/lib/speech/use-speech-to-text";
 import { AppToaster } from "@/components/app-toaster";
 import { DictationButton } from "./DictationButton";
 
@@ -9,7 +13,7 @@ import { DictationButton } from "./DictationButton";
 const speech = {
   status: "ready" as SpeechToTextStatus,
   progress: 0,
-  error: undefined as string | undefined,
+  error: undefined as SpeechToTextError | undefined,
   liveText: "",
   live: false,
   onFinal: (_text: string) => {},
@@ -19,7 +23,6 @@ const speech = {
   download: vi.fn(),
 };
 vi.mock("@/lib/speech/use-speech-to-text", () => ({
-  NO_MIC: "The microphone is not available.",
   useSpeechToText: ({ onFinal }: UseSpeechToTextOptions) => {
     speech.onFinal = onFinal;
     return { ...speech, downloadSize: 649431593, level: () => 0 };
@@ -464,7 +467,7 @@ describe("DictationButton", () => {
   });
 
   it("tells what went wrong", async () => {
-    speech.error = "No GPU memory.";
+    speech.error = { code: "engine-failed", message: "No GPU memory." };
     render(
       <>
         <DictationButton />
@@ -475,7 +478,7 @@ describe("DictationButton", () => {
   });
 
   it("says in the Interface language when the microphone is refused", async () => {
-    speech.error = "The microphone is not available.";
+    speech.error = { code: "no-mic", message: "The microphone is not available." };
     render(
       <>
         <DictationButton />
@@ -496,7 +499,7 @@ describe("DictationButton", () => {
     await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
     await userEvent.click(screen.getByRole("button", { name: "Download" }));
 
-    speech.error = "Failed to fetch";
+    speech.error = { code: "engine-failed", message: "Failed to fetch" };
     rerender(
       <>
         <DictationButton />

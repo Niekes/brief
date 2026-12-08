@@ -6,20 +6,13 @@ import { toast } from "@yusufceng1z/ding-react";
 import { AppButton } from "@/components/app-button";
 import { AppDialog } from "@/components/app-dialog";
 import { AppFloatingButton } from "@/components/app-floating-button";
-import { NO_MIC, useSpeechToText, type SpeechToTextStatus } from "@/lib/speech/use-speech-to-text";
+import { SpeechWave } from "@/lib/speech/speech-wave";
+import { useSpeechToText, type SpeechToTextStatus } from "@/lib/speech/use-speech-to-text";
 import { deliver, targetNow, type Target } from "./deliver";
-import { follow } from "./wave";
 
 // The wave's curves: the theme's gold, dark gold and slate, so dark mode follows.
 const WAVE_COLOURS =
   "[--wave-1:var(--primary)] [--wave-2:var(--chart-4)] [--wave-3:var(--chart-2)]";
-
-function Wave({ level }: { level: () => number }) {
-  const strip = useRef<HTMLDivElement>(null);
-  useEffect(() => follow(strip.current!, level), [level]);
-  // A fixed width, so the canvas is drawn at its final size while the pill still widens.
-  return <div ref={strip} aria-hidden className={`h-10 w-52 shrink-0 ${WAVE_COLOURS}`} />;
-}
 
 // Drawn only: inside a button it is hidden from screen readers, so the button's name says the share.
 function Progress({ value }: { value: number }) {
@@ -111,7 +104,8 @@ function PillContent({
       {words && <Words text={speech.liveText} />}
       {/* The wave keeps the pill's centre; the stop circle floats at its right. */}
       <div className="relative flex w-full items-center justify-center">
-        <Wave level={speech.level} />
+        {/* A fixed width, so the canvas is drawn at its final size while the pill still widens. */}
+        <SpeechWave level={speech.level} className={`h-10 w-52 shrink-0 ${WAVE_COLOURS}`} />
         {speech.status === "recording" && (
           <span
             data-slot="stop"
@@ -165,12 +159,12 @@ function useDictationEffects(speech: Speech, downloadingRef: RefObject<boolean>)
   // The engine's messages are English: the ones the writer can act on get their own title.
   useEffect(() => {
     if (!error) return;
-    if (error === NO_MIC) return void toast.error(t("dictationNoMic"));
+    if (error.code === "no-mic") return void toast.error(t("dictationNoMic"));
     // An error while a download was asked for is the download's; the writer may ask again.
     const downloading = downloadingRef.current;
     downloadingRef.current = false;
     toast.error(t(downloading ? "dictationDownloadFailed" : "dictationFailed"), {
-      description: error,
+      description: error.message,
     });
   }, [error, t, downloadingRef]);
   // The writer starts the first Dictation when ready to speak, not when the download ends.
