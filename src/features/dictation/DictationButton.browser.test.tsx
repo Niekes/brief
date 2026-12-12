@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "vitest/browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -509,7 +509,26 @@ describe("DictationButton", () => {
     await toastShows("The download of speech recognition failed");
   });
 
-  it.each(["checking", "unsupported", "browser-fallback"] as const)(
+  it("asks once before the browser's recognition hears the writer", async () => {
+    localStorage.removeItem("dictation-browser");
+    speech.status = "browser-fallback";
+    const { rerender } = render(<DictationButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Google in Chrome, Apple in Safari");
+    expect(speech.start).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Dictate" }),
+    );
+    expect(speech.start).toHaveBeenCalledOnce();
+
+    rerender(<DictationButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
+    expect(speech.start).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each(["checking", "unsupported"] as const)(
     "shows no Dictation button while the engine is %s",
     (status) => {
       speech.status = status;

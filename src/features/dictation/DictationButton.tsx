@@ -47,8 +47,25 @@ const gigabytes = (bytes: number, language: string) =>
 
 type Speech = ReturnType<typeof useSpeechToText>;
 
-// Where recognition cannot run on the device, or before that is known, there is no button.
-const HIDDEN = new Set<SpeechToTextStatus>(["checking", "unsupported", "browser-fallback"]);
+// Where no recognition can run, or before that is known, there is no button.
+const HIDDEN = new Set<SpeechToTextStatus>(["checking", "unsupported"]);
+
+// The writer agreed once that the browser's recognition may send their speech off the device.
+const BROWSER_KEY = "dictation-browser";
+function browserAllowed() {
+  try {
+    return localStorage.getItem(BROWSER_KEY) === "yes";
+  } catch {
+    return false;
+  }
+}
+function allowBrowser() {
+  try {
+    localStorage.setItem(BROWSER_KEY, "yes");
+  } catch {
+    // Not remembered; the writer is asked again after a reload.
+  }
+}
 // The pill shows, but waits: for the download, the model or the last words.
 const WAITING = new Set<SpeechToTextStatus>(["downloading", "loading", "finishing"]);
 // A Dictation runs: a click or Esc ends it.
@@ -119,31 +136,36 @@ function PillContent({
   );
 }
 
-function DownloadDialog({
+// Asks before the first Dictation: the model download, or the browser's recognition off the device.
+function AskDialog({
   open,
   onOpenChange,
-  bytes,
-  onDownload,
+  speech,
+  onConfirm,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  bytes: number;
-  onDownload: () => void;
+  speech: Speech;
+  onConfirm: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const browser = speech.status === "browser-fallback";
+  const size = gigabytes(speech.downloadSize, i18n.language);
   return (
     <AppDialog
       open={open}
       onOpenChange={onOpenChange}
-      icon={<Download />}
-      title={t("dictationDownloadTitle")}
-      description={t("dictationDownloadDescription", { size: gigabytes(bytes, i18n.language) })}
+      icon={browser ? <Mic /> : <Download />}
+      title={t(browser ? "dictationBrowserTitle" : "dictationDownloadTitle")}
+      description={
+        browser ? t("dictationBrowserDescription") : t("dictationDownloadDescription", { size })
+      }
       actions={
         <>
           <AppButton variant="secondary" onClick={() => onOpenChange(false)}>
             {t("cancel")}
           </AppButton>
-          <AppButton onClick={onDownload}>{t("download")}</AppButton>
+          <AppButton onClick={onConfirm}>{t(browser ? "dictate" : "download")}</AppButton>
         </>
       }
     >
@@ -210,8 +232,9 @@ function useHidden(speech: Speech, { hidden, previewing, onAvailable }: Dictatio
 
 /**
  * The Dictation button, floating at the bottom centre; while a Dictation runs, the Dictation pill.
- * Recognition runs on the device only (docs/adr/0007), so where it cannot run there is no button,
- * and `onAvailable` hears so. Hidden, it ends a running Dictation and keeps its words; over the
+ * Recognition runs on the device; where it cannot, the browser's own does, once the writer agreed
+ * that their speech leaves the device (docs/adr/0007). With neither there is no button, and
+ * `onAvailable` hears so. Hidden, it ends a running Dictation and keeps its words; over the
  * Preview it shows only while a Dictation runs or waits.
  */
 export function DictationButton(props: DictationButtonProps) {
@@ -224,6 +247,7 @@ export function DictationButton(props: DictationButtonProps) {
   // No `wave`: it would turn off the live text, and the level follows the voice without it.
   const speech = useSpeechToText({
     onFinal: (text) => void deliver(target.current, text, t),
+    browserFallback: true,
   });
   const { status } = speech;
   useDictationEffects(speech, downloading);
@@ -237,10 +261,15 @@ export function DictationButton(props: DictationButtonProps) {
     if (status === "opening") return speech.cancel();
     target.current = targetNow();
     if (status === "not-downloaded") return setAsking(true);
+    if (status === "browser-fallback" && !browserAllowed()) return setAsking(true);
     speech.start();
   };
-  const download = () => {
+  const confirm = () => {
     setAsking(false);
+    if (status === "browser-fallback") {
+      allowBrowser();
+      return speech.start();
+    }
     downloading.current = true;
     speech.download();
   };
@@ -260,12 +289,7 @@ export function DictationButton(props: DictationButtonProps) {
         <PillContent speech={speech} expanded={expanded} words={words} label={label} />
       </AppFloatingButton>
       <output className="sr-only">{announcement}</output>
-      <DownloadDialog
-        open={asking}
-        onOpenChange={setAsking}
-        bytes={speech.downloadSize}
-        onDownload={download}
-      />
+      <AskDialog open={asking} onOpenChange={setAsking} speech={speech} onConfirm={confirm} />
     </>
   );
 }
