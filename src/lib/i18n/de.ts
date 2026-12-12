@@ -86,6 +86,9 @@ export const de: Dictionary = {
   dictationDownloadTitle: "Spracherkennung herunterladen?",
   dictationDownloadDescription:
     "{{size}}, einmalig, von Hugging Face. Was du sprichst, verlässt dieses Gerät nie.",
+  dictationBrowserTitle: "Mit dem Browser diktieren?",
+  dictationBrowserDescription:
+    "Die Spracherkennung läuft auf diesem Gerät nicht, also erkennt dein Browser, was du sprichst. Er schickt es an seinen Hersteller: Google in Chrome, Apple in Safari.",
   download: "Herunterladen",
   dictationCopied: "In die Zwischenablage kopiert",
   dictationCopiedDescription:

@@ -87,6 +87,9 @@ export const nl: Dictionary = {
   dictationDownloadTitle: "Spraakherkenning downloaden?",
   dictationDownloadDescription:
     "{{size}}, eenmalig, van Hugging Face. Je stem verlaat dit apparaat nooit.",
+  dictationBrowserTitle: "Dicteren met je browser?",
+  dictationBrowserDescription:
+    "Spraakherkenning werkt niet op dit apparaat, dus je browser herkent je stem. Hij stuurt die naar zijn maker: Google in Chrome, Apple in Safari.",
   download: "Downloaden",
   dictationCopied: "Gekopieerd naar het klembord",
   dictationCopiedDescription: "Geen veld had de cursor, dus je woorden staan op het klembord.",

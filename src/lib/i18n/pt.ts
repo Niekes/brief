@@ -86,6 +86,9 @@ export const pt: Dictionary = {
   dictationDownloadTitle: "Transferir o reconhecimento de voz?",
   dictationDownloadDescription:
     "{{size}}, uma única vez, a partir do Hugging Face. A sua voz nunca sai deste dispositivo.",
+  dictationBrowserTitle: "Ditar com o seu navegador?",
+  dictationBrowserDescription:
+    "O reconhecimento de voz não funciona neste dispositivo, por isso o seu navegador reconhece a sua voz. Envia-a ao seu fabricante: Google no Chrome, Apple no Safari.",
   download: "Transferir",
   dictationCopied: "Copiado para a área de transferência",
   dictationCopiedDescription:

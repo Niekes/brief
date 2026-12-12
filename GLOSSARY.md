@@ -139,7 +139,7 @@ _Avoid_: Default template, example letter
 ## Dictation
 
 **Dictation**:
-Speaking text into the letter instead of typing it. The words land once, when the writer stops, at the cursor of the Field the writer was last in; with no such Field they go to the clipboard instead. The speech is recognised on the writer's device and never leaves it.
+Speaking text into the letter instead of typing it. The words land once, when the writer stops, at the cursor of the Field the writer was last in; with no such Field they go to the clipboard instead. The speech is recognised on the writer's device and never leaves it; where the device cannot recognise it, the browser's own recognition does, and sends it to the browser's maker, once the writer agreed.
 _Avoid_: Speech input, voice input, transcription, Diktat
 
 **Dictation button**:

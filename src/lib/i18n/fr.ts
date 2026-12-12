@@ -86,6 +86,9 @@ export const fr: Dictionary = {
   dictationDownloadTitle: "Télécharger la reconnaissance vocale ?",
   dictationDownloadDescription:
     "{{size}}, une seule fois, depuis Hugging Face. Votre voix ne quitte jamais cet appareil.",
+  dictationBrowserTitle: "Dicter avec votre navigateur ?",
+  dictationBrowserDescription:
+    "La reconnaissance vocale ne peut pas fonctionner sur cet appareil : votre navigateur reconnaît donc votre voix. Il l’envoie à son éditeur : Google dans Chrome, Apple dans Safari.",
   download: "Télécharger",
   dictationCopied: "Copié dans le presse-papiers",
   dictationCopiedDescription:

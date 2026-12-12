@@ -85,6 +85,9 @@ export const en = {
   dictationDownloadTitle: "Download speech recognition?",
   dictationDownloadDescription:
     "{{size}}, once, from Hugging Face. Your speech never leaves this device.",
+  dictationBrowserTitle: "Dictate with your browser?",
+  dictationBrowserDescription:
+    "Speech recognition cannot run on this device, so your browser recognises your speech. It sends it to its maker: Google in Chrome, Apple in Safari.",
   download: "Download",
   dictationCopied: "Copied to the clipboard",
   dictationCopiedDescription: "No Field had the cursor, so your words are on the clipboard.",
