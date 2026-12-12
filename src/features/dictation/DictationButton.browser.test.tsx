@@ -528,6 +528,18 @@ describe("DictationButton", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("asks every time where the browser blocks site data", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    speech.status = "browser-fallback";
+    render(<DictationButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Dictate" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(speech.start).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
   it.each(["checking", "unsupported"] as const)(
     "shows no Dictation button while the engine is %s",
     (status) => {
