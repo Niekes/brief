@@ -379,6 +379,42 @@ describe("useSpeechToText with the browser fallback", () => {
     expect(result.current).toMatchObject({ status: "browser-fallback", liveText: "" });
   });
 
+  it("hands over the text heard when the browser never ends after a stop", async () => {
+    vi.useFakeTimers();
+    const { result, onFinal } = await fallback();
+    act(() => result.current.start());
+    const recognition = FakeRecognition.last;
+    recognition.hear("Hello there.");
+    act(() => result.current.stop());
+    act(() => void vi.advanceTimersByTime(2999));
+    expect(result.current.status).toBe("finishing");
+    act(() => void vi.advanceTimersByTime(1));
+    expect(recognition.abort).toHaveBeenCalled();
+    expect(onFinal).toHaveBeenCalledWith("Hello there.");
+    expect(result.current).toMatchObject({ status: "browser-fallback", error: undefined });
+    recognition.end();
+    expect(onFinal).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it("says the browser stopped hearing when it never ends and heard nothing", async () => {
+    vi.useFakeTimers();
+    const { result, onFinal } = await fallback();
+    act(() => result.current.start());
+    act(() => result.current.stop());
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(onFinal).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({
+      status: "browser-fallback",
+      error: {
+        code: "recognition-failed",
+        message:
+          "The browser's speech recognition stopped hearing. Close the browser and try again.",
+      },
+    });
+    vi.useRealTimers();
+  });
+
   it.each(["no-speech", "aborted"])(
     "hands over the text when the browser stops listening by itself (%s)",
     async (error) => {

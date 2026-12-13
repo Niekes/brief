@@ -239,6 +239,25 @@ function failed(error: string) {
   })
 }
 
+// iOS Safari may never end after a stop (WebKit bug 321436), and then hears no later dictation.
+const END_MS = 3000
+const STOPPED_HEARING: SpeechToTextError = {
+  code: "recognition-failed",
+  message: "The browser's speech recognition stopped hearing. Close the browser and try again.",
+}
+
+function finish() {
+  const text = shared.dictation!.liveText
+  end()
+  onFinal(text)
+}
+
+function unended() {
+  if (shared.dictation!.liveText) return finish()
+  end()
+  update({ error: STOPPED_HEARING })
+}
+
 function listen(owner: string, callback: (text: string) => void) {
   const Recognition = browserRecognition()!
   const current = new Recognition()
@@ -262,9 +281,7 @@ function listen(owner: string, callback: (text: string) => void) {
   current.onend = () => {
     if (recognition !== current) return
     recognition = undefined
-    const text = shared.dictation!.liveText
-    end()
-    onFinal(text)
+    finish()
   }
   update({ error: undefined, dictation: { owner, phase: "recording", liveText: "" } })
   try {
@@ -377,7 +394,11 @@ function stop(owner: string) {
   if (!closeMic && !recognition) return end()
   update({ dictation: { ...dictation, phase: "finishing" } })
   // The browser hands over its last results, then ends.
-  if (recognition) return recognition.stop()
+  if (recognition) {
+    recognition.stop()
+    timer = setTimeout(unended, END_MS)
+    return
+  }
   releaseMic()
   transcribe()
 }
